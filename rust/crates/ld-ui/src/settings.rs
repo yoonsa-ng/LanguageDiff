@@ -475,6 +475,8 @@ impl SettingsApp {
                 }
                 let display_name = if pid == offline::M2M {
                     "M2M-100".to_string()
+                } else if let Some(o) = offline::opus(&pid) {
+                    format!("Opus-MT {} → {}", o.from, o.to)
                 } else {
                     pid.clone()
                 };
@@ -1013,9 +1015,32 @@ impl SettingsApp {
                     ui.checkbox(m2m_checked, m2m_label);
                 });
 
+                // direct translators, one language pair each (Opus-MT): used first for their pair
+                ui.add_space(4.0);
+                ui.label(t("Single-language packs (used first for their language):"));
+                ui.add_enabled_ui(!self.offline_busy, |ui| {
+                    egui::Grid::new("opus_packs").num_columns(2).show(ui, |ui| {
+                        for (i, o) in offline::OPUS.iter().enumerate() {
+                            let mut label = format!(
+                                "{} ({} MB)",
+                                t_fmt("{from} → English", &[("from", &t(lang_name(o.from)))]),
+                                o.mb
+                            );
+                            if installed.contains(o.id) {
+                                label.push_str(&format!(" — {}", t("installed")));
+                            }
+                            let checked = self.offline_checks.entry(o.id.to_string()).or_insert(false);
+                            ui.checkbox(checked, label);
+                            if i % 2 == 1 {
+                                ui.end_row();
+                            }
+                        }
+                    });
+                });
+
                 let mut to_dl: Vec<String> = Vec::new();
                 let mut to_rm: Vec<String> = Vec::new();
-                for pid in std::iter::once(offline::M2M) {
+                for pid in std::iter::once(offline::M2M).chain(offline::OPUS.iter().map(|o| o.id)) {
                     let want = self.offline_checks.get(pid).copied().unwrap_or(false);
                     let have = installed.contains(pid);
                     if want && !have {
@@ -1530,7 +1555,7 @@ impl eframe::App for SettingsApp {
                 .show(ctx, |ui| {
                     ui.set_max_width(420.0);
                     ui.label(t_fmt(
-                        "This downloads about {mb} MB of free translation models (Argos Translate packs from argos-net.com, and Meta's M2M-100 from huggingface.co) and keeps them in your user folder.\n\nThey only help when the online services are down or out of characters, and translate worse than they do. The app keeps working while they download.\n\nDownload now?",
+                        "This downloads about {mb} MB of free translation models (Helsinki-NLP's Opus-MT and Meta's M2M-100, from huggingface.co) and keeps them in your user folder.\n\nThey only help when the online services are down or out of characters, and translate worse than they do. The app keeps working while they download.\n\nDownload now?",
                         &[("mb", &self.offline_pending_mb.to_string())],
                     ));
                     ui.add_space(8.0);
@@ -1766,4 +1791,23 @@ fn egui_key_name(key: egui::Key) -> Option<&'static str> {
         Minus => "-", Plus => "=", Backtick => "`",
         _ => return None,
     })
+}
+
+/// The English name of a language code, the key of its translation in the app texts.
+fn lang_name(code: &str) -> &'static str {
+    match code {
+        "es" => "Spanish",
+        "pt" => "Portuguese",
+        "fr" => "French",
+        "de" => "German",
+        "it" => "Italian",
+        "pl" => "Polish",
+        "tr" => "Turkish",
+        "ru" => "Russian",
+        "vi" => "Vietnamese",
+        "ja" => "Japanese",
+        "zh" => "Chinese",
+        "ko" => "Korean",
+        _ => "English",
+    }
 }

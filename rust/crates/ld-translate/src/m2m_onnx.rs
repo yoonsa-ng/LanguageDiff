@@ -212,7 +212,7 @@ pub fn clear_cache() {
     }
 }
 
-fn build_session(model_path: &Path) -> Result<Session, String> {
+pub(crate) fn build_session(model_path: &Path) -> Result<Session, String> {
     let env = ld_core::ort_env::ensure_ort()?;
     Session::builder(env)
         .map_err(|e| format!("m2m session builder: {e}"))?

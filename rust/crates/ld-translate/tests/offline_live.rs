@@ -45,3 +45,31 @@ fn m2m_onnx_download_and_translate() {
     }
     assert_eq!(ok, cases.len(), "some lines came back empty");
 }
+
+/// Opt-in: downloads the Spanish, Portuguese and Korean direct models (Opus-MT, ~357 MB) and checks that the
+/// router picks them over M2M-100 and that they translate. Run like the test above, with this test's name.
+#[test]
+#[ignore]
+fn opus_direct_download_and_translate() {
+    assert!(offline::libraries_ok(), "onnxruntime.dll not found");
+    for pid in ["opus_es_en", "opus_pt_en", "opus_ko_en"] {
+        if offline::pack_dir(pid).is_none() {
+            offline::download_pack(pid, |_, _| {}, &AtomicBool::new(false)).expect("download");
+        }
+        println!("{pid}: installed");
+    }
+    let cases = [
+        ("es", "tienes razon", "opus_es_en"),
+        ("es", "para que te hago caso", "opus_es_en"),
+        ("es", "vamos al dragon, el jungla no tiene flash", "opus_es_en"),
+        ("pt", "obrigado pelo gank", "opus_pt_en"),
+        ("ko", "정글 갱 좀 와주세요", "opus_ko_en"),
+    ];
+    for (src, text, want) in cases {
+        assert_eq!(offline::route(src, "en", None).as_deref(), Some(want), "route for {src}");
+        let t0 = std::time::Instant::now();
+        let out = offline::translate_offline(text, src, "en").expect("translate");
+        println!("{src}: {text} -> {out:?} ({} ms)", t0.elapsed().as_millis());
+        assert!(out.as_deref().is_some_and(|o| !o.trim().is_empty()), "empty for {text}");
+    }
+}

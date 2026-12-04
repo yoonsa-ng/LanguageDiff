@@ -160,7 +160,6 @@
       "not used with the language chosen above": "위에서 고른 언어에는 쓰이지 않음",
       "The all-language model translates any chat language straight into the language chosen above. Packs for single languages are a little better for some. Tick what you want, then press Apply.": "전체 언어 모델은 모든 채팅 언어를 위에서 고른 언어로 바로 번역합니다. 일부 언어는 개별 언어 팩이 조금 더 낫습니다. 원하는 것을 체크한 뒤 적용을 누르세요.",
       "Press Apply to get what {lang} needs": "적용을 눌러 {lang}에 필요한 것을 받으세요",
-      "This downloads about {mb} MB of free translation models (Argos Translate packs from argos-net.com, and Meta's M2M-100 from huggingface.co) and keeps them in your user folder.\n\nThey only help when the online services are down or out of characters, and translate worse than they do. The app keeps working while they download.\n\nDownload now?": "무료 번역 모델 약 {mb} MB를 다운로드합니다 (argos-net.com의 Argos Translate 팩, huggingface.co의 Meta M2M-100). 사용자 폴더에 저장됩니다.\n\n온라인 서비스가 안 되거나 글자 수를 다 썼을 때만 쓰이며, 번역 품질은 온라인 서비스보다 낮습니다. 다운로드 중에도 앱은 계속 작동합니다.\n\n지금 다운로드할까요?",
       "recommended: covers Korean and every language without its own pack": "추천: 한국어와 개별 팩이 없는 모든 언어 지원",
       "All languages, direct (M2M-100)": "전체 언어, 직접 번역 (M2M-100)",
       "the all-language model translates this better": "전체 언어 모델이 더 잘 번역함",
@@ -223,7 +222,11 @@
       "recommended for Korean, Japanese, Chinese": "한국어, 일본어, 중국어 번역에 추천",
       "Tip: Google Cloud Translate is recommended for Korean, Japanese, and Chinese translation.": "팁: 한국어, 일본어, 중국어 번역에는 Google Cloud Translate를 추천합니다.",
       "Go to Translation settings": "번역 설정으로 이동",
-      "Move Google to top": "Google을 맨 위로 올리기"
+      "Move Google to top": "Google을 맨 위로 올리기",
+      "This downloads about {mb} MB of free translation models (Helsinki-NLP's Opus-MT and Meta's M2M-100, from huggingface.co) and keeps them in your user folder.\n\nThey only help when the online services are down or out of characters, and translate worse than they do. The app keeps working while they download.\n\nDownload now?": "무료 번역 모델 약 {mb} MB를 다운로드합니다 (huggingface.co의 Helsinki-NLP Opus-MT와 Meta M2M-100). 사용자 폴더에 저장됩니다.\n\n온라인 서비스가 안 되거나 글자 수를 다 썼을 때만 쓰이며, 번역 품질은 온라인 서비스보다 낮습니다. 다운로드 중에도 앱은 계속 작동합니다.\n\n지금 다운로드할까요?",
+      "Single-language packs (used first for their language):": "단일 언어 팩 (해당 언어에 먼저 사용):",
+      "{from} → English": "{from} → 영어",
+      "Portuguese": "포르투갈어"
     },
     "es": {
       "Report a problem": "Reportar un problema",
@@ -377,7 +380,6 @@
       "not used with the language chosen above": "no se usa con el idioma elegido arriba",
       "The all-language model translates any chat language straight into the language chosen above. Packs for single languages are a little better for some. Tick what you want, then press Apply.": "El modelo de todos los idiomas traduce cualquier idioma del chat directamente al idioma elegido arriba. Para algunos, los paquetes de un solo idioma son un poco mejores. Marca lo que quieras y pulsa Aplicar.",
       "Press Apply to get what {lang} needs": "Pulsa Aplicar para obtener lo que necesita {lang}",
-      "This downloads about {mb} MB of free translation models (Argos Translate packs from argos-net.com, and Meta's M2M-100 from huggingface.co) and keeps them in your user folder.\n\nThey only help when the online services are down or out of characters, and translate worse than they do. The app keeps working while they download.\n\nDownload now?": "Esto descarga unos {mb} MB de modelos de traducción gratuitos (paquetes de Argos Translate desde argos-net.com, y M2M-100 de Meta desde huggingface.co) y los guarda en tu carpeta de usuario.\n\nSolo ayudan cuando los servicios en línea fallan o se quedan sin caracteres, y traducen peor que ellos. La app sigue funcionando mientras se descargan.\n\n¿Descargar ahora?",
       "recommended: covers Korean and every language without its own pack": "recomendado: cubre el coreano y todo idioma sin paquete propio",
       "All languages, direct (M2M-100)": "Todos los idiomas, directo (M2M-100)",
       "the all-language model translates this better": "el modelo de todos los idiomas lo traduce mejor",
@@ -440,7 +442,11 @@
       "recommended for Korean, Japanese, Chinese": "recomendado para coreano, japonés y chino",
       "Tip: Google Cloud Translate is recommended for Korean, Japanese, and Chinese translation.": "Consejo: se recomienda Google Cloud Translate para traducir coreano, japonés y chino.",
       "Go to Translation settings": "Ir a Traducción",
-      "Move Google to top": "Subir Google arriba del todo"
+      "Move Google to top": "Subir Google arriba del todo",
+      "This downloads about {mb} MB of free translation models (Helsinki-NLP's Opus-MT and Meta's M2M-100, from huggingface.co) and keeps them in your user folder.\n\nThey only help when the online services are down or out of characters, and translate worse than they do. The app keeps working while they download.\n\nDownload now?": "Esto descarga unos {mb} MB de modelos de traducción gratuitos (Opus-MT de Helsinki-NLP y M2M-100 de Meta, desde huggingface.co) y los guarda en tu carpeta de usuario.\n\nSolo ayudan cuando los servicios en línea fallan o se quedan sin caracteres, y traducen peor que ellos. La app sigue funcionando mientras se descargan.\n\n¿Descargar ahora?",
+      "Single-language packs (used first for their language):": "Paquetes de un solo idioma (se usan primero para su idioma):",
+      "{from} → English": "{from} → inglés",
+      "Portuguese": "Portugués"
     },
     "pt": {
       "Report a problem": "Reportar um problema",
@@ -594,7 +600,6 @@
       "not used with the language chosen above": "não é usado com o idioma escolhido acima",
       "The all-language model translates any chat language straight into the language chosen above. Packs for single languages are a little better for some. Tick what you want, then press Apply.": "O modelo de todos os idiomas traduz qualquer idioma do chat direto para o idioma escolhido acima. Para alguns, os pacotes de um só idioma são um pouco melhores. Marque o que quiser e clique em Aplicar.",
       "Press Apply to get what {lang} needs": "Clique em Aplicar para obter o que {lang} precisa",
-      "This downloads about {mb} MB of free translation models (Argos Translate packs from argos-net.com, and Meta's M2M-100 from huggingface.co) and keeps them in your user folder.\n\nThey only help when the online services are down or out of characters, and translate worse than they do. The app keeps working while they download.\n\nDownload now?": "Isso baixa cerca de {mb} MB de modelos de tradução gratuitos (pacotes do Argos Translate de argos-net.com, e o M2M-100 da Meta de huggingface.co) e os guarda na sua pasta de usuário.\n\nEles só ajudam quando os serviços online estão fora do ar ou sem caracteres, e traduzem pior que eles. O app continua funcionando durante o download.\n\nBaixar agora?",
       "recommended: covers Korean and every language without its own pack": "recomendado: cobre o coreano e todo idioma sem pacote próprio",
       "All languages, direct (M2M-100)": "Todos os idiomas, direto (M2M-100)",
       "the all-language model translates this better": "o modelo de todos os idiomas traduz melhor",
@@ -657,7 +662,11 @@
       "recommended for Korean, Japanese, Chinese": "recomendado para coreano, japonês e chinês",
       "Tip: Google Cloud Translate is recommended for Korean, Japanese, and Chinese translation.": "Dica: o Google Cloud Translate é recomendado para traduzir coreano, japonês e chinês.",
       "Go to Translation settings": "Ir para Tradução",
-      "Move Google to top": "Mover Google para o topo"
+      "Move Google to top": "Mover Google para o topo",
+      "This downloads about {mb} MB of free translation models (Helsinki-NLP's Opus-MT and Meta's M2M-100, from huggingface.co) and keeps them in your user folder.\n\nThey only help when the online services are down or out of characters, and translate worse than they do. The app keeps working while they download.\n\nDownload now?": "Isso baixa cerca de {mb} MB de modelos de tradução gratuitos (Opus-MT da Helsinki-NLP e M2M-100 da Meta, de huggingface.co) e os guarda na sua pasta de usuário.\n\nEles só ajudam quando os serviços online estão fora do ar ou sem caracteres, e traduzem pior que eles. O app continua funcionando durante o download.\n\nBaixar agora?",
+      "Single-language packs (used first for their language):": "Pacotes de um só idioma (usados primeiro para o seu idioma):",
+      "{from} → English": "{from} → inglês",
+      "Portuguese": "Português"
     },
     "ja": {
       "Report a problem": "問題を報告",
@@ -811,7 +820,6 @@
       "not used with the language chosen above": "上で選んだ言語では使われません",
       "The all-language model translates any chat language straight into the language chosen above. Packs for single languages are a little better for some. Tick what you want, then press Apply.": "全言語モデルは、どのチャット言語も上で選んだ言語に直接翻訳します。言語によっては個別の言語パックの方が少し良いです。必要なものにチェックを入れて「適用」を押してください。",
       "Press Apply to get what {lang} needs": "「適用」を押して{lang}に必要なものを入手してください",
-      "This downloads about {mb} MB of free translation models (Argos Translate packs from argos-net.com, and Meta's M2M-100 from huggingface.co) and keeps them in your user folder.\n\nThey only help when the online services are down or out of characters, and translate worse than they do. The app keeps working while they download.\n\nDownload now?": "無料の翻訳モデル 約 {mb} MB をダウンロードします(argos-net.com の Argos Translate パックと、huggingface.co の Meta M2M-100)。ユーザーフォルダに保存されます。\n\nオンラインサービスが使えないときや文字数を使い切ったときだけ使われ、翻訳の質はオンラインより低めです。ダウンロード中もアプリはそのまま使えます。\n\n今すぐダウンロードしますか?",
       "recommended: covers Korean and every language without its own pack": "おすすめ: 韓国語と、専用パックのないすべての言語に対応",
       "All languages, direct (M2M-100)": "全言語、直接翻訳 (M2M-100)",
       "the all-language model translates this better": "全言語モデルの方が上手に翻訳します",
@@ -874,7 +882,11 @@
       "recommended for Korean, Japanese, Chinese": "韓国語・日本語・中国語におすすめ",
       "Tip: Google Cloud Translate is recommended for Korean, Japanese, and Chinese translation.": "ヒント: 韓国語・日本語・中国語の翻訳には Google Cloud Translate がおすすめです。",
       "Go to Translation settings": "翻訳設定を開く",
-      "Move Google to top": "Google を一番上に移動"
+      "Move Google to top": "Google を一番上に移動",
+      "This downloads about {mb} MB of free translation models (Helsinki-NLP's Opus-MT and Meta's M2M-100, from huggingface.co) and keeps them in your user folder.\n\nThey only help when the online services are down or out of characters, and translate worse than they do. The app keeps working while they download.\n\nDownload now?": "無料の翻訳モデル 約 {mb} MB をダウンロードします(huggingface.co の Helsinki-NLP Opus-MT と Meta M2M-100)。ユーザーフォルダに保存されます。\n\nオンラインサービスが使えないときや文字数を使い切ったときだけ使われ、翻訳の質はオンラインより低めです。ダウンロード中もアプリはそのまま使えます。\n\n今すぐダウンロードしますか?",
+      "Single-language packs (used first for their language):": "単一言語パック(その言語に優先して使用):",
+      "{from} → English": "{from} → 英語",
+      "Portuguese": "ポルトガル語"
     },
     "zh": {
       "Report a problem": "报告问题",
@@ -1028,7 +1040,6 @@
       "not used with the language chosen above": "上面选择的语言用不到",
       "The all-language model translates any chat language straight into the language chosen above. Packs for single languages are a little better for some. Tick what you want, then press Apply.": "全语言模型可以把任何聊天语言直接翻译成上面选择的语言。某些语言用单独的语言包会稍好一些。勾选需要的内容,然后点击“应用”。",
       "Press Apply to get what {lang} needs": "点击“应用”获取{lang}所需的内容",
-      "This downloads about {mb} MB of free translation models (Argos Translate packs from argos-net.com, and Meta's M2M-100 from huggingface.co) and keeps them in your user folder.\n\nThey only help when the online services are down or out of characters, and translate worse than they do. The app keeps working while they download.\n\nDownload now?": "这将下载约 {mb} MB 的免费翻译模型(来自 argos-net.com 的 Argos Translate 语言包,以及来自 huggingface.co 的 Meta M2M-100),保存在你的用户文件夹中。\n\n只有在线服务不可用或字符用完时才会用到,翻译质量比在线服务差。下载期间应用照常工作。\n\n现在下载?",
       "recommended: covers Korean and every language without its own pack": "推荐:支持韩语以及所有没有单独语言包的语言",
       "All languages, direct (M2M-100)": "全部语言,直接翻译 (M2M-100)",
       "the all-language model translates this better": "全语言模型翻译得更好",
@@ -1091,7 +1102,11 @@
       "recommended for Korean, Japanese, Chinese": "韩语、日语、中文翻译推荐",
       "Tip: Google Cloud Translate is recommended for Korean, Japanese, and Chinese translation.": "提示：韩语、日语和中文翻译推荐使用 Google Cloud Translate。",
       "Go to Translation settings": "前往翻译设置",
-      "Move Google to top": "将 Google 移至最前"
+      "Move Google to top": "将 Google 移至最前",
+      "This downloads about {mb} MB of free translation models (Helsinki-NLP's Opus-MT and Meta's M2M-100, from huggingface.co) and keeps them in your user folder.\n\nThey only help when the online services are down or out of characters, and translate worse than they do. The app keeps working while they download.\n\nDownload now?": "这将下载约 {mb} MB 的免费翻译模型(来自 huggingface.co 的 Helsinki-NLP Opus-MT 和 Meta M2M-100),保存在你的用户文件夹中。\n\n只有在线服务不可用或字符用完时才会用到,翻译质量比在线服务差。下载期间应用照常工作。\n\n现在下载?",
+      "Single-language packs (used first for their language):": "单语言包(优先用于其语言):",
+      "{from} → English": "{from} → 英语",
+      "Portuguese": "葡萄牙语"
     }
   }
 }

@@ -1,5 +1,6 @@
 pub mod m2m_onnx;
 pub mod offline;
+pub mod opus_onnx;
 pub mod online;
 pub mod report_send;
 

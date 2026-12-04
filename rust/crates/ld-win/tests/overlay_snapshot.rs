@@ -1,0 +1,51 @@
+//! Opt-in: draws the overlay with two chat lines and saves it as a PNG, to look at its size at the
+//! current display scale. LD_SNAP=<out.png> cargo test --release -p ld-win --test overlay_snapshot -- --ignored
+use ld_win::overlay::{Overlay, OverlayLine};
+use serde_json::json;
+
+#[test]
+#[ignore]
+fn snapshot_at_display_scale() {
+    let out = std::env::var("LD_SNAP").expect("LD_SNAP");
+    unsafe {
+        let _ = windows::Win32::UI::HiDpi::SetProcessDpiAwarenessContext(
+            windows::Win32::UI::HiDpi::DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
+        );
+    }
+    let cfg = json!({"overlay": {"width": 520, "font_size": 13, "max_lines": 8, "x": 2000, "y": 1300,
+        "anchor": "bottom", "only_in_game": true, "hide_from_capture": false}, "translation": {"show_original": true}});
+    let ov = Overlay::new(&cfg, (0, 0, 7680, 2160), |_, _| {}).unwrap();
+    let line = |name: &str, orig: &str, text: &str| OverlayLine {
+        ts: Some("01:02".into()), name: name.into(), champ: None, scope: Some("Team".into()),
+        original: orig.into(), text: text.into(), translated: true, backend: Some("deepl".into()),
+        uid: None, replaces: None, tone: None, tilted: false, t_arrived: 0.0,
+    };
+    ov.add_line(line("Player1", "vamos al dragon, el jungla no tiene flash", "let's go to dragon, the jungler has no flash"));
+    ov.add_line(line("Player2", "obrigado pelo gank", "thanks for the gank"));
+    ov.set_in_game(Some(true), false);
+    println!("overlay width {} px", ov.width());
+    ov.save_snapshot(std::path::Path::new(&out)).unwrap();
+}
+
+/// LD_SNAP_TIMERS=<out.png>: the timer box with three timers, as placed under a clock at right=3804, top=113.
+#[test]
+#[ignore]
+fn timer_box_snapshot() {
+    let out = std::env::var("LD_SNAP_TIMERS").expect("LD_SNAP_TIMERS");
+    unsafe {
+        let _ = windows::Win32::UI::HiDpi::SetProcessDpiAwarenessContext(
+            windows::Win32::UI::HiDpi::DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
+        );
+    }
+    let cfg = json!({"overlay": {"font_size": 13, "opacity": 0.45, "hide_from_capture": false},
+        "timers": {"enabled": true, "under_clock": true}, "translation": {"show_original": true}});
+    let tb = Overlay::new_timer_box(&cfg, (0, 0, 7680, 2160)).unwrap();
+    tb.place_under_clock(3804, 113);
+    tb.set_in_game(Some(true), false);
+    let tv = |champ: &str, label: &str, state: &'static str, up: f64| ld_core::timers::TimerView {
+        champ: champ.into(), spell: label.to_lowercase(), label: label.into(), rem: 100.0, state, up_at: Some(up),
+    };
+    tb.refresh(vec![tv("Ahri", "Flash", "running", 612.0), tv("Lee Sin", "Ultimate", "running", 545.0), tv("Jinx", "Heal", "done", 400.0)]);
+    println!("timer box at {:?} width {}", tb.pos(), tb.width());
+    tb.save_snapshot(std::path::Path::new(&out)).unwrap();
+}

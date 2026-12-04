@@ -4,6 +4,7 @@ pub mod key_guide;
 pub mod recap;
 pub mod report;
 pub mod settings;
+pub mod winpos;
 
 pub use fonts::{install_fonts, load_app_icon_rgba};
 pub use settings::{SettingsApp, SettingsTab, UiAction};

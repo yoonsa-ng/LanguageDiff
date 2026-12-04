@@ -576,6 +576,9 @@ impl SettingsApp {
                 .with_title(t("Last game's phrases"))
                 .with_inner_size([560.0, 620.0])
                 .with_always_on_top();
+            if let Some(pos) = crate::winpos::get("recap") {
+                vb = vb.with_position(pos);
+            }
             if let Some(ref icon) = self.app_icon {
                 vb = vb.with_icon(icon.clone());
             }
@@ -586,6 +589,7 @@ impl SettingsApp {
                     if vctx.input(|i| i.viewport().close_requested()) {
                         open = false;
                     }
+                    crate::winpos::track("recap", vctx);
                     self.recap.draw(vctx, &self.book);
                 },
             );
@@ -1220,7 +1224,14 @@ impl SettingsApp {
         ui.add_space(4.0);
         bool_checkbox(ui, &mut self.cfg["timers"]["enabled"], t("Show enemy cooldown timers"));
         ui.label(
-            egui::RichText::new(t("When a teammate pings an enemy summoner spell or ultimate (\"Ahri used Flash\"), a countdown appears above the chat. Uses base cooldowns (no ability haste). Works with the English game client for now."))
+            egui::RichText::new(t("When a teammate pings an enemy summoner spell or ultimate (\"Ahri used Flash\"), the time it is up again appears in the game time. Uses base cooldowns (no ability haste). Works with the English game client for now."))
+                .small()
+                .weak(),
+        );
+        ui.add_space(6.0);
+        bool_checkbox(ui, &mut self.cfg["timers"]["under_clock"], t("Show timers in their own box under the game clock"));
+        ui.label(
+            egui::RichText::new(t("The clock is found once per game (from screen pixels, at any resolution). Turn this off to show the timers above the chat instead."))
                 .small()
                 .weak(),
         );
@@ -1421,9 +1432,43 @@ impl SettingsApp {
             ui.end_row();
 
             ui.label(t("Reading uses:"));
-            let mut threads = self.cfg["capture"]["ocr_threads"].as_i64().unwrap_or(2).clamp(1, 8) as i32;
-            ui.add(egui::Slider::new(&mut threads, 1..=8).suffix(format!(" {}", t("threads"))));
-            self.cfg["capture"]["ocr_threads"] = json!(threads);
+            ui.vertical(|ui| {
+                let mut auto = !self.cfg["capture"]["ocr_threads"].is_u64();
+                ui.checkbox(
+                    &mut auto,
+                    t_fmt("Automatic: {n} on this PC (1 on PCs with 4 or fewer cores, otherwise 2)", &[(
+                        "n",
+                        &ld_vision::ocr::auto_threads().to_string(),
+                    )]),
+                );
+                let mut threads = ld_vision::ocr::configured_threads(self.cfg["capture"]["ocr_threads"].as_u64()) as i32;
+                ui.add_enabled(!auto, egui::Slider::new(&mut threads, 1..=8).suffix(format!(" {}", t("threads"))));
+                self.cfg["capture"]["ocr_threads"] = if auto { json!("auto") } else { json!(threads) };
+            });
+            ui.end_row();
+
+            ui.label(t("Look for a moved chat box:"));
+            ui.vertical(|ui| {
+                let mut secs = self.cfg["capture"]["chat_search_secs"].as_u64().unwrap_or(45);
+                let lbl = |s: u64| match s {
+                    90 => t("After 90 seconds of quiet chat (lighter)"),
+                    180 => t("After 3 minutes of quiet chat (lightest)"),
+                    _ => t("After 45 seconds of quiet chat"),
+                };
+                egui::ComboBox::from_id_salt("chat_search_combo").selected_text(lbl(secs)).show_ui(ui, |ui| {
+                    for s in [45, 90, 180] {
+                        ui.selectable_value(&mut secs, s, lbl(s));
+                    }
+                });
+                self.cfg["capture"]["chat_search_secs"] = json!(secs);
+                ui.label(
+                    egui::RichText::new(t(
+                        "On slower computers, searching less often saves work. If you move the chat box during a game, it is found again a little later.",
+                    ))
+                    .weak()
+                    .small(),
+                );
+            });
             ui.end_row();
 
             ui.label("Capture monitor:");
@@ -1533,6 +1578,7 @@ impl eframe::App for SettingsApp {
             self.on_tick = Some(tick);
         }
 
+        crate::winpos::track("settings", ctx);
         self.drain_key_tests();
         self.drain_offline();
         ctx.request_repaint_after(std::time::Duration::from_millis(200));
@@ -1548,6 +1594,11 @@ impl eframe::App for SettingsApp {
         }
 
         self.draw_sub_viewports(ctx);
+
+        // Minimized: the loop above still feeds the overlay, but there is nothing to lay out or draw here
+        if ctx.input(|i| i.viewport().minimized.unwrap_or(false)) {
+            return;
+        }
 
         if self.offline_confirm {
             egui::Window::new(t("Download offline language packs?"))
@@ -1678,7 +1729,7 @@ impl eframe::App for SettingsApp {
                 ui.group(|ui| {
                     ui.set_min_width(ui.available_width());
                     let welcome = t_fmt(
-                        "<b>Welcome!</b> This app reads League of Legends chat from your screen, translates it, and shows enemy cooldown timers from pings. It only looks at screen pixels: nothing touches the game. Run League in <b>borderless</b> mode and turn on <b>chat timestamps</b> (in game: {path}).<br><br>Pick your language and add a free translation key, then press Save. You can come back here from the tray icon at any time.",
+                        "<b>Welcome!</b> This app reads League of Legends chat from your screen, translates it, and shows enemy cooldown timers from pings. It only looks at screen pixels: nothing touches the game. Run League in <b>windowed</b> or <b>borderless</b> mode (not full screen) and turn on <b>chat timestamps</b> (in game: {path}).<br><br>Pick your language and add a free translation key, then press Save. You can come back here from the tray icon at any time.",
                         &[("path", "Esc -> Interface -> Chat -> Show Timestamps")],
                     );
                     ui_rich_html(ui, &welcome);

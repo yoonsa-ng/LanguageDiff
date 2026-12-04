@@ -87,26 +87,28 @@ impl Frame {
         let mut out = vec![0u8; new_w * new_h * 3];
         let sx = self.width as f32 / new_w as f32;
         let sy = self.height as f32 / new_h as f32;
-        for dy in 0..new_h {
-            let fy = ((dy as f32 + 0.5) * sy - 0.5).clamp(0.0, (self.height - 1) as f32);
-            let y0 = fy.floor() as usize;
-            let y1 = (y0 + 1).min(self.height - 1);
-            let wy = fy - y0 as f32;
-            for dx in 0..new_w {
+        // the source columns and weights are the same on every row: work them out once
+        let cols: Vec<(usize, usize, f32)> = (0..new_w)
+            .map(|dx| {
                 let fx = ((dx as f32 + 0.5) * sx - 0.5).clamp(0.0, (self.width - 1) as f32);
-                let x0 = fx.floor() as usize;
-                let x1 = (x0 + 1).min(self.width - 1);
-                let wx = fx - x0 as f32;
-                let i00 = (y0 * self.width + x0) * 3;
-                let i10 = (y0 * self.width + x1) * 3;
-                let i01 = (y1 * self.width + x0) * 3;
-                let i11 = (y1 * self.width + x1) * 3;
-                let d_off = (dy * new_w + dx) * 3;
+                let x0 = fx as usize;
+                (x0 * 3, (x0 + 1).min(self.width - 1) * 3, fx - x0 as f32)
+            })
+            .collect();
+        let stride = self.width * 3;
+        for (dy, dst) in out.chunks_exact_mut(new_w * 3).enumerate() {
+            let fy = ((dy as f32 + 0.5) * sy - 0.5).clamp(0.0, (self.height - 1) as f32);
+            let y0 = fy as usize;
+            let wy = fy - y0 as f32;
+            let r0 = &self.bgr[y0 * stride..(y0 + 1) * stride];
+            let y1 = (y0 + 1).min(self.height - 1);
+            let r1 = &self.bgr[y1 * stride..(y1 + 1) * stride];
+            for (px, &(a, b, wx)) in dst.chunks_exact_mut(3).zip(&cols) {
                 for c in 0..3 {
-                    let v0 = self.bgr[i00 + c] as f32 * (1.0 - wx) + self.bgr[i10 + c] as f32 * wx;
-                    let v1 = self.bgr[i01 + c] as f32 * (1.0 - wx) + self.bgr[i11 + c] as f32 * wx;
-                    let v = v0 * (1.0 - wy) + v1 * wy;
-                    out[d_off + c] = v.round().clamp(0.0, 255.0) as u8;
+                    let v0 = r0[a + c] as f32 + (r0[b + c] as f32 - r0[a + c] as f32) * wx;
+                    let v1 = r1[a + c] as f32 + (r1[b + c] as f32 - r1[a + c] as f32) * wx;
+                    // values stay within 0..=255, so +0.5 and truncating rounds them
+                    px[c] = (v0 + (v1 - v0) * wy + 0.5) as u8;
                 }
             }
         }
@@ -137,6 +139,16 @@ impl Frame {
         let sy = self.height as f32 / new_h as f32;
         let w_max = (self.width - 1) as isize;
         let h_max = (self.height - 1) as isize;
+        // the 4 source columns (as byte offsets) and weights of each output column, the same on every row
+        let cols: Vec<([usize; 4], [f32; 4])> = (0..new_w)
+            .map(|dx| {
+                let fx = (dx as f32 + 0.5) * sx - 0.5;
+                let ix = fx.floor() as isize;
+                let xs = [ix - 1, ix, ix + 1, ix + 2].map(|x| x.clamp(0, w_max) as usize * 3);
+                let wx = [ix - 1, ix, ix + 1, ix + 2].map(|x| weight(fx - x as f32));
+                (xs, wx)
+            })
+            .collect();
 
         for dy in 0..new_h {
             let fy = (dy as f32 + 0.5) * sy - 0.5;
@@ -153,37 +165,25 @@ impl Frame {
                 (iy + 1).clamp(0, h_max) as usize,
                 (iy + 2).clamp(0, h_max) as usize,
             ];
-            for dx in 0..new_w {
-                let fx = (dx as f32 + 0.5) * sx - 0.5;
-                let ix = fx.floor() as isize;
-                let wx = [
-                    weight(fx - (ix - 1) as f32),
-                    weight(fx - ix as f32),
-                    weight(fx - (ix + 1) as f32),
-                    weight(fx - (ix + 2) as f32),
-                ];
-                let xs = [
-                    (ix - 1).clamp(0, w_max) as usize,
-                    ix.clamp(0, w_max) as usize,
-                    (ix + 1).clamp(0, w_max) as usize,
-                    (ix + 2).clamp(0, w_max) as usize,
-                ];
+            let rows = ys.map(|y| &self.bgr[y * self.width * 3..(y + 1) * self.width * 3]);
+            let dst = &mut out[dy * new_w * 3..(dy + 1) * new_w * 3];
+            for (px, (xs, wx)) in dst.chunks_exact_mut(3).zip(&cols) {
                 let mut acc = [0.0_f32; 3];
                 for ky in 0..4 {
-                    let row_base = ys[ky] * self.width;
+                    let row = rows[ky];
                     let w_y = wy[ky];
                     for kx in 0..4 {
                         let w = w_y * wx[kx];
-                        let idx = (row_base + xs[kx]) * 3;
-                        acc[0] += self.bgr[idx] as f32 * w;
-                        acc[1] += self.bgr[idx + 1] as f32 * w;
-                        acc[2] += self.bgr[idx + 2] as f32 * w;
+                        let idx = xs[kx];
+                        acc[0] += row[idx] as f32 * w;
+                        acc[1] += row[idx + 1] as f32 * w;
+                        acc[2] += row[idx + 2] as f32 * w;
                     }
                 }
-                let d_off = (dy * new_w + dx) * 3;
-                out[d_off] = acc[0].round().clamp(0.0, 255.0) as u8;
-                out[d_off + 1] = acc[1].round().clamp(0.0, 255.0) as u8;
-                out[d_off + 2] = acc[2].round().clamp(0.0, 255.0) as u8;
+                // clamp first (cubic overshoots), then +0.5 and truncate rounds
+                px[0] = (acc[0].clamp(0.0, 255.0) + 0.5) as u8;
+                px[1] = (acc[1].clamp(0.0, 255.0) + 0.5) as u8;
+                px[2] = (acc[2].clamp(0.0, 255.0) + 0.5) as u8;
             }
         }
         Self {

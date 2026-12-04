@@ -1,5 +1,5 @@
 use cosmic_text::{Attrs, Buffer, Family, FontSystem, Metrics, Shaping, SwashCache, Weight};
-use ld_core::i18n::t;
+use ld_core::i18n::{t, t_fmt};
 use ld_core::timers::{fmt as fmt_timer, TimerView};
 use ld_vision::capture::Frame;
 use serde_json::Value;
@@ -106,8 +106,37 @@ fn work_area_at(x: i32, y: i32) -> RECT {
     }
 }
 
+/// Windows display scale (1.0 at 100%, 1.5 at 150%) of the monitor holding this point. The app is
+/// per-monitor DPI aware, so window sizes are physical pixels: the overlay's width and font size in the
+/// config are at 100% and get multiplied by this, as Qt did for the Python app.
+fn dpi_scale_at(x: i32, y: i32) -> f32 {
+    use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
+    unsafe {
+        let hmon = MonitorFromPoint(POINT { x, y }, MONITOR_DEFAULTTOPRIMARY);
+        let (mut dx, mut dy) = (96u32, 96u32);
+        if GetDpiForMonitor(hmon, MDT_EFFECTIVE_DPI, &mut dx, &mut dy).is_ok() && dx > 0 {
+            (dx as f32 / 96.0).clamp(1.0, 4.0)
+        } else {
+            1.0
+        }
+    }
+}
+
+thread_local! {
+    /// The scale `render_and_upload` draws at: layout is in 100% units, the drawing helpers multiply.
+    static DRAW_SCALE: std::cell::Cell<f32> = const { std::cell::Cell::new(1.0) };
+}
+
+fn draw_scale() -> f32 {
+    DRAW_SCALE.with(|c| c.get())
+}
+
 struct OverlayInner {
     hwnd: HWND,
+    /// Display scale of the overlay's monitor (see `dpi_scale_at`).
+    scale: f32,
+    /// Width at 100% from the config; `width` is that times `scale`, in physical pixels.
+    base_width: i32,
     width: i32,
     height: i32,
     x: i32,
@@ -136,6 +165,10 @@ struct OverlayInner {
     swash: SwashCache,
     t0: Instant,
     on_moved: Option<Box<dyn Fn(i32, i32) + Send + Sync>>,
+    /// this window is the timer box under the game clock: timers only, right-aligned, placed by the engine
+    timer_box: bool,
+    /// the timer box is on: the chat overlay leaves the timers to it (and the box shows only when on)
+    box_on: bool,
 }
 
 pub struct Overlay {
@@ -148,23 +181,51 @@ impl Overlay {
         screen_geom: (i32, i32, i32, i32),
         on_moved: impl Fn(i32, i32) + Send + Sync + 'static,
     ) -> Result<Self, String> {
+        Self::build(cfg, screen_geom, Some(Box::new(on_moved)), false)
+    }
+
+    /// The small window that shows the timers under the game clock. It starts at the top-right of the screen
+    /// until the engine finds the clock; `place_under_clock` moves it.
+    pub fn new_timer_box(cfg: &Value, screen_geom: (i32, i32, i32, i32)) -> Result<Self, String> {
+        Self::build(cfg, screen_geom, None, true)
+    }
+
+    fn build(
+        cfg: &Value,
+        screen_geom: (i32, i32, i32, i32),
+        on_moved: Option<Box<dyn Fn(i32, i32) + Send + Sync>>,
+        timer_box: bool,
+    ) -> Result<Self, String> {
         let o = &cfg["overlay"];
         let font_size = o["font_size"].as_f64().unwrap_or(13.0) as f32;
         let max_lines = o["max_lines"].as_u64().unwrap_or(8) as usize;
         let show_original = cfg["translation"]["show_original"].as_bool().unwrap_or(true);
-        let width = o["width"].as_i64().unwrap_or(520) as i32;
+        let width = if timer_box { TIMER_BOX_W } else { o["width"].as_i64().unwrap_or(520) as i32 };
         let default_x = screen_geom.0 + (screen_geom.2 as f64 * 0.015) as i32;
         let default_y = screen_geom.1 + (screen_geom.3 as f64 * 0.55) as i32;
         let x = o["x"].as_i64().map(|v| v as i32).unwrap_or(default_x);
         let y = o["y"].as_i64().map(|v| v as i32).unwrap_or(default_y);
         let anchor = o["anchor"].as_str().unwrap_or("bottom").to_string();
+        let (x, y, anchor) = if timer_box {
+            (screen_geom.0 + screen_geom.2 - width - 20, screen_geom.1 + (screen_geom.3 as f64 * 0.055) as i32, "top".to_string())
+        } else {
+            (x, y, anchor)
+        };
+        let box_on = timer_box_on(cfg);
 
         let font_sys = crate::fonts::make_font_system();
-        let fixed_h = compute_fixed_h(font_size, max_lines, show_original, x, y);
+        let scale = dpi_scale_at(x + 5, y - 5);
+        let fixed_h = if timer_box {
+            timer_box_h(font_size, scale)
+        } else {
+            compute_fixed_h(font_size, max_lines, show_original, x, y, scale)
+        };
 
         let inner = Arc::new(Mutex::new(OverlayInner {
             hwnd: HWND::default(),
-            width,
+            scale,
+            base_width: width,
+            width: (width as f32 * scale).round() as i32,
             height: fixed_h,
             x,
             y,
@@ -191,7 +252,9 @@ impl Overlay {
             font_sys,
             swash: SwashCache::new(),
             t0: Instant::now(),
-            on_moved: Some(Box::new(on_moved)),
+            on_moved,
+            timer_box,
+            box_on,
         }));
 
         let hwnd = create_overlay_window(&inner)?;
@@ -215,7 +278,10 @@ impl Overlay {
     pub fn apply_settings(&self, cfg: &Value) {
         let mut g = self.inner.lock().unwrap();
         let o = &cfg["overlay"];
-        g.width = o["width"].as_i64().unwrap_or(520) as i32;
+        g.box_on = timer_box_on(cfg);
+        if !g.timer_box {
+            g.base_width = o["width"].as_i64().unwrap_or(520) as i32;
+        }
         g.font_size = o["font_size"].as_f64().unwrap_or(13.0) as f32;
         g.max_lines = o["max_lines"].as_u64().unwrap_or(8) as usize;
         g.opacity = o["opacity"].as_f64().unwrap_or(0.45);
@@ -225,16 +291,19 @@ impl Overlay {
         g.clear_after_game = o["clear_after_game"].as_bool().unwrap_or(true);
         g.auto_position = o["auto_position"].as_bool().unwrap_or(true);
         g.show_original = cfg["translation"]["show_original"].as_bool().unwrap_or(true);
-        if let Some(vx) = o["x"].as_i64() {
-            g.x = vx as i32;
+        // the timer box is placed by the engine (under the game clock), not by the chat overlay's settings
+        if !g.timer_box {
+            if let Some(vx) = o["x"].as_i64() {
+                g.x = vx as i32;
+            }
+            if let Some(vy) = o["y"].as_i64() {
+                g.y = vy as i32;
+            }
+            if let Some(anc) = o["anchor"].as_str() {
+                g.anchor = anc.to_string();
+            }
         }
-        if let Some(vy) = o["y"].as_i64() {
-            g.y = vy as i32;
-        }
-        if let Some(anc) = o["anchor"].as_str() {
-            g.anchor = anc.to_string();
-        }
-        g.height = compute_fixed_h(g.font_size, g.max_lines, g.show_original, g.x, g.y);
+        rescale(&mut g);
         if g.lines.len() > g.max_lines {
             let drop_n = g.lines.len() - g.max_lines;
             g.lines.drain(..drop_n);
@@ -253,8 +322,29 @@ impl Overlay {
         g.x = x;
         g.y = y;
         g.anchor = anchor.to_string();
+        let old = (g.width, g.height);
+        rescale(&mut g);
         set_geom(&mut g);
+        if (g.width, g.height) != old {
+            g.last_sig.clear();                     // moved to a monitor with another scale: redraw
+            let timers = g.timers.clone();
+            drop(g);
+            self.refresh(timers);
+            g = self.inner.lock().unwrap();
+        }
         (g.x, g.y, g.anchor.clone())
+    }
+
+    /// Timer box: line its right side up with `right` and its top with `top` (screen pixels).
+    pub fn place_under_clock(&self, right: i32, top: i32) {
+        let w = {
+            let mut g = self.inner.lock().unwrap();
+            g.x = right - g.width;
+            g.y = top;
+            rescale(&mut g);
+            g.width
+        };
+        self.place(right - w, top, "top");
     }
 
     pub fn width(&self) -> i32 {
@@ -371,8 +461,11 @@ impl Overlay {
         g.timers = timers;
 
         let mut sig = format!("{}|{}|", g.move_mode, g.status);
-        for tv in &g.timers {
-            sig.push_str(&format!("{}:{}:{}:{};", tv.champ, tv.label, tv.rem as i32, tv.state));
+        let timers_here = g.timer_box || !g.box_on;
+        for tv in g.timers.iter().filter(|_| timers_here) {
+            // with a game time to show, the text never changes until the timer is done: no redraw every second
+            let when = tv.up_at.map(|u| u as i64).unwrap_or(-(tv.rem as i64) - 1);
+            sig.push_str(&format!("{}:{}:{}:{};", tv.champ, tv.label, when, tv.state));
         }
         sig.push('|');
         for l in &g.lines {
@@ -394,7 +487,33 @@ impl Overlay {
     }
 }
 
-fn compute_fixed_h(font_size: f32, max_lines: usize, show_orig: bool, x: i32, y: i32) -> i32 {
+/// Recomputes the physical window size from the 100% settings and the scale of the monitor at (x, y).
+fn rescale(g: &mut OverlayInner) {
+    g.scale = dpi_scale_at(g.x + 5, g.y - 5);
+    g.width = (g.base_width as f32 * g.scale).round() as i32;
+    g.height = if g.timer_box {
+        timer_box_h(g.font_size, g.scale)
+    } else {
+        compute_fixed_h(g.font_size, g.max_lines, g.show_original, g.x, g.y, g.scale)
+    };
+}
+
+/// Width of the timer box at 100%; the box drawn inside is only as wide as its longest line.
+const TIMER_BOX_W: i32 = 340;
+const TIMER_BOX_ROWS: f32 = 10.0;
+
+fn timer_box_h(font_size: f32, scale: f32) -> i32 {
+    let lh = (font_size * 1.45).round() + 2.0;
+    ((TIMER_BOX_ROWS * lh + 16.0) * scale).round() as i32
+}
+
+/// Timers go in their own box under the game clock (on unless turned off in the settings).
+pub fn timer_box_on(cfg: &Value) -> bool {
+    cfg["timers"]["enabled"].as_bool().unwrap_or(true) && cfg["timers"]["under_clock"].as_bool().unwrap_or(true)
+}
+
+/// Window height in physical pixels (the layout below is in 100% units, times `scale`).
+fn compute_fixed_h(font_size: f32, max_lines: usize, show_orig: bool, x: i32, y: i32, scale: f32) -> i32 {
     let lh = (font_size * 1.45).round() as i32 + 2;
     let small_sz = (font_size - 3.0).max(8.0);
     let slh = if show_orig {
@@ -402,10 +521,10 @@ fn compute_fixed_h(font_size: f32, max_lines: usize, show_orig: bool, x: i32, y:
     } else {
         0
     };
-    let h = (max_lines as i32) * (lh + slh) + 6 * lh + 22;
+    let h = (((max_lines as i32) * (lh + slh) + 6 * lh + 22) as f32 * scale).round() as i32;
     let work = work_area_at(x + 5, y - 5);
     let max_h = ((work.bottom - work.top) as f64 * 0.8) as i32;
-    h.min(max_h.max(120))
+    h.min(max_h.max((120.0 * scale) as i32))
 }
 
 fn set_geom(g: &mut OverlayInner) {
@@ -459,7 +578,11 @@ fn set_clickthrough(hwnd: HWND, on: bool) {
 
 fn update_visible(g: &OverlayInner) {
     let active = matches!(g.in_game, Some(true));
-    let want = g.move_mode || (!g.hidden_by_user && (!g.only_in_game || active));
+    let want = if g.timer_box {
+        g.box_on && active && !g.hidden_by_user
+    } else {
+        g.move_mode || (!g.hidden_by_user && (!g.only_in_game || active))
+    };
     unsafe {
         let _ = ShowWindow(g.hwnd, if want { SW_SHOWNOACTIVATE } else { SW_HIDE });
     }
@@ -667,6 +790,8 @@ fn draw_text_cosmic(
     if text.is_empty() {
         return;
     }
+    let s = draw_scale();
+    let (x, y, size) = (x * s, y * s, size * s);
     let mut buf = Buffer::new(fs, Metrics::new(size, size * 1.4));
     buf.set_size(fs, Some(pixmap.width() as f32), Some(size * 2.0));
     let mut attrs = Attrs::new().family(Family::SansSerif);
@@ -723,6 +848,8 @@ fn draw_text_cosmic(
 }
 
 fn fill_round_rect(pixmap: &mut Pixmap, x: f32, y: f32, w: f32, h: f32, r: f32, rgba: [u8; 4]) {
+    let s = draw_scale();
+    let (x, y, w, h, r) = (x * s, y * s, w * s, h * s, r * s);
     let mut pb = PathBuilder::new();
     let r = r.min(w * 0.5).min(h * 0.5);
     let x1 = x + w;
@@ -746,9 +873,13 @@ fn fill_round_rect(pixmap: &mut Pixmap, x: f32, y: f32, w: f32, h: f32, r: f32, 
 }
 
 fn render_and_upload(g: &mut OverlayInner) {
-    let w = g.width.max(64) as u32;
-    let h = g.height.max(64) as u32;
-    let Some(mut pixmap) = Pixmap::new(w, h) else { return };
+    let Some(mut pixmap) = Pixmap::new(g.width.max(64) as u32, g.height.max(64) as u32) else { return };
+    // Everything below is laid out at 100%; draw_text_cosmic / fill_round_rect multiply by the scale.
+    let scale = g.scale.max(1.0);
+    DRAW_SCALE.with(|c| c.set(scale));
+    let w = (pixmap.width() as f32 / scale).floor() as u32;
+    let h = (pixmap.height() as f32 / scale).floor() as u32;
+    let anchor_off = (g.anchor_off as f32 / scale).round() as i32;
 
     let font_sz = g.font_size;
     let small_sz = (font_sz - 3.0).max(8.0);
@@ -757,14 +888,21 @@ fn render_and_upload(g: &mut OverlayInner) {
     let slh = (small_sz * 1.45).round() + 2.0;
     let badge_h = (badge_sz * 1.35).round();
 
+    if g.timer_box {
+        render_timer_box(g, pixmap, w, h, font_sz, lh);
+        return;
+    }
+    let timers_here = !g.box_on;
     let mut rows: Vec<(RowKind, f32)> = Vec::new();
     if !matches!(g.status.as_str(), "running" | "chat found" | "watching chat") {
         rows.push((RowKind::Status(g.status.clone()), slh));
     }
-    for tv in &g.timers {
-        rows.push((RowKind::Timer(tv.clone()), lh));
+    if timers_here {
+        for tv in &g.timers {
+            rows.push((RowKind::Timer(tv.clone()), lh));
+        }
     }
-    if !g.timers.is_empty() && !g.lines.is_empty() {
+    if timers_here && !g.timers.is_empty() && !g.lines.is_empty() {
         rows.push((RowKind::Gap, 6.0));
     }
     let wf = w as f32;
@@ -810,9 +948,9 @@ fn render_and_upload(g: &mut OverlayInner) {
     }
 
     let avail_h = if g.anchor == "top" {
-        (h as i32 - g.anchor_off).max(64) as f32
+        (h as i32 - anchor_off).max(64) as f32
     } else {
-        g.anchor_off.max(64) as f32
+        anchor_off.max(64) as f32
     };
     let room = (avail_h.min(h as f32) - 16.0).max(24.0);
     while rows.iter().map(|(_, rh)| *rh).sum::<f32>() > room {
@@ -830,9 +968,9 @@ fn render_and_upload(g: &mut OverlayInner) {
 
     let content_h = (rows.iter().map(|(_, rh)| *rh).sum::<f32>() + 16.0).min(h as f32);
     let y0 = if g.anchor == "top" {
-        g.anchor_off as f32
+        anchor_off as f32
     } else {
-        (g.anchor_off as f32) - content_h
+        (anchor_off as f32) - content_h
     }
     .max(0.0)
     .min((h as f32) - content_h);
@@ -861,7 +999,7 @@ fn render_and_upload(g: &mut OverlayInner) {
                 dash: StrokeDash::new(vec![6.0, 4.0], 0.0),
                 ..Default::default()
             };
-            pixmap.stroke_path(&path, &paint, &stroke, Transform::identity(), None);
+            pixmap.stroke_path(&path, &paint, &stroke, Transform::from_scale(scale, scale), None);
         }
         let hint = t("drag to move · hotkey again to lock");
         let hw = measure_width(&mut g.font_sys, &hint, small_sz, false);
@@ -902,12 +1040,7 @@ fn render_and_upload(g: &mut OverlayInner) {
                 if done {
                     fill_round_rect(&mut pixmap, 6.0, y, wf - 12.0, rh, 4.0, [60, 200, 90, 110]);
                 }
-                let txt = format!(
-                    "{} — {} — {}",
-                    tv.champ,
-                    tv.label,
-                    if done { "READY".to_string() } else { fmt_timer(tv.rem) }
-                );
+                let txt = timer_text(&tv);
                 let col = if done { [120, 255, 140, 255] } else { [255, 210, 90, 255] };
                 draw_text_cosmic(
                     &mut pixmap,
@@ -1015,6 +1148,53 @@ fn render_and_upload(g: &mut OverlayInner) {
         y += rh;
     }
 
+    upload_layered(g.hwnd, &pixmap);
+    g.last_pixmap = Some(pixmap);
+}
+
+fn timer_text(tv: &TimerView) -> String {
+    format!(
+        "{} — {} — {}",
+        tv.champ,
+        tv.label,
+        if tv.state == "done" {
+            "READY".to_string()
+        } else {
+            match tv.up_at {
+                Some(u) => t_fmt("up at {time}", &[("time", &fmt_timer(u))]),
+                None => fmt_timer(tv.rem),
+            }
+        }
+    )
+}
+
+/// The timer box: one line per timer, in a box only as wide as the longest line, lined up on the right with
+/// the game clock. Nothing is drawn (the window is fully see-through) while no timer runs.
+fn render_timer_box(g: &mut OverlayInner, mut pixmap: Pixmap, w: u32, h: u32, font_sz: f32, lh: f32) {
+    let wf = w as f32;
+    let shown: Vec<TimerView> = g.timers.iter().take(TIMER_BOX_ROWS as usize).cloned().collect();
+    if !shown.is_empty() {
+        let texts: Vec<String> = shown.iter().map(timer_text).collect();
+        let widest = texts
+            .iter()
+            .map(|t| measure_width(&mut g.font_sys, t, font_sz, true))
+            .fold(0.0_f32, f32::max);
+        let box_w = (widest + 20.0).min(wf);
+        let box_h = (lh * shown.len() as f32 + 16.0).min(h as f32);
+        let x0 = wf - box_w;
+        let bg_alpha = (255.0 * g.opacity).round().clamp(0.0, 255.0) as u8;
+        fill_round_rect(&mut pixmap, x0, 0.0, box_w, box_h, 8.0, [12, 14, 20, bg_alpha]);
+        let mut y = 8.0;
+        for (tv, txt) in shown.iter().zip(texts) {
+            let done = tv.state == "done";
+            if done {
+                fill_round_rect(&mut pixmap, x0 + 6.0, y, box_w - 12.0, lh, 4.0, [60, 200, 90, 110]);
+            }
+            let col = if done { [120, 255, 140, 255] } else { [255, 210, 90, 255] };
+            draw_text_cosmic(&mut pixmap, &mut g.font_sys, &mut g.swash, &txt, x0 + 10.0, y, font_sz, true, col, true);
+            y += lh;
+        }
+    }
     upload_layered(g.hwnd, &pixmap);
     g.last_pixmap = Some(pixmap);
 }
@@ -1253,6 +1433,7 @@ unsafe fn paint_calibration(hdc: HDC, g: &mut CalibState) {
     let w = g.win_size.0.max(1) as u32;
     let h = g.win_size.1.max(1) as u32;
     let Some(mut pixmap) = Pixmap::new(w, h) else { return };
+    DRAW_SCALE.with(|c| c.set(1.0)); // this screen is laid out in physical pixels
     // Draw dimmed screenshot
     let sx = g.frame.width as f32 / w as f32;
     let sy = g.frame.height as f32 / h as f32;

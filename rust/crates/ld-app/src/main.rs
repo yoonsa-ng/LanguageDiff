@@ -236,7 +236,7 @@ fn run_benchmark(save_png: Option<&Path>) -> Result<(), String> {
 
     let (rx, ry, rw, rh) = det_cold.rect(6);
     let crop = frame.crop(rx, ry, rw, rh);
-    let scale = (33.0 / det_cold.pitch).clamp(1.0, 4.0);
+    let scale = ld_vision::ocr::chat_scale(det_cold.pitch);
     // 1 warm-up read
     let warm_lines = read_crop(&crop, &det_cold, rx as i32, ry as i32, scale, "raw", Some(2), None, None);
 
@@ -275,6 +275,13 @@ fn extract_hotkeys(cfg: &Value) -> HashMap<String, String> {
         }
     }
     out
+}
+
+/// Top-left of the monitor being captured, in screen pixels (engine positions are relative to it).
+fn capture_monitor_origin(cfg: &Value) -> (i32, i32) {
+    let mons = list_monitors();
+    let mon = cfg["capture"]["monitor"].as_u64().unwrap_or(1) as usize;
+    mons.get(mon.saturating_sub(1).min(mons.len().saturating_sub(1))).map(|m| (m.left, m.top)).unwrap_or((0, 0))
 }
 
 fn follow_chat(ov: &Overlay, cfg: &Value, gp: &GamePos) {
@@ -329,6 +336,8 @@ struct AppRuntime {
     cfg: Value,
     source: Arc<dyn FrameSource>,
     overlay: Overlay,
+    /// the timers, in their own box under the game clock
+    timer_box: Overlay,
     tray: Option<Tray>,
     hotkeys: Option<Hotkeys>,
     hotkey_tx: Sender<String>,
@@ -363,6 +372,10 @@ impl AppRuntime {
                 EngineEvent::Timers(ts) => {
                     latest_timers = Some(ts);
                 }
+                EngineEvent::ClockSpot(spot) => {
+                    let (ml, mt) = capture_monitor_origin(&self.cfg);
+                    self.timer_box.place_under_clock(ml + spot.right, mt + spot.below);
+                }
                 EngineEvent::Status(s) => {
                     self.status_key = s.clone();
                     self.overlay.set_status(&s);
@@ -379,6 +392,7 @@ impl AppRuntime {
                             follow_chat(&self.overlay, &self.cfg, &pos);
                             self.last_game_pos = Some(pos);
                             self.overlay.set_in_game(Some(true), false);
+                            self.timer_box.set_in_game(Some(true), false);
                         }
                         None => {
                             let was_lobby = self
@@ -388,11 +402,13 @@ impl AppRuntime {
                                 .unwrap_or(false);
                             self.last_game_pos = None;
                             self.overlay.set_in_game(Some(false), was_lobby);
+                            self.timer_box.set_in_game(Some(false), false);
                         }
                     }
                 }
                 EngineEvent::GameOver => {
                     self.overlay.game_over();
+                    self.timer_box.game_over();
                 }
                 EngineEvent::Recap(recap) => {
                     if let Some(&mut ref mut app) = settings {
@@ -405,7 +421,9 @@ impl AppRuntime {
                 }
             }
         }
-        self.overlay.refresh(latest_timers.unwrap_or_default());
+        let latest_timers = latest_timers.unwrap_or_default();
+        self.timer_box.refresh(latest_timers.clone());
+        self.overlay.refresh(latest_timers);
 
         // 2. Tray & Hotkeys
         let mut actions: Vec<TrayAction> = Vec::new();
@@ -448,6 +466,9 @@ impl AppRuntime {
                 }
                 TrayAction::ToggleOverlay => {
                     let vis = self.overlay.toggle_visible();
+                    if self.timer_box.toggle_visible() != vis {
+                        self.timer_box.toggle_visible();
+                    }
                     if let Some(ref mut tray) = self.tray {
                         let _ = tray.set_overlay_shown(vis);
                     }
@@ -525,6 +546,7 @@ impl AppRuntime {
     fn apply_new_config(&mut self, new_cfg: Value) {
         self.cfg = new_cfg.clone();
         self.overlay.apply_settings(&self.cfg);
+        self.timer_box.apply_settings(&self.cfg);
         if let Some(ref gp) = self.last_game_pos {
             follow_chat(&self.overlay, &self.cfg, gp);
         }
@@ -652,6 +674,11 @@ fn main() {
         },
     )
     .expect("create overlay");
+    let timer_box = Overlay::new_timer_box(
+        &cfg,
+        (active_mon.left, active_mon.top, active_mon.width as i32, active_mon.height as i32),
+    )
+    .expect("create timer box");
 
     let (tray_tx, tray_rx) = unbounded();
     let hk_map = extract_hotkeys(&cfg);
@@ -689,6 +716,7 @@ fn main() {
         cfg: cfg.clone(),
         source: src,
         overlay,
+        timer_box,
         tray,
         hotkeys,
         hotkey_tx,
@@ -721,6 +749,9 @@ fn main() {
             .with_title(t("LanguageDiff — Settings"))
             .with_inner_size([740.0, 660.0])
             .with_min_inner_size([620.0, 520.0]);
+        if let Some(pos) = ld_ui::winpos::get("settings") {
+            viewport = viewport.with_position(pos);
+        }
         if let Some(icon) = load_app_icon_rgba() {
             viewport = viewport.with_icon(Arc::new(icon));
         }

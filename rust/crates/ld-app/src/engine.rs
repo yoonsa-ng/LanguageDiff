@@ -18,7 +18,7 @@ use ld_vision::capture::{Frame, FrameSource};
 use ld_vision::detect::{detect_chat, ChatRegion};
 use ld_vision::lobby_win::{chat_rect, client_rect, read_lines as read_lobby_lines};
 use ld_vision::ocr::set_scripts;
-use ld_vision::pipeline::read_crop;
+use ld_vision::pipeline::{read_crop, read_crop_rows};
 use ld_vision::scoreboard::{area_rect, read_scoreboard, Scoreboard};
 use ld_win::gamewin::{game_open, game_rect};
 use ld_win::overlay::OverlayLine;
@@ -26,7 +26,9 @@ use ld_win::overlay::OverlayLine;
 const BOTTOM_LINES: usize = 6;
 const FULL_EVERY: f64 = 30.0;
 const DETECT_EVERY: f64 = 3.0;
+/// Chat silent this long while confirmed: look once whether the player moved the chat box (HUD editing).
 const KEEP_WARM_EVERY: f64 = 40.0;
+const CLOCK_RETRY: f64 = 10.0;
 const PERF_EVERY: f64 = 30.0;
 
 #[derive(Debug, Clone)]
@@ -59,6 +61,8 @@ pub enum EngineEvent {
     GameOver,
     Recap(Recap),
     VideoEnded,
+    /// where the timer box goes (under the game clock), in pixels of the captured monitor
+    ClockSpot(ld_vision::clock::ClockSpot),
 }
 
 pub struct EngineHandle {
@@ -252,11 +256,19 @@ fn run_loop(
     let mut region: Option<ChatRegion> = None;
     let mut prev_mask: Option<(Vec<u8>, usize, usize)> = None;
     let mut was_in_game = false;
+    let mut logged_game_rect: Option<Option<(i32, i32, i32, i32)>> = None;
     let mut confirmed = false;
     let mut blind: usize = 0;
     let mut near_fails: usize = 0;
     let mut last_detect = t0.elapsed().as_secs_f64() - DETECT_EVERY;
     let mut last_confirm = t0.elapsed().as_secs_f64();
+    // since when the confirmed chat showed no chat lines, and when it was last searched for elsewhere
+    let mut silent_since: Option<f64> = None;
+    let mut last_moved_check = 0.0_f64;
+    // the game window the clock was found in (found once per window size), and when it was last looked for
+    let mut clock_for: Option<(i32, i32, i32, i32)> = None;
+    let mut guessed_for: Option<(i32, i32, i32, i32)> = None;
+    let mut last_clock_try = f64::NEG_INFINITY;
     let mut last_full = t0.elapsed().as_secs_f64();
     let mut last_warm = t0.elapsed().as_secs_f64();
     let mut last_perf = t0.elapsed().as_secs_f64();
@@ -335,7 +347,9 @@ fn run_loop(
             last_warm = now;
         }
 
-        let threads = cfg["capture"]["ocr_threads"].as_u64().map(|n| n.clamp(1, 8) as usize);
+        let threads = Some(ld_vision::ocr::configured_threads(cfg["capture"]["ocr_threads"].as_u64()));
+        // how long chat must stay quiet before looking for a moved chat box (and how often): longer is lighter
+        let moved_check_after = cfg["capture"]["chat_search_secs"].as_f64().unwrap_or(45.0).clamp(20.0, 600.0);
         let max_lines = cfg["overlay"]["max_lines"].as_u64().unwrap_or(8) as usize;
         let max_lines = max_lines.max(BOTTOM_LINES);
         let mon_lt = source.left_top();
@@ -354,6 +368,11 @@ fn run_loop(
         if was_in_game && !in_game_live {
             logger::info("Game ended; finalizing recap");
             was_in_game = false;
+            logged_game_rect = None;
+            timers.reset_game_clock();
+            clock_for = None;
+            guessed_for = None;
+            last_clock_try = f64::NEG_INFINITY;
             region = None;
             prev_mask = None;
             confirmed = false;
@@ -440,6 +459,16 @@ fn run_loop(
         }
 
         // In-game
+        if !replay_mode && logged_game_rect != Some(g_rect) {
+            match g_rect {
+                Some(gr) => logger::info(&format!(
+                    "game window at {:?} (screen {}x{} at {},{})",
+                    gr, mon_sz.0, mon_sz.1, mon_lt.0, mon_lt.1
+                )),
+                None => logger::info("game window open but not visible yet: waiting for it"),
+            }
+            logged_game_rect = Some(g_rect);
+        }
         if !was_in_game {
             was_in_game = true;
             confirmed = false;
@@ -450,10 +479,61 @@ fn run_loop(
             }
         }
 
+        // The timer box sits under the game clock: find the clock once per window size. Until it shows (loading
+        // screen), place the box where the clock usually is and look again every CLOCK_RETRY seconds.
+        if cfg["timers"]["enabled"].as_bool().unwrap_or(true) && cfg["timers"]["under_clock"].as_bool().unwrap_or(true) {
+            if let Some(gr) = g_rect {
+                if clock_for != Some(gr) && now - last_clock_try >= CLOCK_RETRY {
+                    last_clock_try = now;
+                    let (sx, sy, sw, sh) = ld_vision::clock::clock_strip(gr);
+                    let strip = if sx >= 0 && sy >= 0 && sw > 0 && sh > 0 {
+                        Some(source.grab(Some((sx as usize, sy as usize, sw as usize, sh as usize))))
+                    } else {
+                        None
+                    };
+                    match strip.and_then(|st| ld_vision::clock::find_clock(&st, sx, sy, gr.3, threads)) {
+                        Some(spot) => {
+                            clock_for = Some(gr);
+                            logger::info(&format!("game clock found: timer box at right={} top={}", spot.right, spot.below));
+                            if tracker.game_now().is_none() {
+                                timers.set_game_now(spot.secs);
+                            }
+                            let _ = event_tx.send(EngineEvent::ClockSpot(spot));
+                        }
+                        None if guessed_for != Some(gr) => {
+                            guessed_for = Some(gr);
+                            let _ = event_tx.send(EngineEvent::ClockSpot(ld_vision::clock::clock_fallback(gr)));
+                        }
+                        None => {}
+                    }
+                }
+            }
+        }
+
+        // Chat lives inside the game window: a region outside it (the window moved, or text elsewhere on the
+        // screen was taken for chat) is dropped and looked for again.
+        if let (Some(reg), Some(gr)) = (region.as_ref(), g_rect) {
+            let inside = reg.x >= gr.0 - 8
+                && reg.x < gr.0 + gr.2
+                && reg.top >= gr.1 - 8
+                && reg.bottom <= gr.1 + gr.3 + 8;
+            if !inside {
+                logger::info(&format!(
+                    "chat region x={} top={} bottom={} is outside the game window {:?}: looking again",
+                    reg.x, reg.top, reg.bottom, gr
+                ));
+                region = None;
+                prev_mask = None;
+                confirmed = false;
+                last_detect = now - DETECT_EVERY;
+            }
+        }
+
         // Try auto-detection if no region yet
         if region.is_none() {
             emit_status("looking for chat");
-            if now - last_detect >= DETECT_EVERY {
+            // Never search the whole screen while a game is open: other windows' text would be taken for chat.
+            if g_rect.is_some() && now - last_detect >= DETECT_EVERY {
                 last_detect = now;
                 let frame = if let Some(gr) = g_rect {
                     let (bx, by, bw, bh) = ld_vision::detect::game_search_box(gr);
@@ -506,7 +586,9 @@ fn run_loop(
                 let pad_down = (12.0 * cur_reg.pitch).round() as usize;
                 let bx0 = cx.saturating_sub(cw / 4);
                 let by0 = cy.saturating_sub(ch / 2);
-                let bx1 = (cx + cw + cw / 4).min(mon_sz.0);
+                // not past the guessed box's right edge: the found region takes this search box's width,
+                // and a wider box is more to read on every frame (as in the Python app)
+                let bx1 = (cx + cw).min(mon_sz.0);
                 let by1 = (cy + ch + ch / 2 + pad_down).min(mon_sz.1);
                 if bx1 > bx0 + 40 && by1 > by0 + 20 {
                     let mut frame = Frame::zeros(mon_sz.0, mon_sz.1);
@@ -591,21 +673,64 @@ fn run_loop(
                 _ => None,
             };
             let ocr_t0 = Instant::now();
-            let scale = (33.0 / reg.pitch).clamp(1.0, 4.0);
+            let scale = ld_vision::ocr::chat_scale(reg.pitch);
             let lines = if !do_full && shifted.unwrap_or(0) == 0 && rh > (BOTTOM_LINES as f64 * reg.pitch * 1.5) as usize {
                 let bot_h = ((BOTTOM_LINES as f64 + 1.5) * reg.pitch).round() as usize;
                 let y_off = full_crop.height.saturating_sub(bot_h);
                 let bot_crop = full_crop.crop(0, y_off, full_crop.width, bot_h);
                 let det_min = ((bot_h as f64) * scale * (1.0_f64).max(ld_vision::ocr::DET_MIN as f64 / (full_crop.height.max(1) as f64 * scale))).round() as usize;
-                read_crop(&bot_crop, &reg, rx as i32, (ry + y_off) as i32, scale, "raw", threads, Some(&mut roster), Some(det_min))
+                // lines cut on the chat's line grid (about half the work); the text-finder model only when
+                // that reads nothing with a timestamp, so an unusual screen cannot leave the app blind
+                let got = read_crop_rows(&bot_crop, &reg, rx as i32, (ry + y_off) as i32, scale, threads, Some(&mut roster));
+                if got.iter().any(|l| l.ts.is_some()) {
+                    got
+                } else {
+                    read_crop(&bot_crop, &reg, rx as i32, (ry + y_off) as i32, scale, "raw", threads, Some(&mut roster), Some(det_min))
+                }
             } else {
                 last_full = now;
-                read_crop(&full_crop, &reg, rx as i32, ry as i32, scale, "raw", threads, Some(&mut roster), None)
+                let got = read_crop_rows(&full_crop, &reg, rx as i32, ry as i32, scale, threads, Some(&mut roster));
+                if got.iter().any(|l| l.ts.is_some()) {
+                    got
+                } else {
+                    read_crop(&full_crop, &reg, rx as i32, ry as i32, scale, "raw", threads, Some(&mut roster), None)
+                }
             };
             ocr_frames += 1;
             ocr_ms_sum += ocr_t0.elapsed().as_secs_f64() * 1000.0;
 
             let saw_real = lines.iter().any(|l| l.ts.is_some() && l.info.cls_str() != "other");
+            if saw_real {
+                silent_since = None;
+            } else if confirmed {
+                // Usually the chat just faded out. But players can move the chat box mid-game: after a quiet
+                // stretch, search the game's chat area (not the whole screen) at most once per moved_check_after.
+                let since = *silent_since.get_or_insert(now);
+                if now - since >= moved_check_after && now - last_moved_check >= moved_check_after {
+                    last_moved_check = now;
+                    if let Some(gr) = g_rect {
+                        let (bx, by, bw, bh) = ld_vision::detect::game_search_box(gr);
+                        if bx >= 0 && by >= 0 && bw > 0 && bh > 0 {
+                            let mut frame = Frame::zeros(mon_sz.0, mon_sz.1);
+                            frame.blit_at(bx as usize, by as usize, &source.grab(Some((bx as usize, by as usize, bw as usize, bh as usize))));
+                            if let Some(found) = detect_chat(&frame, None, threads, None, g_rect, false) {
+                                let moved = (found.x - reg.x).abs() as f64 > 2.0 * reg.pitch
+                                    || (found.bottom - reg.bottom).abs() as f64 > 2.0 * reg.pitch;
+                                if moved {
+                                    logger::info(&format!(
+                                        "chat moved: now at x={} top={} bottom={} (was x={} bottom={})",
+                                        found.x, found.top, found.bottom, reg.x, reg.bottom
+                                    ));
+                                    tracker.pitch = found.pitch;
+                                    save_region_cfg(&mut cfg, mon_sz.0, mon_sz.1, &found);
+                                    region = Some(found);
+                                    silent_since = None;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             if !saw_real {
                 blind += 1;
                 if !confirmed && blind >= 15 {
@@ -717,6 +842,7 @@ fn run_loop(
         }
 
         let active_timers = if cfg["timers"]["enabled"].as_bool().unwrap_or(true) {
+            timers.set_game_now(tracker.game_now());
             timers.view()
         } else {
             Vec::new()

@@ -126,6 +126,9 @@ pub struct TimerView {
     pub label: String,
     pub rem: f64,
     pub state: &'static str,
+    /// Game time (seconds) when it is back up, once the game clock is known: shown instead of a countdown, so
+    /// the overlay does not have to redraw every second.
+    pub up_at: Option<f64>,
 }
 
 pub struct Timers {
@@ -137,9 +140,25 @@ pub struct Timers {
     pub active: HashMap<(String, String), (f64, u64)>,
     pub rank: HashMap<(String, String), (usize, bool)>,
     pub finished: HashMap<(String, String), (f64, u64)>,
+    /// game time minus this clock; kept steady so "up at" times do not jitter between seconds
+    game_offset: Option<f64>,
 }
 
 impl Timers {
+    /// Ties the timers to the game clock (game time now, from chat timestamps). Only a real jump (over 1.5 s,
+    /// e.g. a better timestamp reading) moves it, so the shown times stay put.
+    pub fn set_game_now(&mut self, game_now: Option<f64>) {
+        let Some(g) = game_now else { return };
+        let off = g - (self.clock)();
+        if self.game_offset.map(|o| (o - off).abs() > 1.5).unwrap_or(true) {
+            self.game_offset = Some(off);
+        }
+    }
+
+    pub fn reset_game_clock(&mut self) {
+        self.game_offset = None;
+    }
+
     pub fn new(
         spells: Option<Vec<String>>,
         overrides: HashMap<String, f64>,
@@ -155,6 +174,7 @@ impl Timers {
             active: HashMap::new(),
             rank: HashMap::new(),
             finished: HashMap::new(),
+            game_offset: None,
         }
     }
 
@@ -203,7 +223,8 @@ impl Timers {
 
     pub fn view(&mut self) -> Vec<TimerView> {
         let now = (self.clock)();
-        let mut out: Vec<(String, String, f64, &'static str, u64)> = Vec::new();
+        let off = self.game_offset;
+        let mut out: Vec<(String, String, f64, &'static str, u64, Option<f64>)> = Vec::new();
         let mut active_keys: Vec<((String, String), (f64, u64))> =
             self.active.iter().map(|(k, v)| (k.clone(), *v)).collect();
         active_keys.sort_by_key(|(_, (_, seq))| *seq);
@@ -215,7 +236,7 @@ impl Timers {
                 let fseq = self.next_seq;
                 self.finished.insert(key, (now, fseq));
             } else {
-                out.push((key.0, key.1, rem, "run", seq));
+                out.push((key.0, key.1, rem, "run", seq, off.map(|o| (end + o).round())));
             }
         }
         let mut fin_keys: Vec<((String, String), (f64, u64))> =
@@ -225,7 +246,7 @@ impl Timers {
             if now - t > self.flash_secs {
                 self.finished.remove(&key);
             } else {
-                out.push((key.0, key.1, 0.0, "done", seq));
+                out.push((key.0, key.1, 0.0, "done", seq, None));
             }
         }
         out.sort_by(|a, b| {
@@ -234,7 +255,7 @@ impl Timers {
                 .then_with(|| a.4.cmp(&b.4))
         });
         out.into_iter()
-            .map(|(c, s, rem, state, _)| {
+            .map(|(c, s, rem, state, _, up_at)| {
                 let (rank, seen) = self
                     .rank
                     .get(&(c.clone(), s.clone()))
@@ -247,6 +268,7 @@ impl Timers {
                     label,
                     rem,
                     state,
+                    up_at,
                 }
             })
             .collect()

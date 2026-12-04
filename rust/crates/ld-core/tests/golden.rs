@@ -356,6 +356,13 @@ fn golden_phrases() {
     let mock_tr = |word: &str, lang: &str| -> Option<String> {
         if word == "skipme" || word == "zzzz" {
             Some(word.to_string())
+        } else if let Some(m) = [("equipo", "team"), ("amigo", "friend"), ("paso", "what's up"), ("vas", "you go")]
+            .iter()
+            .find(|(w, _)| *w == word)
+            .map(|(_, m)| *m)
+        {
+            // a Latin-script meaning has to match its line ("let's go team fast", "friend where are you going")
+            Some(m.to_string())
         } else {
             Some(format!("tr_{lang}_{word}"))
         }

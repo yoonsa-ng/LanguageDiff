@@ -92,6 +92,27 @@ pub fn read_crop(
     assemble_chat_lines(rows, crop, region, x, y, roster)
 }
 
+/// `read_crop` without the text-finder model: the lines are cut on the chat's line grid (see `row_boxes`).
+pub fn read_crop_rows(
+    crop: &Frame,
+    region: &ChatRegion,
+    x: i32,
+    y: i32,
+    scale: f64,
+    threads: Option<usize>,
+    roster: Option<&mut Roster>,
+) -> Vec<PipelineLine> {
+    if crop.is_empty() {
+        return Vec::new();
+    }
+    let img = preprocess(crop, scale, "raw");
+    let Ok(frags) = crate::ocr::ocr_fragments_rows(&img, scale, threads, region.pitch) else {
+        return Vec::new();
+    };
+    let rows = assemble_lines(frags, (4.0 * region.pitch).max(25.0));
+    assemble_chat_lines(rows, crop, region, x, y, roster)
+}
+
 fn assemble_chat_lines(
     rows: Vec<AssembledRow>,
     crop: &Frame,

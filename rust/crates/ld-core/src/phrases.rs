@@ -223,6 +223,55 @@ pub fn load_notes() -> HashMap<String, Vec<CompiledNote>> {
     out
 }
 
+/// A word looked up on its own can come back with another language's meaning ("dame" read as French: "ladies",
+/// while its line said "give me a minute"). The meaning has to share a word with how its example line was
+/// translated; a word without a translated example, or a meaning made only of small words, is let through.
+fn fits_example(meaning: &str, example_tr: Option<&str>) -> bool {
+    const SMALL: &[&str] = &[
+        "the", "a", "an", "to", "of", "and", "or", "is", "are", "be", "it", "s", "i", "you", "me", "my", "your",
+        "we", "us", "he", "she", "they", "in", "on", "at", "for", "with", "this", "that", "let", "do", "not",
+    ];
+    let Some(ex) = example_tr else { return true };
+    let words = |s: &str| -> Vec<String> {
+        s.to_lowercase()
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|w| !w.is_empty())
+            .map(str::to_string)
+            .collect()
+    };
+    let ex_words = words(ex);
+    let content: Vec<String> = words(meaning).into_iter().filter(|w| !SMALL.contains(&w.as_str())).collect();
+    if content.is_empty() || ex_words.is_empty() {
+        return true;
+    }
+    // same word, or the same stem ("play" / "playing", "die" / "dies")
+    let stem = |w: &str| w.chars().take(4).collect::<String>();
+    content.iter().any(|m| {
+        ex_words.iter().any(|e| {
+            e == m
+                || (m.chars().count() >= 2 && e.starts_with(m.as_str()))          // "go" / "going"
+                || (m.chars().count() >= 3 && e.chars().count() >= 3 && stem(e) == stem(m))
+        })
+    })
+}
+
+#[cfg(test)]
+mod fits_example_tests {
+    use super::fits_example;
+
+    #[test]
+    fn meaning_must_match_its_line() {
+        assert!(!fits_example("ladies", Some("OK, give me a minute")));
+        assert!(fits_example("give me", Some("OK, give me a minute")));
+        assert!(fits_example("let's play", Some("j wanna play another one?")));
+        assert!(fits_example("ok", Some("OK, give me a minute")));
+        assert!(fits_example("team", Some("ggwp, team")));
+        assert!(fits_example("die", Some("I hope you die in real life")));
+        assert!(fits_example("ladies", None));
+        assert!(fits_example("you go", Some("friend where are you going")));
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct RecapCard {
     pub key: String,
@@ -515,6 +564,12 @@ impl PhraseBook {
         };
         book.last = Some(recap.clone());
         let mut inner = self.inner.lock().unwrap();
+        // "I know this" clicks saved while the words above were being looked up must survive this save
+        for (k, t) in &inner.book.terms {
+            if t.known {
+                book.terms.entry(k.clone()).or_default().known = true;
+            }
+        }
         inner.book = book;
         Self::save_inner(&path, &inner.book);
 
@@ -551,6 +606,10 @@ impl PhraseBook {
                     || m_clean == t_low
                     || (g.count < 2
                         && fuzz::ratio(m_clean.chars(), t_low.chars()) * 100.0 >= 80.0)
+                    // false friends happen between Latin-script languages; Korean/Japanese/Chinese words are
+                    // often translated freely in their line (이렇게 "like this" in "why are you so bad")
+                    || (g.term.chars().all(|c| !c.is_alphabetic() || c.is_ascii() || ('\u{c0}'..='\u{24f}').contains(&c))
+                        && !fits_example(&m_clean, g.example_tr.as_deref()))
                 {
                     continue;
                 }

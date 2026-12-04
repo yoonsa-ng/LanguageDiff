@@ -1,4 +1,5 @@
 pub mod capture;
+pub mod clock;
 pub mod detect;
 pub mod lobby_win;
 pub mod ocr;

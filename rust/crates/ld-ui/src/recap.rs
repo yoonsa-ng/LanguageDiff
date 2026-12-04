@@ -63,7 +63,8 @@ impl RecapState {
                     });
                 for code in &ignored {
                     if ui
-                        .small_button(format!("{} ✕", recap_lang_label(code)))
+                        .small_button(recap_lang_label(code))
+                        .on_hover_text(t("Click to include it again"))
                         .clicked()
                     {
                         book.set_lang_ignored(code, false);

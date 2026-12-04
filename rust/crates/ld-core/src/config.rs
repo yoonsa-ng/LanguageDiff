@@ -49,12 +49,14 @@ pub fn defaults_value() -> Value {
             "enabled": true,
             "spells": "all",
             "overrides": {},
-            "scoreboard_levels": true
+            "scoreboard_levels": true,
+            "under_clock": true
         },
         "capture": {
             "monitor": 1,
             "fps": 2,
-            "ocr_threads": 2
+            "ocr_threads": "auto",
+            "chat_search_secs": 45
         },
         "calibration": {},
         "debug_log": true

@@ -67,6 +67,9 @@ pub struct Translator {
     off_until: HashMap<String, f64>,
     pub last_error: Option<String>,
     pub used: Option<String>,
+    /// an online service answered with the line unchanged (nothing to translate: "xd dinger top"); the
+    /// offline packs are then not asked, which only made a slow guess ("xd ginger top")
+    same_seen: bool,
     pub lang: Option<String>,
     pub detected: Option<String>,
     clock: Arc<dyn Fn() -> f64 + Send + Sync>,
@@ -117,6 +120,7 @@ impl Translator {
             off_until: HashMap::new(),
             last_error: None,
             used: None,
+            same_seen: false,
             lang: None,
             detected: None,
             clock,
@@ -419,6 +423,7 @@ impl Translator {
             Some(ChainOutcome::Same) => Ok(Some(ChainOutcome::Same)),
             Some(ChainOutcome::Text(out)) => {
                 if same_text(&out, &prepared) {
+                    self.same_seen = true;
                     return Ok(None);
                 }
                 let final_out = if laugh.is_empty() {
@@ -463,7 +468,7 @@ impl Translator {
             }
         }
 
-        if allow_offline && backends.iter().any(|b| b == "argos") {
+        if allow_offline && !self.same_seen && backends.iter().any(|b| b == "argos") {
             let eff_src = src.or(guess).unwrap_or("");
             match crate::offline::translate_offline(text, eff_src, to) {
                 Ok(Some(out)) => {
@@ -497,6 +502,7 @@ impl Translator {
         self.used = None;
         self.detected = None;
         self.lang = None;
+        self.same_seen = false;
 
         if let Some(meaning) = gamelex::whole(text) {
             if base(&self.target) == "en" {
@@ -553,6 +559,7 @@ impl Translator {
                 }
             }
             if (out.is_none() || out == Some(ChainOutcome::Same))
+                && !self.same_seen
                 && self.backends.iter().any(|b| b == "argos")
             {
                 match crate::offline::translate_offline(text, "es", &target) {

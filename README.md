@@ -16,6 +16,16 @@ unzip it and run the `LanguageDiff.exe` inside.)
 
 The exe is not code-signed yet, so Windows SmartScreen may warn the first time: **More info → Run anyway**.
 
+**In a game** (examples: the names are blurred). Spanish, Korean and Portuguese chat shown in English, with enemy
+cooldown timers on top; and the same overlay translating into Spanish:
+
+<p align="center">
+  <img src="assets/example_overlay_en.png" alt="Overlay: chat in several languages translated into English" width="420">
+  <img src="assets/example_overlay_es.png" alt="Overlay: chat translated into Spanish" width="420">
+</p>
+
+**The app's window:**
+
 <p align="center">
   <img src="assets/screenshot_languages.png" alt="LanguageDiff window: Languages tab" width="420">
   <img src="assets/screenshot_translation.png" alt="LanguageDiff window: Translation tab" width="420">

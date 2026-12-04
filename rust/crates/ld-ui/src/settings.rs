@@ -369,10 +369,10 @@ impl SettingsApp {
                 "Get a free {name} key",
                 &[(
                     "name",
-                    if self.guide.service == "azure" {
-                        "Microsoft Azure Translator"
-                    } else {
-                        "DeepL"
+                    match self.guide.service.as_str() {
+                        "azure" => "Microsoft Azure Translator",
+                        "google" => "Google Cloud Translate",
+                        _ => "DeepL",
                     },
                 )],
             );
@@ -398,6 +398,9 @@ impl SettingsApp {
                     self.cfg["translation"]["azure_key"] = Value::String(key);
                     self.cfg["translation"]["azure_region"] = Value::String(region);
                     self.spawn_key_test("azure");
+                } else if svc == "google" {
+                    self.cfg["translation"]["google_api_key"] = Value::String(key);
+                    self.spawn_key_test("google");
                 } else {
                     self.cfg["translation"]["deepl_api_key"] = Value::String(key);
                     self.spawn_key_test("deepl");
@@ -731,6 +734,14 @@ impl SettingsApp {
                     ui.label(&self.google_test_msg);
                 }
             });
+            ui.label(
+                egui::RichText::new(t("Free tier: 500,000 characters every month (billing account required; charges apply above 500,000)."))
+                    .small()
+                    .weak(),
+            );
+            if ui.link(t("How to get a free Google Cloud Translate key (500,000 characters every month), step by step")).clicked() {
+                self.guide.open_for("google", "");
+            }
         });
 
         ui.add_space(6.0);

@@ -102,10 +102,7 @@ impl Translator {
         target: String,
         clock: Arc<dyn Fn() -> f64 + Send + Sync>,
     ) -> Self {
-        let agent = ureq::AgentBuilder::new()
-            .timeout(Duration::from_secs(5))
-            .user_agent("LanguageDiff/1.0")
-            .build();
+        let agent = crate::http_agent(Duration::from_secs(5), "LanguageDiff/1.0");
         Self {
             backends,
             target,

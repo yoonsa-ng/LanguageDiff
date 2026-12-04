@@ -13,6 +13,7 @@ ct2 = []
 base64 = "0.22"
 dirs.workspace = true
 ld-core = { path = "../ld-core" }
+native-tls = "0.2"
 serde.workspace = true
 serde_json.workspace = true
 sha2 = "0.10"

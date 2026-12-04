@@ -236,15 +236,16 @@ fn run_benchmark(save_png: Option<&Path>) -> Result<(), String> {
 
     let (rx, ry, rw, rh) = det_cold.rect(6);
     let crop = frame.crop(rx, ry, rw, rh);
+    let scale = (33.0 / det_cold.pitch).clamp(1.0, 4.0);
     // 1 warm-up read
-    let warm_lines = read_crop(&crop, &det_cold, rx as i32, ry as i32, 1.5, "bin", Some(2), None, None);
+    let warm_lines = read_crop(&crop, &det_cold, rx as i32, ry as i32, scale, "raw", Some(2), None, None);
 
     let iters = 5;
     let mut wall_sum = 0.0_f64;
     let cpu_start = process_cpu_ms();
     for _ in 0..iters {
         let t0 = Instant::now();
-        let _ = read_crop(&crop, &det_cold, rx as i32, ry as i32, 1.5, "bin", Some(2), None, None);
+        let _ = read_crop(&crop, &det_cold, rx as i32, ry as i32, scale, "raw", Some(2), None, None);
         wall_sum += t0.elapsed().as_secs_f64() * 1000.0;
     }
     let cpu_ms = (process_cpu_ms() - cpu_start) / (iters as f64);
@@ -307,19 +308,19 @@ fn follow_chat(ov: &Overlay, cfg: &Value, gp: &GamePos) {
 
     let side = cfg["overlay"]["auto_side"].as_str().unwrap_or("above");
     if side == "below" {
-        let gap_b = (gp.pitch * 0.5).round() as i32;
+        let gap_b = (gp.pitch * 4.2).round() as i32;
         if gp.bottom + gap_b + 80 <= mh {
             ov.place(ml + gp.x, mt + gp.bottom + gap_b, "top");
         } else {
-            let y = gp.top - (gp.pitch * 4.2).round() as i32;
+            let y = gp.rect_top - (gp.pitch * 0.5).round() as i32;
             ov.place(ml + gp.x, mt + y, "bottom");
         }
     } else {
-        let y = gp.top - (gp.pitch * 4.2).round() as i32;
-        if y >= 120 {
+        let y = gp.rect_top - (gp.pitch * 0.5).round() as i32;
+        if y >= 80 {
             ov.place(ml + gp.x, mt + y, "bottom");
         } else {
-            let gap_b = (gp.pitch * 0.5).round() as i32;
+            let gap_b = (gp.pitch * 4.2).round() as i32;
             ov.place(ml + gp.x, mt + gp.bottom + gap_b, "top");
         }
     }
@@ -374,10 +375,9 @@ impl AppRuntime {
                 EngineEvent::InGame(gp) => {
                     match gp {
                         Some(pos) => {
-                            let is_g = pos.is_game;
                             follow_chat(&self.overlay, &self.cfg, &pos);
                             self.last_game_pos = Some(pos);
-                            self.overlay.set_in_game(Some(is_g), false);
+                            self.overlay.set_in_game(Some(true), false);
                         }
                         None => {
                             let was_lobby = self
@@ -386,7 +386,7 @@ impl AppRuntime {
                                 .map(|p| !p.is_game)
                                 .unwrap_or(false);
                             self.last_game_pos = None;
-                            self.overlay.set_in_game(None, was_lobby);
+                            self.overlay.set_in_game(Some(false), was_lobby);
                         }
                     }
                 }
@@ -538,6 +538,13 @@ impl AppRuntime {
 }
 
 fn main() {
+    unsafe {
+        use windows::Win32::UI::HiDpi::{
+            SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
+        };
+        let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+    }
+
     let args = parse_args();
     if args.help {
         println!("{APP_NAME} {VERSION}");

@@ -144,3 +144,33 @@ fn ocr_latin_fragment_smoke() {
     let joined: String = frags.iter().map(|f| f.text.as_str()).collect::<Vec<_>>().join(" ");
     assert!(joined.contains("LanguageDiff") || joined.contains("Hello"), "got: {joined:?}");
 }
+
+#[test]
+#[ignore]
+fn ocr_image_env_smoke() {
+    let path = std::env::var("LD_TEST_IMAGE").expect("LD_TEST_IMAGE env var required");
+    let rgb = image::open(&path).expect("open LD_TEST_IMAGE").to_rgb8();
+    let frame = Frame::from_rgb_image(&rgb);
+    let region = ChatRegion {
+        x: (frame.width as f64 * 0.05) as i32,
+        top: (frame.height as f64 * 0.15) as i32,
+        bottom: (frame.height as f64 * 0.85) as i32,
+        pitch: 14.0,
+        width: frame.width as i32,
+        guessed: false,
+    };
+    let read = read_crop(&frame, &region, 0, 0, 2.5, "raw", Some(2), None, None);
+    println!("OCR_IMAGE_SMOKE w={} h={} lines={}", frame.width, frame.height, read.len());
+    for l in &read {
+        println!("  [{}] {}", l.info.cls_str(), l.text);
+    }
+    assert!(read.iter().any(|l| l.text.contains("testing")), "missing 'testing'");
+    assert!(
+        read.iter().any(|l| l.text.contains("will you be able to find it")),
+        "missing 'will you be able to find it'"
+    );
+    assert!(
+        read.iter().any(|l| l.text.contains("ojala te mueras en la vida real")),
+        "missing 'ojala te mueras en la vida real'"
+    );
+}

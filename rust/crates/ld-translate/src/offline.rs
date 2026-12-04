@@ -268,10 +268,7 @@ fn fetch_url(
     progress: &mut dyn FnMut(u64, u64),
     cancelled: &AtomicBool,
 ) -> Result<u64, String> {
-    let agent = ureq::AgentBuilder::new()
-        .timeout(std::time::Duration::from_secs(30))
-        .user_agent("LanguageDiff")
-        .build();
+    let agent = crate::http_agent(std::time::Duration::from_secs(30), "LanguageDiff");
     let resp = agent.get(url).call().map_err(|e| e.to_string())?;
     let total = resp
         .header("Content-Length")

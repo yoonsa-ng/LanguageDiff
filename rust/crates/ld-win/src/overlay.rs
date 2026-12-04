@@ -181,7 +181,7 @@ impl Overlay {
             show_original,
             move_mode: false,
             hidden_by_user: false,
-            in_game: None,
+            in_game: Some(false),
             status: "starting".to_string(),
             lines: Vec::new(),
             timers: Vec::new(),
@@ -458,8 +458,8 @@ fn set_clickthrough(hwnd: HWND, on: bool) {
 }
 
 fn update_visible(g: &OverlayInner) {
-    let want = g.move_mode
-        || (!g.hidden_by_user && (g.in_game != Some(false) || !g.only_in_game));
+    let active = matches!(g.in_game, Some(true));
+    let want = g.move_mode || (!g.hidden_by_user && (!g.only_in_game || active));
     unsafe {
         let _ = ShowWindow(g.hwnd, if want { SW_SHOWNOACTIVATE } else { SW_HIDE });
     }
@@ -758,7 +758,7 @@ fn render_and_upload(g: &mut OverlayInner) {
     let badge_h = (badge_sz * 1.35).round();
 
     let mut rows: Vec<(RowKind, f32)> = Vec::new();
-    if g.status != "running" && g.status != "chat found" {
+    if !matches!(g.status.as_str(), "running" | "chat found" | "watching chat") {
         rows.push((RowKind::Status(g.status.clone()), slh));
     }
     for tv in &g.timers {

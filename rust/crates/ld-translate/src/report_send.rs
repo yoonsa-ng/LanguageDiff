@@ -39,10 +39,7 @@ pub fn send_report(
         }
     });
 
-    let agent = ureq::AgentBuilder::new()
-        .timeout(std::time::Duration::from_secs(60))
-        .user_agent(&format!("{APP_ID}/{VERSION}"))
-        .build();
+    let agent = crate::http_agent(std::time::Duration::from_secs(60), &format!("{APP_ID}/{VERSION}"));
     let url = report_url.unwrap_or(REPORT_URL);
     let resp = agent
         .post(url)

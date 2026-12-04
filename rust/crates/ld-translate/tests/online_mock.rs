@@ -403,3 +403,25 @@ fn offline_routing_and_report_send() {
     .unwrap();
     assert!(downloaded_packs_in(tmp_dir.path()).contains("es_en"));
 }
+
+#[test]
+#[ignore]
+fn live_appdata_tls_translation_smoke() {
+    let appdata = std::env::var_os("APPDATA").expect("APPDATA missing");
+    let cfg_path = std::path::PathBuf::from(appdata)
+        .join("LanguageDiff")
+        .join("config.json");
+    let raw = std::fs::read_to_string(&cfg_path).expect("read AppData config.json");
+    let cfg: serde_json::Value = serde_json::from_str(&raw).expect("parse AppData config.json");
+    let mut tr = Translator::from_config(&cfg);
+    let (out, did) = tr.translate("ojala te mueras en la vida real");
+    println!(
+        "LIVE_TLS_SMOKE did={did} used={:?} err={:?} out={out:?}",
+        tr.used, tr.last_error
+    );
+    assert!(did, "translation failed: {:?}", tr.last_error);
+    assert!(
+        out.to_lowercase().contains("die") || out.to_lowercase().contains("real life"),
+        "unexpected translation: {out:?}"
+    );
+}

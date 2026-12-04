@@ -207,7 +207,15 @@
       "Paste it here": "여기에 붙여 넣기",
       "How to get a free Azure key (2,000,000 characters every month), step by step": "무료 Azure 키 받는 방법 (매달 2,000,000자), 단계별 안내",
       "How to get a free DeepL key (1,000,000 characters once), step by step": "무료 DeepL 키 받는 방법 (1,000,000자 한 번), 단계별 안내",
-      "Global (no region)": "글로벌 (지역 없음)"
+      "Global (no region)": "글로벌 (지역 없음)",
+      "Create a Google Cloud project": "Google Cloud 프로젝트 만들기",
+      "Sign in with a Google account, enter any project name (for example languagediff), and press \"Create\". If prompted, link a billing account. Google Cloud gives 500,000 free characters every month; usage above 500,000/month is billed ($20 per million characters), so consider setting a quota cap or budget alert.": "Google 계정으로 로그인한 뒤 프로젝트 이름(예: languagediff)을 입력하고 \"만들기\"를 누르세요. 안내가 나오면 결제 계정을 연결합니다. Google Cloud는 매달 500,000자를 무료로 제공하며, 월 500,000자를 초과하면 요금(100만 자당 $20)이 부과되므로 할당량 상한이나 예산 알림 설정을 권장합니다.",
+      "Enable the Cloud Translation API": "Cloud Translation API 사용 설정",
+      "Make sure your project is selected at the top, then press \"Enable\" on the Cloud Translation API page.": "상단에서 내 프로젝트가 선택되어 있는지 확인한 뒤 Cloud Translation API 페이지에서 \"사용\"을 누르세요.",
+      "Create and copy an API key": "API 키 만들기 및 복사",
+      "Press \"+ Create Credentials\" at the top and choose \"API key\". Copy the key (starts with AIza). Recommended: click the key and restrict it to \"Cloud Translation API\" only.": "상단의 \"+ 사용자 인증 정보 만들기\"를 눌러 \"API 키\"를 선택하세요. 생성된 키(AIza로 시작)를 복사합니다. 권장: 키를 클릭해 \"Cloud Translation API\"에만 사용하도록 제한하세요.",
+      "Free tier: 500,000 characters every month (billing account required; charges apply above 500,000).": "무료 한도: 매달 500,000자 (결제 계정 필요, 500,000자 초과 시 과금).",
+      "How to get a free Google Cloud Translate key (500,000 characters every month), step by step": "무료 Google Cloud Translate 키 발급 방법 (매달 500,000자), 단계별 안내"
     },
     "es": {
       "Report a problem": "Reportar un problema",
@@ -408,7 +416,15 @@
       "Paste it here": "Pégala aquí",
       "How to get a free Azure key (2,000,000 characters every month), step by step": "Cómo conseguir una clave gratuita de Azure (2.000.000 de caracteres cada mes), paso a paso",
       "How to get a free DeepL key (1,000,000 characters once), step by step": "Cómo conseguir una clave gratuita de DeepL (1.000.000 de caracteres una vez), paso a paso",
-      "Global (no region)": "Global (sin región)"
+      "Global (no region)": "Global (sin región)",
+      "Create a Google Cloud project": "Crea un proyecto de Google Cloud",
+      "Sign in with a Google account, enter any project name (for example languagediff), and press \"Create\". If prompted, link a billing account. Google Cloud gives 500,000 free characters every month; usage above 500,000/month is billed ($20 per million characters), so consider setting a quota cap or budget alert.": "Inicia sesión con tu cuenta de Google, escribe cualquier nombre de proyecto (por ejemplo, languagediff) y pulsa \"Crear\". Si te lo pide, vincula una cuenta de facturación. Google Cloud ofrece 500,000 caracteres gratis cada mes; el uso por encima de 500,000/mes se cobra ($20 por millón de caracteres), así que conviene poner un límite de cuota o una alerta de presupuesto.",
+      "Enable the Cloud Translation API": "Activa la API de Cloud Translation",
+      "Make sure your project is selected at the top, then press \"Enable\" on the Cloud Translation API page.": "Asegúrate de tener tu proyecto seleccionado arriba y pulsa \"Habilitar\" en la página de Cloud Translation API.",
+      "Create and copy an API key": "Crea y copia una clave de API",
+      "Press \"+ Create Credentials\" at the top and choose \"API key\". Copy the key (starts with AIza). Recommended: click the key and restrict it to \"Cloud Translation API\" only.": "Pulsa \"+ Crear credenciales\" arriba y elige \"Clave de API\". Copia la clave (empieza por AIza). Recomendado: haz clic en la clave y restríngela solo a \"Cloud Translation API\".",
+      "Free tier: 500,000 characters every month (billing account required; charges apply above 500,000).": "Plan gratuito: 500,000 caracteres cada mes (requiere facturación; se cobra al superar 500,000).",
+      "How to get a free Google Cloud Translate key (500,000 characters every month), step by step": "Cómo conseguir una clave gratuita de Google Cloud Translate (500,000 caracteres cada mes), paso a paso"
     },
     "pt": {
       "Report a problem": "Reportar um problema",
@@ -609,7 +625,15 @@
       "Paste it here": "Cole aqui",
       "How to get a free Azure key (2,000,000 characters every month), step by step": "Como obter uma chave gratuita do Azure (2.000.000 de caracteres por mês), passo a passo",
       "How to get a free DeepL key (1,000,000 characters once), step by step": "Como obter uma chave gratuita da DeepL (1.000.000 de caracteres uma vez), passo a passo",
-      "Global (no region)": "Global (sem região)"
+      "Global (no region)": "Global (sem região)",
+      "Create a Google Cloud project": "Crie um projeto no Google Cloud",
+      "Sign in with a Google account, enter any project name (for example languagediff), and press \"Create\". If prompted, link a billing account. Google Cloud gives 500,000 free characters every month; usage above 500,000/month is billed ($20 per million characters), so consider setting a quota cap or budget alert.": "Entre com sua conta Google, digite qualquer nome de projeto (por exemplo, languagediff) e clique em \"Criar\". Se solicitado, vincule uma conta de faturamento. O Google Cloud oferece 500.000 caracteres grátis por mês; o uso acima de 500.000/mês é cobrado (US$ 20 por milhão de caracteres), então vale configurar um limite de cota ou alerta de orçamento.",
+      "Enable the Cloud Translation API": "Ative a Cloud Translation API",
+      "Make sure your project is selected at the top, then press \"Enable\" on the Cloud Translation API page.": "Confira se o seu projeto está selecionado no topo e clique em \"Ativar\" na página da Cloud Translation API.",
+      "Create and copy an API key": "Crie e copie uma chave de API",
+      "Press \"+ Create Credentials\" at the top and choose \"API key\". Copy the key (starts with AIza). Recommended: click the key and restrict it to \"Cloud Translation API\" only.": "Clique em \"+ Criar credenciais\" no topo e escolha \"Chave de API\". Copie a chave (começa com AIza). Recomendado: clique na chave e restrinja o uso apenas à \"Cloud Translation API\".",
+      "Free tier: 500,000 characters every month (billing account required; charges apply above 500,000).": "Cota gratuita: 500.000 caracteres por mês (exige faturamento; há cobrança acima de 500.000).",
+      "How to get a free Google Cloud Translate key (500,000 characters every month), step by step": "Como conseguir uma chave gratuita do Google Cloud Translate (500.000 caracteres por mês), passo a passo"
     },
     "ja": {
       "Report a problem": "問題を報告",
@@ -810,7 +834,15 @@
       "Paste it here": "ここに貼り付け",
       "How to get a free Azure key (2,000,000 characters every month), step by step": "無料のAzureキーの取り方(毎月2,000,000文字)、手順つき",
       "How to get a free DeepL key (1,000,000 characters once), step by step": "無料のDeepLキーの取り方(1,000,000文字を一度)、手順つき",
-      "Global (no region)": "グローバル(リージョンなし)"
+      "Global (no region)": "グローバル(リージョンなし)",
+      "Create a Google Cloud project": "Google Cloud プロジェクトを作成する",
+      "Sign in with a Google account, enter any project name (for example languagediff), and press \"Create\". If prompted, link a billing account. Google Cloud gives 500,000 free characters every month; usage above 500,000/month is billed ($20 per million characters), so consider setting a quota cap or budget alert.": "Google アカウントでログインし、任意のプロジェクト名（例: languagediff）を入力して「作成」を押します。求められた場合は請求先アカウントをリンクしてください。Google Cloud は毎月 500,000 文字まで無料です。月 500,000 文字を超えると課金（100 万文字あたり $20）されるため、割り当て上限や予算アラートの設定をおすすめします。",
+      "Enable the Cloud Translation API": "Cloud Translation API を有効にする",
+      "Make sure your project is selected at the top, then press \"Enable\" on the Cloud Translation API page.": "上部で自分のプロジェクトが選択されていることを確認し、Cloud Translation API ページで「有効にする」を押します。",
+      "Create and copy an API key": "API キーを作成してコピーする",
+      "Press \"+ Create Credentials\" at the top and choose \"API key\". Copy the key (starts with AIza). Recommended: click the key and restrict it to \"Cloud Translation API\" only.": "上部の「+ 認証情報を作成」を押して「API キー」を選び、表示されたキー（AIza で始まります）をコピーします。推奨: キーをクリックして利用範囲を「Cloud Translation API」のみに制限してください。",
+      "Free tier: 500,000 characters every month (billing account required; charges apply above 500,000).": "無料枠: 毎月 500,000 文字まで（請求先アカウント必須・超過分は課金）。",
+      "How to get a free Google Cloud Translate key (500,000 characters every month), step by step": "無料の Google Cloud Translate キーを取得する方法（毎月 500,000 文字）、手順ガイド"
     },
     "zh": {
       "Report a problem": "报告问题",
@@ -1011,7 +1043,15 @@
       "Paste it here": "粘贴到这里",
       "How to get a free Azure key (2,000,000 characters every month), step by step": "如何获取免费的 Azure 密钥(每月 2,000,000 个字符),分步说明",
       "How to get a free DeepL key (1,000,000 characters once), step by step": "如何获取免费的 DeepL 密钥(一次性 1,000,000 个字符),分步说明",
-      "Global (no region)": "全球(无区域)"
+      "Global (no region)": "全球(无区域)",
+      "Create a Google Cloud project": "创建 Google Cloud 项目",
+      "Sign in with a Google account, enter any project name (for example languagediff), and press \"Create\". If prompted, link a billing account. Google Cloud gives 500,000 free characters every month; usage above 500,000/month is billed ($20 per million characters), so consider setting a quota cap or budget alert.": "使用 Google 账号登录，输入任意项目名称（例如 languagediff），然后点击“创建”。如有提示，请关联结算账号。Google Cloud 每月免费提供 500,000 个字符；超出每月 500,000 字符后按每百万字符 $20 计费，建议设置配额上限或预算提醒。",
+      "Enable the Cloud Translation API": "启用 Cloud Translation API",
+      "Make sure your project is selected at the top, then press \"Enable\" on the Cloud Translation API page.": "确认顶部已选中你的项目，然后在 Cloud Translation API 页面点击“启用”。",
+      "Create and copy an API key": "创建并复制 API 密钥",
+      "Press \"+ Create Credentials\" at the top and choose \"API key\". Copy the key (starts with AIza). Recommended: click the key and restrict it to \"Cloud Translation API\" only.": "点击顶部的“+ 创建凭据”并选择“API 密钥”。复制生成的密钥（以 AIza 开头）。建议：点击该密钥并将其 API 限制为仅限“Cloud Translation API”。",
+      "Free tier: 500,000 characters every month (billing account required; charges apply above 500,000).": "免费额度：每月 500,000 字符（需绑定结算账号；超出 500,000 将按量计费）。",
+      "How to get a free Google Cloud Translate key (500,000 characters every month), step by step": "如何获取免费 Google Cloud Translate 密钥（每月 500,000 字符），分步指南"
     }
   }
 }

@@ -44,7 +44,9 @@ pub struct GamePos {
     pub x: i32,
     pub width: i32,
     pub bottom: i32,
+    #[allow(dead_code)]
     pub top: i32,
+    pub rect_top: i32,
     pub pitch: f64,
 }
 
@@ -239,7 +241,7 @@ fn run_loop(
     let clock = move || clk_src.elapsed().as_secs_f64();
 
     let mut translator = Translator::from_config(&cfg);
-    let mut tracker = LineTracker::new(&["player", "ping_spell"], clock.clone());
+    let mut tracker = LineTracker::new(&["player"], clock.clone());
     let mut radar = TiltRadar::new();
     let mut timers = build_timers(&cfg, clock);
     let mut roster = Roster::new(2);
@@ -250,7 +252,11 @@ fn run_loop(
     let mut region: Option<ChatRegion> = None;
     let mut prev_mask: Option<(Vec<u8>, usize, usize)> = None;
     let mut was_in_game = false;
+    let mut confirmed = false;
+    let mut blind: usize = 0;
+    let mut near_fails: usize = 0;
     let mut last_detect = t0.elapsed().as_secs_f64() - DETECT_EVERY;
+    let mut last_confirm = t0.elapsed().as_secs_f64();
     let mut last_full = t0.elapsed().as_secs_f64();
     let mut last_warm = t0.elapsed().as_secs_f64();
     let mut last_perf = t0.elapsed().as_secs_f64();
@@ -281,6 +287,8 @@ fn run_loop(
                 EngineCommand::Redetect => {
                     region = None;
                     prev_mask = None;
+                    confirmed = false;
+                    blind = 0;
                     last_detect = -DETECT_EVERY;
                     emit_status("looking for chat");
                 }
@@ -288,6 +296,8 @@ fn run_loop(
                     let (sw, sh) = source.size();
                     save_region_cfg(&mut cfg, sw, sh, &r);
                     tracker.pitch = r.pitch;
+                    confirmed = false;
+                    blind = 0;
                     region = Some(r);
                     prev_mask = None;
                     emit_status("chat found");
@@ -346,6 +356,9 @@ fn run_loop(
             was_in_game = false;
             region = None;
             prev_mask = None;
+            confirmed = false;
+            blind = 0;
+            near_fails = 0;
             scoreboard = Scoreboard::new();
             roster = Roster::new(2);
             let _ = event_tx.send(EngineEvent::GameOver);
@@ -370,6 +383,7 @@ fn run_loop(
                         width: cr.2,
                         bottom: cr.1 + cr.3,
                         top: cr.1,
+                        rect_top: cr.1,
                         pitch: 14.0,
                     })));
                     emit_status("reading the client's chat");
@@ -385,7 +399,12 @@ fn run_loop(
                     for (who, msg) in pushed {
                         let (src, _) = detect(&msg);
                         let (tr_text, tr_ok) = if base(&src) != target_base {
-                            translator.translate(&msg)
+                            let res = translator.translate(&msg);
+                            if let Some(ref err) = translator.last_error {
+                                logger::warn(&format!("translation backend: {err}"));
+                                translator.last_error = None;
+                            }
+                            res
                         } else {
                             (msg.clone(), false)
                         };
@@ -423,6 +442,8 @@ fn run_loop(
         // In-game
         if !was_in_game {
             was_in_game = true;
+            confirmed = false;
+            blind = 0;
             if let Some(saved) = load_saved_region(&cfg, mon_sz.0, mon_sz.1) {
                 tracker.pitch = saved.pitch;
                 region = Some(saved);
@@ -434,13 +455,25 @@ fn run_loop(
             emit_status("looking for chat");
             if now - last_detect >= DETECT_EVERY {
                 last_detect = now;
-                let frame = source.grab(None);
+                let frame = if let Some(gr) = g_rect {
+                    let (bx, by, bw, bh) = ld_vision::detect::game_search_box(gr);
+                    let mut full = Frame::zeros(mon_sz.0, mon_sz.1);
+                    if bx >= 0 && by >= 0 && bw > 0 && bh > 0 {
+                        let sub = source.grab(Some((bx as usize, by as usize, bw as usize, bh as usize)));
+                        full.blit_at(bx as usize, by as usize, &sub);
+                    }
+                    full
+                } else {
+                    source.grab(None)
+                };
                 if let Some(found) = detect_chat(&frame, None, threads, None, g_rect, true) {
                     logger::info(&format!(
                         "Chat detected at x={} top={} bottom={} pitch={:.1} guessed={}",
                         found.x, found.top, found.bottom, found.pitch, found.guessed
                     ));
                     tracker.pitch = found.pitch;
+                    confirmed = false;
+                    blind = 0;
                     if !found.guessed {
                         save_region_cfg(&mut cfg, frame.width, frame.height, &found);
                     }
@@ -449,11 +482,13 @@ fn run_loop(
             }
             if region.is_none() {
                 if let Some(gr) = g_rect {
+                    let gt = gr.1 + (gr.3 as f64 * 0.55) as i32;
                     let _ = event_tx.send(EngineEvent::InGame(Some(GamePos {
                         is_game: true,
                         x: gr.0 + (gr.2 as f64 * 0.02) as i32,
                         width: (gr.2 as f64 * 0.35) as i32,
-                        top: gr.1 + (gr.3 as f64 * 0.55) as i32,
+                        top: gt,
+                        rect_top: gt,
                         bottom: gr.1 + (gr.3 as f64 * 0.85) as i32,
                         pitch: 14.0,
                     })));
@@ -463,12 +498,46 @@ fn run_loop(
             }
         }
 
-        let reg = region.as_ref().unwrap();
+        // Upgrade guessed (/help) region to exact timestamp-based region once chat lines appear
+        if let Some(ref cur_reg) = region {
+            if cur_reg.guessed && now - last_confirm >= 4.0 {
+                last_confirm = now;
+                let (cx, cy, cw, ch) = cur_reg.rect(max_lines);
+                let pad_down = (12.0 * cur_reg.pitch).round() as usize;
+                let bx0 = cx.saturating_sub(cw / 4);
+                let by0 = cy.saturating_sub(ch / 2);
+                let bx1 = (cx + cw + cw / 4).min(mon_sz.0);
+                let by1 = (cy + ch + ch / 2 + pad_down).min(mon_sz.1);
+                if bx1 > bx0 + 40 && by1 > by0 + 20 {
+                    let mut frame = Frame::zeros(mon_sz.0, mon_sz.1);
+                    let sub = source.grab(Some((bx0, by0, bx1 - bx0, by1 - by0)));
+                    frame.blit_at(bx0, by0, &sub);
+                    let search = (bx0 as i32, by0 as i32, (bx1 - bx0) as i32, (by1 - by0) as i32);
+                    if let Some(mut r) = detect_chat(&frame, None, threads, Some(search), None, false) {
+                        if (r.pitch - cur_reg.pitch).abs() < 0.25 * r.pitch {
+                            r.width = r.width.max(cur_reg.width);
+                        }
+                        logger::info(&format!(
+                            "Chat region confirmed by timestamps: x={} top={} bottom={} pitch={:.1} width={}",
+                            r.x, r.top, r.bottom, r.pitch, r.width
+                        ));
+                        tracker.pitch = r.pitch;
+                        prev_mask = None;
+                        save_region_cfg(&mut cfg, mon_sz.0, mon_sz.1, &r);
+                        region = Some(r);
+                    }
+                }
+            }
+        }
+
+        let reg = region.as_ref().unwrap().clone();
+        let (rx_base, ry_base, rw_base, rh_base) = reg.rect(max_lines);
         let _ = event_tx.send(EngineEvent::InGame(Some(GamePos {
             is_game: true,
             x: reg.x,
             width: reg.width,
             top: reg.top,
+            rect_top: ry_base as i32,
             bottom: reg.bottom,
             pitch: reg.pitch,
         })));
@@ -496,8 +565,12 @@ fn run_loop(
             }
         }
 
-        // Crop full chat vs bottom window
-        let (rx, ry, rw, rh) = reg.rect(max_lines);
+        // Crop full chat vs bottom window (while guessed=/help, also include up to 8 lines below bottom)
+        let extra_h = if reg.guessed { (8.0 * reg.pitch).round() as usize } else { 0 };
+        let rx = rx_base.min(mon_sz.0);
+        let ry = ry_base.min(mon_sz.1);
+        let rw = rw_base.min(mon_sz.0.saturating_sub(rx));
+        let rh = (rh_base + extra_h).min(mon_sz.1.saturating_sub(ry));
         let full_crop = source.grab(Some((rx, ry, rw, rh)));
         let cur_mask = text_mask_for(&full_crop);
         let changed = match prev_mask {
@@ -507,7 +580,7 @@ fn run_loop(
             _ => 100.0,
         };
 
-        let do_full = now - last_full >= FULL_EVERY || tracker.has_pending();
+        let do_full = reg.guessed || now - last_full >= FULL_EVERY || tracker.has_pending();
         let should_read = changed >= 0.08 || do_full;
 
         if should_read && !full_crop.is_empty() {
@@ -518,18 +591,38 @@ fn run_loop(
                 _ => None,
             };
             let ocr_t0 = Instant::now();
-            let scale = (1.5 * 1080.0 / (mon_sz.1.max(1) as f64)).max(1.0).min(2.5);
+            let scale = (33.0 / reg.pitch).clamp(1.0, 4.0);
             let lines = if !do_full && shifted.unwrap_or(0) == 0 && rh > (BOTTOM_LINES as f64 * reg.pitch * 1.5) as usize {
                 let bot_h = ((BOTTOM_LINES as f64 + 1.5) * reg.pitch).round() as usize;
                 let y_off = full_crop.height.saturating_sub(bot_h);
                 let bot_crop = full_crop.crop(0, y_off, full_crop.width, bot_h);
-                read_crop(&bot_crop, reg, rx as i32, (ry + y_off) as i32, scale, "bin", threads, Some(&mut roster), None)
+                let det_min = ((bot_h as f64) * scale * (1.0_f64).max(ld_vision::ocr::DET_MIN as f64 / (full_crop.height.max(1) as f64 * scale))).round() as usize;
+                read_crop(&bot_crop, &reg, rx as i32, (ry + y_off) as i32, scale, "raw", threads, Some(&mut roster), Some(det_min))
             } else {
                 last_full = now;
-                read_crop(&full_crop, reg, rx as i32, ry as i32, scale, "bin", threads, Some(&mut roster), None)
+                read_crop(&full_crop, &reg, rx as i32, ry as i32, scale, "raw", threads, Some(&mut roster), None)
             };
             ocr_frames += 1;
             ocr_ms_sum += ocr_t0.elapsed().as_secs_f64() * 1000.0;
+
+            let saw_real = lines.iter().any(|l| l.ts.is_some() && l.info.cls_str() != "other");
+            if !saw_real {
+                blind += 1;
+                if !confirmed && blind >= 15 {
+                    blind = 0;
+                    near_fails += 1;
+                    logger::info("No real chat lines in 15 reads; clearing unconfirmed region to re-detect");
+                    region = None;
+                    let _ = near_fails;
+                }
+            } else {
+                blind = 0;
+                near_fails = 0;
+                if !confirmed {
+                    confirmed = true;
+                    logger::info("Chat confirmed: real chat lines read in this region");
+                }
+            }
 
             let tracked_in: Vec<TrackedLine> = lines
                 .iter()
@@ -564,10 +657,23 @@ fn run_loop(
                         let (src_lang, _) = detect(&msg);
                         let src_b = base(&src_lang);
                         let (tr_text, tr_ok) = if src_b != target_base {
-                            translator.translate(&msg)
+                            let res = translator.translate(&msg);
+                            if let Some(ref err) = translator.last_error {
+                                logger::warn(&format!("translation backend: {err}"));
+                                translator.last_error = None;
+                            }
+                            res
                         } else {
                             (msg.clone(), false)
                         };
+                        logger::info(&format!(
+                            "SHOW {ts} [{name}]: {msg} => {tr_text} ({})",
+                            if tr_ok {
+                                translator.used.as_deref().unwrap_or("ok")
+                            } else {
+                                "untranslated"
+                            }
+                        ));
                         if cfg["translation"]["phrase_recap"].as_bool().unwrap_or(true)
                             && src_b != target_base
                             && tr_ok
@@ -603,7 +709,11 @@ fn run_loop(
                     _ => {}
                 }
             }
-            prev_mask = Some((cur_mask, full_crop.width, full_crop.height));
+            prev_mask = if region.is_some() {
+                Some((cur_mask, full_crop.width, full_crop.height))
+            } else {
+                None
+            };
         }
 
         let active_timers = if cfg["timers"]["enabled"].as_bool().unwrap_or(true) {

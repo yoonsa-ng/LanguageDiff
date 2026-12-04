@@ -38,10 +38,10 @@ impl KeyGuideState {
     /// when the user confirms "Use this key".
     pub fn draw(&mut self, ctx: &egui::Context) -> Option<(String, String, String)> {
         let mut applied = None;
-        let name = if self.service == "azure" {
-            "Microsoft Azure Translator"
-        } else {
-            "DeepL"
+        let name = match self.service.as_str() {
+            "azure" => "Microsoft Azure Translator",
+            "google" => "Google Cloud Translate",
+            _ => "DeepL",
         };
 
         egui::CentralPanel::default().show(ctx, |ui| {
@@ -91,7 +91,11 @@ impl KeyGuideState {
 
                 ui.group(|ui| {
                     ui.set_min_width(ui.available_width());
-                    let paste_num = if self.service == "azure" { "4" } else { "3" };
+                    let paste_num = if self.service == "azure" || self.service == "google" {
+                        "4"
+                    } else {
+                        "3"
+                    };
                     ui.strong(t_fmt(
                         "Step {n}: {title}",
                         &[("n", paste_num), ("title", &t("Paste the key"))],
@@ -171,6 +175,24 @@ fn guide_steps(service: &str) -> Vec<(String, String, Option<&'static str>)> {
                 t("Copy the key and the region"),
                 t("When it says \"Your deployment is complete\", press \"Go to resource\". Open \"Keys and Endpoint\" (in the menu on the left, under Resource Management). Copy KEY 1, and note the Location/Region (for example eastus): pick the same one below."),
                 None,
+            ),
+        ]
+    } else if service == "google" {
+        vec![
+            (
+                t("Create a Google Cloud project"),
+                t("Sign in with a Google account, enter any project name (for example languagediff), and press \"Create\". If prompted, link a billing account. Google Cloud gives 500,000 free characters every month; usage above 500,000/month is billed ($20 per million characters), so consider setting a quota cap or budget alert."),
+                Some("https://console.cloud.google.com/projectcreate"),
+            ),
+            (
+                t("Enable the Cloud Translation API"),
+                t("Make sure your project is selected at the top, then press \"Enable\" on the Cloud Translation API page."),
+                Some("https://console.cloud.google.com/apis/library/translate.googleapis.com"),
+            ),
+            (
+                t("Create and copy an API key"),
+                t("Press \"+ Create Credentials\" at the top and choose \"API key\". Copy the key (starts with AIza). Recommended: click the key and restrict it to \"Cloud Translation API\" only."),
+                Some("https://console.cloud.google.com/apis/credentials"),
             ),
         ]
     } else {

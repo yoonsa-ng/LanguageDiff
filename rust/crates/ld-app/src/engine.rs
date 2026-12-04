@@ -112,6 +112,16 @@ fn parse_scripts(cfg: &Value) -> Vec<String> {
 
 /// Looks for the chat in one side of the game window (`right`: where players who moved it put it). Only that
 /// part of the screen is captured.
+/// A line that shows the chat is really there: it has a timestamp, or (chat without timestamps) it reads as a
+/// chat line.
+fn is_real(l: &ld_vision::pipeline::PipelineLine, no_stamps: bool) -> bool {
+    if no_stamps {
+        l.info.cls_str() != "other"
+    } else {
+        l.ts.is_some()
+    }
+}
+
 fn find_chat_side(
     source: &dyn FrameSource,
     mon_sz: (usize, usize),
@@ -701,7 +711,7 @@ fn run_loop(
                 // lines cut on the chat's line grid (about half the work); the text-finder model only when
                 // that reads nothing with a timestamp, so an unusual screen cannot leave the app blind
                 let got = read_crop_rows(&bot_crop, &reg, rx as i32, (ry + y_off) as i32, scale, threads, Some(&mut roster));
-                if got.iter().any(|l| l.ts.is_some()) {
+                if got.iter().any(|l| is_real(l, reg.no_stamps)) {
                     got
                 } else {
                     read_crop(&bot_crop, &reg, rx as i32, (ry + y_off) as i32, scale, "raw", threads, Some(&mut roster), Some(det_min))
@@ -709,7 +719,7 @@ fn run_loop(
             } else {
                 last_full = now;
                 let got = read_crop_rows(&full_crop, &reg, rx as i32, ry as i32, scale, threads, Some(&mut roster));
-                if got.iter().any(|l| l.ts.is_some()) {
+                if got.iter().any(|l| is_real(l, reg.no_stamps)) {
                     got
                 } else {
                     read_crop(&full_crop, &reg, rx as i32, ry as i32, scale, "raw", threads, Some(&mut roster), None)
@@ -718,7 +728,7 @@ fn run_loop(
             ocr_frames += 1;
             ocr_ms_sum += ocr_t0.elapsed().as_secs_f64() * 1000.0;
 
-            let saw_real = lines.iter().any(|l| l.ts.is_some() && l.info.cls_str() != "other");
+            let saw_real = lines.iter().any(|l| is_real(l, reg.no_stamps) && l.info.cls_str() != "other");
             if saw_real {
                 silent_since = None;
             } else if confirmed {
@@ -770,6 +780,8 @@ fn run_loop(
 
             let tracked_in: Vec<TrackedLine> = lines
                 .iter()
+                // a line without a timestamp counts only where the chat has none
+                .filter(|pl| pl.ts.is_some() || reg.no_stamps)
                 .map(|pl| TrackedLine {
                     text: pl.text.clone(),
                     ts: pl.ts.clone(),
@@ -835,7 +847,7 @@ fn run_loop(
                             false
                         };
                         let _ = event_tx.send(EngineEvent::Line(OverlayLine {
-                            ts: Some(ts),
+                            ts: (!ts.is_empty()).then_some(ts),
                             name,
                             champ: Some(champ),
                             scope,

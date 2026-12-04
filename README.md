@@ -54,8 +54,8 @@ The exe is not code-signed yet, so Windows may warn the first time: **More info 
 ## Setting it up
 
 1. Set League to **Windowed** or **Borderless** (Settings → Video → Window Mode; both work, full screen does not)
-   and turn on **chat timestamps**
-   (Esc → Interface → Chat → Show timestamps): the app finds the chat by them.
+   and, if you can, turn on **chat timestamps**
+   (Esc → Interface → Chat → Show timestamps): the app finds the chat fastest by them. Chat without them is read too.
 2. Start LanguageDiff. Its window opens: pick the language to translate into.
 3. Add a **free translation key**. The Translation tab has a step-by-step guide for each:
    - **Microsoft Azure Translator**: 2,000,000 characters free every month (the main one).
@@ -82,9 +82,10 @@ and Hugging Face), and to send a report when you press Send in Report a problem.
 
 ## Limits
 
-- Windows only. League in windowed or borderless mode (not full screen), chat timestamps on.
+- Windows only. League in windowed or borderless mode (not full screen).
 - Cooldown timers need the English game client.
-- Chat without timestamps (the Korean client's default) is not read yet.
+- Chat without timestamps is found by its "Name (Champion):" lines. That works for clients in Latin-script
+  languages; on Korean, Japanese and Chinese clients turn timestamps on, or mark the chat box by hand (Ctrl+Shift+R).
 
 ## For developers
 

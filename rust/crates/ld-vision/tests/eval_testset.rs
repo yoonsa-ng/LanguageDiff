@@ -25,6 +25,7 @@ fn eval_both_readers() {
                 pitch: r["pitch"].as_f64().unwrap(),
                 width: r["width"].as_f64().unwrap() as i32,
                 guessed: false,
+                no_stamps: false,
             };
             let rect: Vec<i32> = it["rect"].as_array().unwrap().iter().map(|v| v.as_i64().unwrap() as i32).collect();
             let crop = Frame {

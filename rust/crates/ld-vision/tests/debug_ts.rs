@@ -24,10 +24,11 @@ fn debug_timestamps() {
         let reg = sub.resize((sub.width as f64 * scale) as usize, (sub.height as f64 * scale) as usize, true);
         let frags = ocr_fragments(&reg, scale, Some(2), None, None).unwrap();
         println!("== {name} scale {scale} frags {}", frags.len());
-        let mut v: Vec<_> = frags.iter().filter(|f| f.text.chars().take(3).any(|c| c.is_ascii_digit())).collect();
+        let all = std::env::var("LD_DEBUG_ALL").is_ok();
+        let mut v: Vec<_> = frags.iter().filter(|f| all || f.text.chars().take(3).any(|c| c.is_ascii_digit())).collect();
         v.sort_by(|a, b| a.y.partial_cmp(&b.y).unwrap());
         for f in v {
-            println!("  x={:.0} y={:.0} h={:.1} {:?}", f.x + bx as f64, f.y + by as f64, f.h, f.text.chars().take(24).collect::<String>());
+            println!("  x={:.0} y={:.0} h={:.1} {:?}", f.x + bx as f64, f.y + by as f64, f.h, f.text.chars().take(60).collect::<String>());
         }
     }
 }

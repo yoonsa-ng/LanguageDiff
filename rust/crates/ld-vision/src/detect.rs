@@ -52,6 +52,17 @@ pub struct ChatRegion {
     pub pitch: f64,
     pub width: i32,
     pub guessed: bool,
+    /// the chat has no timestamps (the player turned them off): it was found by its "Name (Champion)" lines
+    #[serde(default)]
+    pub no_stamps: bool,
+}
+
+/// A row that starts like a chat line: "[All] ..." or "Name (Champion) ...". Used to find chat without
+/// timestamps, and to tell a new line from a wrapped one there.
+pub fn starts_chat_line(text: &str) -> bool {
+    static RX: OnceLock<Regex> = OnceLock::new();
+    RX.get_or_init(|| Regex::new(r"^(?:\[[^\]]{1,14}\]\s*)?[^()\[\]]{1,30}?\s?\([^()\d]{2,24}\)").unwrap())
+        .is_match(text.trim())
 }
 
 impl ChatRegion {
@@ -165,6 +176,7 @@ fn timestamps(
     scale: f64,
     threads: Option<usize>,
     helps: &mut Vec<(f64, f64, f64)>,
+    chat_rows: &mut Vec<(f64, f64, f64)>,
 ) -> Vec<(f64, f64, f64)> {
     let (x0, y0, x1, y1) = box_rect;
     let tile = (1500.0 / scale) as usize;
@@ -188,6 +200,25 @@ fn timestamps(
             tx += step;
             continue;
         };
+        // rows that start like a chat line (for chat without timestamps): the fragments of one row, left to right
+        let mut order: Vec<&Fragment> = frags.iter().collect();
+        order.sort_by(|a, b| (a.y + a.h * 0.5).partial_cmp(&(b.y + b.h * 0.5)).unwrap_or(std::cmp::Ordering::Equal));
+        let mut rows: Vec<Vec<&Fragment>> = Vec::new();
+        for f in order {
+            let cy = f.y + f.h * 0.5;
+            match rows.last_mut() {
+                Some(r) if (r[0].y + r[0].h * 0.5 - cy).abs() < 0.45 * r[0].h => r.push(f),
+                _ => rows.push(vec![f]),
+            }
+        }
+        for mut r in rows {
+            r.sort_by(|a, b| a.x.partial_cmp(&b.x).unwrap_or(std::cmp::Ordering::Equal));
+            let text: String = r.iter().map(|f| f.text.trim()).collect::<Vec<_>>().join(" ");
+            if starts_chat_line(&text) {
+                let f = r[0];
+                chat_rows.push((f.x + tx as f64, f.y + y0 as f64 + f.h * 0.5, f.h));
+            }
+        }
         for (idx, d) in frags.iter().enumerate() {
             if is_help(&d.text) {
                 helps.push((d.x + tx as f64, d.y + y0 as f64 + d.h * 0.5, d.h));
@@ -263,6 +294,7 @@ fn from_help(
         pitch,
         width: width_cap as i32,
         guessed: true,
+        no_stamps: false,
     })
 }
 
@@ -350,10 +382,11 @@ pub fn detect_chat_side(
     let mut found: Option<(Vec<(f64, f64, f64)>, f64)> = None;
     let mut helps = Vec::new();
     let mut all_ts = Vec::new();
+    let mut chat_rows = Vec::new();
 
     'outer: for &bx in &boxes {
         for &s in &scales {
-            let ts = timestamps(frame, bx, s, threads, &mut helps);
+            let ts = timestamps(frame, bx, s, threads, &mut helps, &mut chat_rows);
             all_ts.extend_from_slice(&ts);
             if let Some(f) = find_column(&ts, min_p, max_p) {
                 found = Some(f);
@@ -363,6 +396,20 @@ pub fn detect_chat_side(
     }
 
     let base_w = game.map(|g| g.2 as f64).unwrap_or(w as f64);
+    // no timestamps: a column of rows that start like chat lines ("Name (Champion) ..."), at least 4 of them
+    let mut no_stamps = false;
+    if found.is_none() {
+        let mut dedup: Vec<(f64, f64, f64)> = Vec::new();
+        for t in chat_rows {
+            if !dedup.iter().any(|u| (t.0 - u.0).abs() < 0.6 * t.2 && (t.1 - u.1).abs() < 0.5 * t.2) {
+                dedup.push(t);
+            }
+        }
+        if let Some(f) = find_column(&dedup, min_p, max_p).filter(|f| f.0.len() >= 4) {
+            found = Some(f);
+            no_stamps = true;
+        }
+    }
     if let Some((chain, pitch)) = found {
         let mut xs: Vec<f64> = chain.iter().map(|c| c.0).collect();
         xs.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
@@ -380,6 +427,7 @@ pub fn detect_chat_side(
             pitch,
             width,
             guessed: false,
+            no_stamps,
         });
     }
 
@@ -403,5 +451,7 @@ pub fn region_from_rect(rect: (i32, i32, i32, i32), screen_h: usize) -> ChatRegi
         pitch,
         width: w,
         guessed: false,
+        // marked by hand: the player says this is chat, so lines are read with or without timestamps
+        no_stamps: true,
     }
 }

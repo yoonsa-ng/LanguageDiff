@@ -1,4 +1,4 @@
-use ld_core::classify::{canon, classify, split_ts, LineInfo, Roster};
+use ld_core::classify::{canon, classify_with, split_ts, LineInfo, Roster};
 
 use crate::capture::Frame;
 use crate::detect::ChatRegion;
@@ -146,7 +146,9 @@ fn assemble_chat_lines(
     let mut drafts: Vec<Draft> = Vec::new();
     for r in rows {
         let (ts, _) = split_ts(&r.text);
-        if ts.is_none() {
+        // without timestamps, a row that starts like a chat line ("Name (Champion) ...") is a new line
+        let new_line = ts.is_some() || (region.no_stamps && crate::detect::starts_chat_line(&r.text));
+        if !new_line {
             if let Some(prev) = drafts.last_mut() {
                 if r.cy - prev.cy < 1.6 * region.pitch
                     && prev.right >= wrap_w - 4.0 * region.pitch
@@ -193,7 +195,7 @@ fn assemble_chat_lines(
         .zip(texts)
         .map(|(d, text)| {
             let (ts, _) = split_ts(&text);
-            let info = classify(&text, roster_ref);
+            let info = classify_with(&text, roster_ref, !region.no_stamps);
             PipelineLine {
                 raw: d.raw,
                 text,

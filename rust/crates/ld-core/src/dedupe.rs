@@ -35,6 +35,11 @@ fn partial_ratio(a: &str, b: &str) -> f64 {
     crate::partial_ratio(a, b)
 }
 
+/// `Entry::sec` of a line read without a timestamp
+const NO_TS: i32 = i32::MIN / 2;
+/// lines without timestamps are matched only against lines seen within this many reads
+const NO_TS_FRAMES: usize = 10;
+
 struct Entry {
     id: u64,
     ts: String,
@@ -268,6 +273,32 @@ impl LineTracker {
             if used.map(|u| u.contains(&e.id)).unwrap_or(false) || Self::other_ping(&e.body, body) {
                 continue;
             }
+            if sec == NO_TS || e.sec == NO_TS {
+                // chat without timestamps: the same text on the same row (after scrolling), or nearly the same
+                // text seen in the last few reads. Older lines are not matched, so "gg" said again is new.
+                if sec != e.sec {
+                    continue;
+                }
+                let gap_f = self.frame_no.saturating_sub(e.frame);
+                if gap_f > NO_TS_FRAMES {
+                    continue;
+                }
+                let r = ratio(&e.body, body);
+                let same_row = match (y, e.y) {
+                    (Some(yc), Some(ye)) => {
+                        let shift = if gap_f == 1 { self.shift } else { 0.0 };
+                        (ye + shift - yc).abs() < 0.6 * self.pitch
+                    }
+                    _ => false,
+                };
+                let matches = (same_row && r >= 60.0) || r >= 90.0;
+                let score = r + if same_row { 100.0 } else { 0.0 };
+                if matches && score > best_r {
+                    best_idx = Some(idx);
+                    best_r = score;
+                }
+                continue;
+            }
             let d = (e.sec - sec).abs();
             let r = ratio(&e.body, body);
             let gap_f = self.frame_no.saturating_sub(e.frame);
@@ -318,12 +349,13 @@ impl LineTracker {
         self.shift = 0.0;
         let mut dys: Vec<f64> = Vec::new();
         for ln in lines {
-            if let (Some(ts), Some(y)) = (&ln.ts, ln.y) {
+            if let Some(y) = ln.y {
+                let ts = ln.ts.clone().unwrap_or_default();
                 let body = Self::body(&ln.text);
                 for e in &self.seen {
                     if e.frame + 1 == self.frame_no
                         && e.y.is_some()
-                        && e.ts == *ts
+                        && e.ts == ts
                         && ratio(&e.body, body) >= 85.0
                     {
                         dys.push(y - e.y.unwrap());
@@ -341,8 +373,17 @@ impl LineTracker {
         let mut used: HashSet<u64> = HashSet::new();
 
         for ln in lines {
-            let Some(ref ts) = ln.ts else { continue };
-            let sec = ts_secs(ts);
+            let ts = ln.ts.clone().unwrap_or_default();
+            let ts = &ts;
+            let sec = if ts.is_empty() {
+                // only chat read where timestamps are off gets here without one (classified as chat anyway)
+                if ln.cls == "other" {
+                    continue;
+                }
+                NO_TS
+            } else {
+                ts_secs(ts)
+            };
             let body = Self::body(&ln.text).to_string();
             let y = ln.y;
             let (mut found_idx, _) = self.find(sec, &body, Some(&used), y);
@@ -391,7 +432,7 @@ impl LineTracker {
                 }
                 continue;
             }
-            if let Some(gv) = g {
+            if let (Some(gv), false) = (g, sec == NO_TS) {
                 let sf = sec as f64;
                 if !(gv - (self.window as f64) <= sf && sf <= gv + 5.0) {
                     continue;

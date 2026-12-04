@@ -696,6 +696,11 @@ pub fn match_champ(name_in: &str, roster: Option<&Roster>) -> (Option<String>, f
 }
 
 pub fn classify(line: &str, roster: Option<&Roster>) -> LineInfo {
+    classify_with(line, roster, true)
+}
+
+/// `classify`; with `need_ts` false a player line needs no timestamp (chat read where timestamps are off).
+pub fn classify_with(line: &str, roster: Option<&Roster>, need_ts: bool) -> LineInfo {
     static B_FOR_R: OnceLock<Regex> = OnceLock::new();
     static PING_ANY: OnceLock<Regex> = OnceLock::new();
     static SYSTEM: OnceLock<Regex> = OnceLock::new();
@@ -764,7 +769,7 @@ pub fn classify(line: &str, roster: Option<&Roster>) -> LineInfo {
             return LineInfo::System;
         }
         let champ = caps.name("champ").unwrap().as_str().to_string();
-        if !data().champs_set.contains(&champ) || ts.is_none() {
+        if !data().champs_set.contains(&champ) || (need_ts && ts.is_none()) {
             return LineInfo::Other;
         }
         if scope_opt.is_none() && ping_fallback_msg.is_match(&msg) {
@@ -795,7 +800,7 @@ pub fn classify(line: &str, roster: Option<&Roster>) -> LineInfo {
             champ,
             msg,
             scope,
-            ts: ts.unwrap(),
+            ts: ts.unwrap_or_default(),
         };
     }
 

@@ -733,7 +733,7 @@ impl SettingsApp {
             ui.add_space(4.0);
             ui.label(
                 egui::RichText::new(t_fmt(
-                    "Each extra script adds a little reading work, so only tick what you see in your games. Chat timestamps must be on in League ({path}): the app finds chat lines by them. Cooldown timers need an English game client.",
+                    "Each extra script adds a little reading work, so only tick what you see in your games. Chat timestamps in League ({path}) make chat lines easiest to find, but chat without them is read too. Cooldown timers need an English game client.",
                     &[("path", "Esc -> Interface -> Chat -> Show Timestamps")],
                 ))
                 .small()
@@ -1729,7 +1729,7 @@ impl eframe::App for SettingsApp {
                 ui.group(|ui| {
                     ui.set_min_width(ui.available_width());
                     let welcome = t_fmt(
-                        "<b>Welcome!</b> This app reads League of Legends chat from your screen, translates it, and shows enemy cooldown timers from pings. It only looks at screen pixels: nothing touches the game. Run League in <b>windowed</b> or <b>borderless</b> mode (not full screen) and turn on <b>chat timestamps</b> (in game: {path}).<br><br>Pick your language and add a free translation key, then press Save. You can come back here from the tray icon at any time.",
+                        "<b>Welcome!</b> This app reads League of Legends chat from your screen, translates it, and shows enemy cooldown timers from pings. It only looks at screen pixels: nothing touches the game. Run League in <b>windowed</b> or <b>borderless</b> mode (not full screen). Turning on <b>chat timestamps</b> (in game: {path}) helps the app find the chat, but is not required.<br><br>Pick your language and add a free translation key, then press Save. You can come back here from the tray icon at any time.",
                         &[("path", "Esc -> Interface -> Chat -> Show Timestamps")],
                     );
                     ui_rich_html(ui, &welcome);

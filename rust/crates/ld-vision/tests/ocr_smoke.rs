@@ -158,6 +158,7 @@ fn ocr_image_env_smoke() {
         pitch: 14.0,
         width: frame.width as i32,
         guessed: false,
+        no_stamps: false,
     };
     let read = read_crop(&frame, &region, 0, 0, 2.5, "raw", Some(2), None, None);
     println!("OCR_IMAGE_SMOKE w={} h={} lines={}", frame.width, frame.height, read.len());

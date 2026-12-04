@@ -241,7 +241,10 @@
       "Automatic (as often as this PC reads quickly: 2 per second down to 1 every 2 seconds)": "자동 (이 PC의 읽기 속도에 맞춰: 초당 2회에서 2초에 1회까지)",
       "Save chat pictures for bug reports": "버그 신고용 채팅 사진 저장",
       "Keeps pictures of the chat box and of this app's overlay (the last 40 of each, a few MB), so a bug report shows what was on screen next to what the app read and showed. They stay on this PC unless you send a report.": "채팅창과 이 앱 오버레이의 사진을 보관합니다(각각 최근 40장, 몇 MB). 버그 신고 때 화면에 보인 내용, 앱이 읽은 내용, 앱이 보여 준 내용을 나란히 볼 수 있습니다. 신고를 보내지 않으면 이 PC에만 남습니다.",
-      "The log contains chat lines the app read from your games, with pictures of the chat box and the overlay if \"Save chat pictures for bug reports\" is on. Your API keys are never included. Your Windows version and screen size are always sent.": "로그에는 앱이 게임에서 읽은 채팅 줄이 들어 있고, \"버그 신고용 채팅 사진 저장\"이 켜져 있으면 채팅창과 오버레이 사진도 함께 보냅니다. API 키는 절대 포함되지 않습니다. Windows 버전과 화면 크기는 항상 전송됩니다."
+      "The log contains chat lines the app read from your games, with pictures of the chat box and the overlay if \"Save chat pictures for bug reports\" is on. Your API keys are never included. Your Windows version and screen size are always sent.": "로그에는 앱이 게임에서 읽은 채팅 줄이 들어 있고, \"버그 신고용 채팅 사진 저장\"이 켜져 있으면 채팅창과 오버레이 사진도 함께 보냅니다. API 키는 절대 포함되지 않습니다. Windows 버전과 화면 크기는 항상 전송됩니다.",
+      "No chat pictures saved yet: they are taken during games while \"Save chat pictures for bug reports\" is on.": "아직 저장된 채팅 사진이 없습니다. \"버그 신고용 채팅 사진 저장\"이 켜져 있으면 게임 중에 찍힙니다.",
+      "Pictures included: {n} of the chat box, each with one of the overlay.": "포함되는 사진: 채팅창 {n}장, 각각 오버레이 사진과 함께.",
+      "Show the pictures": "사진 보기"
     },
     "es": {
       "Report a problem": "Reportar un problema",
@@ -476,7 +479,10 @@
       "Automatic (as often as this PC reads quickly: 2 per second down to 1 every 2 seconds)": "Automático (tan seguido como este PC lea rápido: de 2 por segundo a 1 cada 2 segundos)",
       "Save chat pictures for bug reports": "Guardar imágenes del chat para los informes de errores",
       "Keeps pictures of the chat box and of this app's overlay (the last 40 of each, a few MB), so a bug report shows what was on screen next to what the app read and showed. They stay on this PC unless you send a report.": "Guarda imágenes del cuadro de chat y de la superposición de esta app (las últimas 40 de cada una, unos pocos MB), para que un informe muestre lo que había en pantalla junto a lo que la app leyó y mostró. Se quedan en este PC salvo que envíes un informe.",
-      "The log contains chat lines the app read from your games, with pictures of the chat box and the overlay if \"Save chat pictures for bug reports\" is on. Your API keys are never included. Your Windows version and screen size are always sent.": "El registro contiene las líneas de chat que la app leyó de tus partidas, con imágenes del cuadro de chat y de la superposición si \"Guardar imágenes del chat para los informes de errores\" está activado. Tus claves de API nunca se incluyen. Tu versión de Windows y el tamaño de pantalla siempre se envían."
+      "The log contains chat lines the app read from your games, with pictures of the chat box and the overlay if \"Save chat pictures for bug reports\" is on. Your API keys are never included. Your Windows version and screen size are always sent.": "El registro contiene las líneas de chat que la app leyó de tus partidas, con imágenes del cuadro de chat y de la superposición si \"Guardar imágenes del chat para los informes de errores\" está activado. Tus claves de API nunca se incluyen. Tu versión de Windows y el tamaño de pantalla siempre se envían.",
+      "No chat pictures saved yet: they are taken during games while \"Save chat pictures for bug reports\" is on.": "Aún no hay imágenes del chat: se toman durante las partidas mientras \"Guardar imágenes del chat para los informes de errores\" está activado.",
+      "Pictures included: {n} of the chat box, each with one of the overlay.": "Imágenes incluidas: {n} del chat, cada una con una del overlay.",
+      "Show the pictures": "Ver las imágenes"
     },
     "pt": {
       "Report a problem": "Reportar um problema",
@@ -711,7 +717,10 @@
       "Automatic (as often as this PC reads quickly: 2 per second down to 1 every 2 seconds)": "Automático (tão frequente quanto este PC lê rápido: de 2 por segundo a 1 a cada 2 segundos)",
       "Save chat pictures for bug reports": "Salvar imagens do chat para relatórios de erro",
       "Keeps pictures of the chat box and of this app's overlay (the last 40 of each, a few MB), so a bug report shows what was on screen next to what the app read and showed. They stay on this PC unless you send a report.": "Guarda imagens da caixa de chat e da sobreposição deste app (as últimas 40 de cada, alguns MB), para que um relatório mostre o que estava na tela ao lado do que o app leu e mostrou. Elas ficam neste PC, a menos que você envie um relatório.",
-      "The log contains chat lines the app read from your games, with pictures of the chat box and the overlay if \"Save chat pictures for bug reports\" is on. Your API keys are never included. Your Windows version and screen size are always sent.": "O log contém as linhas de chat que o app leu das suas partidas, com imagens da caixa de chat e da sobreposição se \"Salvar imagens do chat para relatórios de erro\" estiver ligado. Suas chaves de API nunca são incluídas. A versão do Windows e o tamanho da tela são sempre enviados."
+      "The log contains chat lines the app read from your games, with pictures of the chat box and the overlay if \"Save chat pictures for bug reports\" is on. Your API keys are never included. Your Windows version and screen size are always sent.": "O log contém as linhas de chat que o app leu das suas partidas, com imagens da caixa de chat e da sobreposição se \"Salvar imagens do chat para relatórios de erro\" estiver ligado. Suas chaves de API nunca são incluídas. A versão do Windows e o tamanho da tela são sempre enviados.",
+      "No chat pictures saved yet: they are taken during games while \"Save chat pictures for bug reports\" is on.": "Ainda não há imagens do chat: elas são tiradas durante as partidas enquanto \"Salvar imagens do chat para relatórios de erro\" estiver ativado.",
+      "Pictures included: {n} of the chat box, each with one of the overlay.": "Imagens incluídas: {n} do chat, cada uma com uma do overlay.",
+      "Show the pictures": "Ver as imagens"
     },
     "ja": {
       "Report a problem": "問題を報告",
@@ -946,7 +955,10 @@
       "Automatic (as often as this PC reads quickly: 2 per second down to 1 every 2 seconds)": "自動 (このPCの読み取り速度に合わせて: 1秒に2回から2秒に1回まで)",
       "Save chat pictures for bug reports": "不具合報告用にチャットの画像を保存",
       "Keeps pictures of the chat box and of this app's overlay (the last 40 of each, a few MB), so a bug report shows what was on screen next to what the app read and showed. They stay on this PC unless you send a report.": "チャット欄とこのアプリのオーバーレイの画像を保存します(それぞれ最新40枚、数MB)。不具合報告で、画面に出ていた内容、アプリが読み取った内容、アプリが表示した内容を並べて確認できます。報告を送らない限り、このPCから出ません。",
-      "The log contains chat lines the app read from your games, with pictures of the chat box and the overlay if \"Save chat pictures for bug reports\" is on. Your API keys are never included. Your Windows version and screen size are always sent.": "ログにはアプリがゲームから読み取ったチャット行が含まれ、「不具合報告用にチャットの画像を保存」がオンならチャット欄とオーバーレイの画像も含まれます。APIキーは決して含まれません。Windowsのバージョンと画面サイズは常に送信されます。"
+      "The log contains chat lines the app read from your games, with pictures of the chat box and the overlay if \"Save chat pictures for bug reports\" is on. Your API keys are never included. Your Windows version and screen size are always sent.": "ログにはアプリがゲームから読み取ったチャット行が含まれ、「不具合報告用にチャットの画像を保存」がオンならチャット欄とオーバーレイの画像も含まれます。APIキーは決して含まれません。Windowsのバージョンと画面サイズは常に送信されます。",
+      "No chat pictures saved yet: they are taken during games while \"Save chat pictures for bug reports\" is on.": "チャットの画像はまだありません。「不具合報告用にチャットの画像を保存」がオンのとき、ゲーム中に撮影されます。",
+      "Pictures included: {n} of the chat box, each with one of the overlay.": "含まれる画像：チャット欄 {n} 枚、それぞれにオーバーレイの画像付き。",
+      "Show the pictures": "画像を表示"
     },
     "zh": {
       "Report a problem": "报告问题",
@@ -1181,7 +1193,10 @@
       "Automatic (as often as this PC reads quickly: 2 per second down to 1 every 2 seconds)": "自动 (按这台电脑的读取速度: 每秒2次到每2秒1次)",
       "Save chat pictures for bug reports": "为错误报告保存聊天图片",
       "Keeps pictures of the chat box and of this app's overlay (the last 40 of each, a few MB), so a bug report shows what was on screen next to what the app read and showed. They stay on this PC unless you send a report.": "保存聊天框和本应用浮层的图片(各保留最近40张,几MB),这样错误报告能把屏幕上的内容、应用读到的内容和应用显示的内容对照起来。除非你发送报告,图片只留在这台电脑上。",
-      "The log contains chat lines the app read from your games, with pictures of the chat box and the overlay if \"Save chat pictures for bug reports\" is on. Your API keys are never included. Your Windows version and screen size are always sent.": "日志包含应用从你的游戏中读到的聊天行;如果开启了\"为错误报告保存聊天图片\",还会附上聊天框和浮层的图片。你的API密钥绝不会包含在内。Windows版本和屏幕尺寸总是会发送。"
+      "The log contains chat lines the app read from your games, with pictures of the chat box and the overlay if \"Save chat pictures for bug reports\" is on. Your API keys are never included. Your Windows version and screen size are always sent.": "日志包含应用从你的游戏中读到的聊天行;如果开启了\"为错误报告保存聊天图片\",还会附上聊天框和浮层的图片。你的API密钥绝不会包含在内。Windows版本和屏幕尺寸总是会发送。",
+      "No chat pictures saved yet: they are taken during games while \"Save chat pictures for bug reports\" is on.": "还没有保存聊天图片：开启“为错误报告保存聊天图片”后，会在游戏中拍摄。",
+      "Pictures included: {n} of the chat box, each with one of the overlay.": "包含的图片：聊天框 {n} 张，每张都附有一张悬浮窗图片。",
+      "Show the pictures": "查看图片"
     }
   }
 }

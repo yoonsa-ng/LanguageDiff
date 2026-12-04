@@ -217,8 +217,18 @@ pub fn split_ts(text: &str) -> (Option<String>, String) {
         ))
         .unwrap()
     });
-    let Ok(Some(caps)) = rx.captures(text) else {
-        return (None, text.trim().to_string());
+    // OCR often loses or garbles the colon of the newest line ("0038 [", "00°50 [", "00F23[", "'00:50"):
+    // only digits, and only when the [Team]-style tag follows, so a number in a message never counts.
+    static TS_LOOSE_RX: OnceLock<FancyRegex> = OnceLock::new();
+    let loose = TS_LOOSE_RX.get_or_init(|| {
+        FancyRegex::new(r#"^\s*['"`‘’.,]?\s*(\d{2})\s?[:;.,°ºF·•'"\-~*]?\s?(\d)(\d)\s?(?=\[)"#).unwrap()
+    });
+    let caps = match rx.captures(text) {
+        Ok(Some(c)) => c,
+        _ => match loose.captures(text) {
+            Ok(Some(c)) => c,
+            _ => return (None, text.trim().to_string()),
+        },
     };
     let m0 = caps.get(0).unwrap();
     let mm_s = translate_digits(caps.get(1).unwrap().as_str());
@@ -328,6 +338,9 @@ pub fn canon(text: &str) -> String {
         FancyRegex::new(r"(?:\s*[-–.,:;)\]]\s*|\s+)(?:used|usea|usod|uscd|uaed|usd|usec|ussd|useo)\b\s?[!.,:;|)\]]?\s+(?:[a-z1|]\s+(?=[A-Z]))?").unwrap()
     });
     let scope_stray_rx = SCOPE_STRAY_RX.get_or_init(|| Regex::new(r"^(\[\w+\]\s*)[(\[]").unwrap());
+    // a chat line starts with its [Team]/[All]/[팀]/[전체]… tag (sometimes read as "[]"); pings never do
+    static TAG_RX: OnceLock<Regex> = OnceLock::new();
+    let tag_rx = TAG_RX.get_or_init(|| Regex::new(r"^\[[^\]]{0,6}\]").unwrap());
     let missing_colon_check = MISSING_COLON_CHECK.get_or_init(|| Regex::new(r"\)\s*:").unwrap());
     let missing_colon_fix = MISSING_COLON_FIX.get_or_init(|| Regex::new(r"\)[^\s:]?\s").unwrap());
     let punct_space_rx = PUNCT_SPACE_RX.get_or_init(|| FancyRegex::new(r"(?<![:\s])\s+([!.?,])(?=\s|$)").unwrap());
@@ -364,7 +377,7 @@ pub fn canon(text: &str) -> String {
     t = colon_norm_rx.replace(&t, "): ").into_owned();
     t = used_rx.replace_all(&t, " used ").into_owned();
 
-    if t.starts_with("[Team]") || t.starts_with("[All]") || t.starts_with("[Party]") {
+    if tag_rx.is_match(&t) {
         t = scope_stray_rx.replace(&t, "$1").into_owned();
         if !missing_colon_check.is_match(&t) {
             t = missing_colon_fix.replace(&t, "): ").into_owned();

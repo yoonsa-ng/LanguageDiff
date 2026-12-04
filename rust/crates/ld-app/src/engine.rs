@@ -24,8 +24,10 @@ use ld_win::gamewin::{game_open, game_rect};
 use ld_win::overlay::OverlayLine;
 
 const BOTTOM_LINES: usize = 6;
-const FULL_EVERY: f64 = 30.0;
-const RECHECK_SECS: f64 = 4.0;
+/// A full read of the whole chat box this often, to pick up lines every faster read missed.
+const FULL_EVERY: f64 = 12.0;
+/// After the chat changes, keep reading this long: the newest line is often misread at first.
+const RECHECK_SECS: f64 = 8.0;
 const DETECT_EVERY: f64 = 3.0;
 /// Chat silent this long while confirmed: look once whether the player moved the chat box (HUD editing).
 const KEEP_WARM_EVERY: f64 = 40.0;

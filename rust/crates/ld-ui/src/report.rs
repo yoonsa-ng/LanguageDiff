@@ -3,7 +3,7 @@ use serde_json::Value;
 use std::sync::mpsc;
 
 use crate::open_url;
-use ld_core::bugreport::{make_report_file, show_in_explorer};
+use ld_core::bugreport::{make_report_file, report_pics, show_in_explorer};
 use ld_core::i18n::{t, t_fmt};
 use ld_core::version::{report_subject, SUPPORT};
 use ld_translate::report_send::send_report;
@@ -17,6 +17,8 @@ pub struct ReportState {
     pub status_text: String,
     pub status_is_err: bool,
     pub saved_file: Option<String>,
+    /// pictures the report will include (counted when the window opens)
+    pics: Vec<std::path::PathBuf>,
     rx: Option<mpsc::Receiver<Result<(), String>>>,
 }
 
@@ -31,6 +33,7 @@ impl Default for ReportState {
             status_text: String::new(),
             status_is_err: false,
             saved_file: None,
+            pics: Vec::new(),
             rx: None,
         }
     }
@@ -43,6 +46,7 @@ impl ReportState {
         self.status_text.clear();
         self.status_is_err = false;
         self.saved_file = None;
+        self.pics = report_pics();
         self.rx = None;
     }
 
@@ -92,6 +96,21 @@ impl ReportState {
                     .small()
                     .weak(),
             );
+            if self.include_log {
+                ui.horizontal(|ui| {
+                    let pics = self.pics.iter().filter(|p| p.extension().map(|x| x == "jpg").unwrap_or(false)).count();
+                    if pics == 0 {
+                        ui.label(egui::RichText::new(t("No chat pictures saved yet: they are taken during games while \"Save chat pictures for bug reports\" is on.")).small());
+                    } else {
+                        ui.label(egui::RichText::new(t_fmt("Pictures included: {n} of the chat box, each with one of the overlay.", &[("n", &pics.to_string())])).small());
+                        if ui.small_button(t("Show the pictures")).clicked() {
+                            if let Some(p) = self.pics.first() {
+                                show_in_explorer(p);
+                            }
+                        }
+                    }
+                });
+            }
 
             if !self.status_text.is_empty() {
                 ui.add_space(6.0);

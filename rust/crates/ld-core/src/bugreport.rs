@@ -105,33 +105,42 @@ pub fn zip_bytes(cfg: &Value, include_log: bool, log_limit: Option<usize>, info_
                 }
             }
 
-            // pictures of the chat box (the "chat pictures" setting): newest first, up to CHAT_PICS_BYTES
-            let pdir = ldir.join("chat_pics");
-            if pdir.is_dir() {
-                let mut pics: Vec<PathBuf> = std::fs::read_dir(&pdir)?
-                    .filter_map(|e| e.ok().map(|e| e.path()))
-                    .filter(|p| p.extension().map(|x| x == "jpg" || x == "png").unwrap_or(false))
-                    .collect();
-                pics.sort();
-                pics.reverse();
-                let stored = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
-                let mut total = 0usize;
-                for p in pics {
-                    let Ok(data) = std::fs::read(&p) else { continue };
-                    if total + data.len() > CHAT_PICS_BYTES {
-                        break;
-                    }
-                    total += data.len();
-                    if let Some(name) = p.file_name().and_then(|n| n.to_str()) {
-                        zw.start_file(format!("chat_pics/{name}"), stored)?;
-                        zw.write_all(&data)?;
-                    }
+            // pictures of the chat box and the overlay (the "chat pictures" setting)
+            let stored = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+            for p in report_pics() {
+                let Ok(data) = std::fs::read(&p) else { continue };
+                if let Some(name) = p.file_name().and_then(|n| n.to_str()) {
+                    zw.start_file(format!("chat_pics/{name}"), stored)?;
+                    zw.write_all(&data)?;
                 }
             }
         }
         zw.finish()?;
     }
     Ok(buf.into_inner())
+}
+
+/// The chat and overlay pictures a report includes: newest first, up to CHAT_PICS_BYTES.
+pub fn report_pics() -> Vec<PathBuf> {
+    let pdir = logs_dir().join("chat_pics");
+    let Ok(rd) = std::fs::read_dir(&pdir) else { return Vec::new() };
+    let mut pics: Vec<PathBuf> = rd
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.extension().map(|x| x == "jpg" || x == "png").unwrap_or(false))
+        .collect();
+    pics.sort();
+    pics.reverse();
+    let mut total = 0usize;
+    let mut out = Vec::new();
+    for p in pics {
+        let len = std::fs::metadata(&p).map(|m| m.len() as usize).unwrap_or(0);
+        if total + len > CHAT_PICS_BYTES {
+            break;
+        }
+        total += len;
+        out.push(p);
+    }
+    out
 }
 
 pub fn make_report_file(cfg: &Value, info_text: &str) -> std::io::Result<PathBuf> {

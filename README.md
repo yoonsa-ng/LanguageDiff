@@ -4,9 +4,17 @@
 
 ## Download
 
-**[Download LanguageDiff for Windows](https://github.com/yoonsa-ng/LanguageDiff/releases/latest)**: under Assets, get
-the `LanguageDiff-<version>.zip` file, unzip it anywhere and run **`LanguageDiff.exe`**. No Python or install needed. Its window
-opens: pick your language, add a free translation key (the window has a step-by-step guide), and play.
+**Run `LanguageDiff.exe` in this folder** (next to this README): download this repository (green **Code** button →
+**Download ZIP**, then unzip it) or clone it, and double-click `LanguageDiff.exe`. No Python or install needed.
+
+The first time, it downloads the app itself once from this repository's
+[Releases](https://github.com/yoonsa-ng/LanguageDiff/releases/latest) (about 180 MB: its own Python, OCR models
+and window; too big to keep in the code), checks the file's SHA-256, and unpacks it into
+`%LOCALAPPDATA%\LanguageDiff\app`. After that it opens straight away. Its window opens: pick your language, add a
+free translation key (the window has a step-by-step guide), and play. (Or take the zip from Releases yourself:
+unzip it and run the `LanguageDiff.exe` inside.)
+
+The exe is not code-signed yet, so Windows SmartScreen may warn the first time: **More info → Run anyway**.
 
 <p align="center">
   <img src="assets/screenshot_languages.png" alt="LanguageDiff window: Languages tab" width="420">
@@ -40,7 +48,7 @@ A small always-on-top overlay for League of Legends. It does two things:
 
 ## Run it
 1. Set League to **Borderless** (Settings → Video → Window Mode).
-2. Start **`LanguageDiff.exe`** (from the [download](#download)). Its window opens; minimise it while you play.
+2. Start **`LanguageDiff.exe`** (in this folder: see [Download](#download)). Its window opens; minimise it while you play.
 3. Play. The overlay finds the chat by itself the first time chat text is on screen: it looks for the column of `mm:ss` timestamps,
    or, right at the start of a game, the "Type /help for a list of commands" line (confirmed by the timestamps once they appear).
 
@@ -187,7 +195,8 @@ Turn the per-frame OCR lines off with `"debug_log": false`.
 ## Files
 | Path | Purpose |
 |---|---|
-| `lolchat.py` | App entry point (what `LanguageDiff.exe` runs) |
+| `LanguageDiff.exe`, `launcher/` | The launcher: downloads the release once, then starts it (`launcher/build_launcher.ps1` rebuilds it for each release) |
+| `lolchat.py` | App entry point (what the released app runs) |
 | `app/capture.py` | Screen capture (`mss`), plus recording replay for testing |
 | `app/detect.py` | Chat auto-detection |
 | `app/ocr.py` | RapidOCR PP-OCRv5, Latin model, CPU |

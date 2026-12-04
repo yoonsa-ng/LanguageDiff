@@ -307,6 +307,8 @@ fn run_loop(
     let mut last_sb_read = t0.elapsed().as_secs_f64() - 10.0;
     let mut last_status = String::new();
     let mut ocr_frames = 0_u64;
+    // (timestamp, message) already shown: two reads of one line that the tracker kept apart show once
+    let mut shown_msgs: std::collections::VecDeque<(String, String)> = std::collections::VecDeque::new();
     let mut ocr_ms_sum = 0.0_f64;
 
     let mut emit_status = |s: &str| {
@@ -798,6 +800,14 @@ fn run_loop(
                 .collect();
 
             let committed = tracker.update(&tracked_in);
+            if std::env::var_os("LD_TRACE").is_some() {
+                for l in &lines {
+                    logger::info(&format!("READ {} | {:?} | {}", l.info.cls_str(), l.ts, l.text));
+                }
+                for c in &committed {
+                    logger::info(&format!("COMMIT {:?} {}", c.replaces, c.text));
+                }
+            }
             // a picture of the chat box for bug reports: when new lines show, else now and then (at most every 3 s)
             if cfg["chat_pictures"].as_bool().unwrap_or(true)
                 && now - last_pic >= 3.0
@@ -821,8 +831,20 @@ fn run_loop(
                         }
                     }
                     LineInfo::Player { name, champ, msg, scope, ts } => {
+                        let key_msg: String = msg.to_lowercase().chars().filter(|c| c.is_alphanumeric()).map(|c| if c == '0' { 'o' } else { c }).collect();
+                        let ts_key = ts.clone();
+                        if item.replaces.is_none()
+                            && shown_msgs.iter().any(|(t, m)| *t == ts_key && ld_core::partial_ratio(m, &key_msg) >= 85.0)
+                        {
+                            continue;
+                        }
+                        shown_msgs.push_back((ts_key, key_msg));
+                        if shown_msgs.len() > 200 {
+                            shown_msgs.pop_front();
+                        }
                         let (src_lang, _) = detect(&msg);
                         let src_b = base(&src_lang);
+                        let tr_t0 = Instant::now();
                         let (tr_text, tr_ok) = if src_b != target_base {
                             let res = translator.translate(&msg);
                             if let Some(ref err) = translator.last_error {
@@ -834,12 +856,13 @@ fn run_loop(
                             (msg.clone(), false)
                         };
                         logger::info(&format!(
-                            "SHOW {ts} [{name}]: {msg} => {tr_text} ({})",
+                            "SHOW {ts} [{name}]: {msg} => {tr_text} ({}, {} ms)",
                             if tr_ok {
                                 translator.used.as_deref().unwrap_or("ok")
                             } else {
                                 "untranslated"
-                            }
+                            },
+                            tr_t0.elapsed().as_millis()
                         ));
                         if cfg["translation"]["phrase_recap"].as_bool().unwrap_or(true)
                             && src_b != target_base

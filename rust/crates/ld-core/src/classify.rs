@@ -718,7 +718,7 @@ pub fn classify_with(line: &str, roster: Option<&Roster>, need_ts: bool) -> Line
         Regex::new(r"(has slain|has shut down|killing spree|rampage|unstoppable|dominating|godlike|legendary|first blood|has stolen|Bounty|Bounties|destroyed|captured|crushed|Baron Nashor|Drake|Dragon|Voidgrubs|Rift Herald|Atakhan|Type /help|fist bump|has been slain|executed|\bAce\b|has left|reconnected|disconnected|surrender|Surrender|You must wait|double kill|triple kill|quadra kill|penta kill|Welcome to|minions have spawned|has spawned|is on fire|Your team|The enemy team|Victory|Defeat|has been muted|chat is disabled|/mute|/ignore)").unwrap()
     });
     let player = PLAYER.get_or_init(|| {
-        Regex::new(r"^(?:\[(?P<scope>All|Team|Party)\]\s*)?(?P<name>[^()]{1,24}?) ?\((?P<champ>[^)]+)\): ?(?P<msg>.+)$").unwrap()
+        Regex::new(r"^(?:\[(?P<scope>All|Team|Party)\]\s*)?(?P<name>[^()]{1,24}?) ?\((?P<champ>[^)]*)\): ?(?P<msg>.+)$").unwrap()
     });
     let tag_word = TAG_WORD.get_or_init(|| Regex::new(r"^[\[(|D]?(?:A[lIi1|T]{1,2}|Á[lIi1]{0,2}|T[ea]{1,2}[mrn]{1,2}i?)[\])jl|1]?\s+\S").unwrap());
     let ping_fallback_msg = PING_FALLBACK_MSG.get_or_init(|| Regex::new(r"^[A-Z][\w'.]*(?: [\w'.]+){0,2} used \S").unwrap());
@@ -774,12 +774,26 @@ pub fn classify_with(line: &str, roster: Option<&Roster>, need_ts: bool) -> Line
         if scope_opt.is_none() && system.is_match(&msg) && msg.split_whitespace().count() <= 6 {
             return LineInfo::System;
         }
+        // two chat lines read as one ("... 03#14[팀] kelCa98 (사일러스): 봇갱좀"): not a message of its own
+        static MERGED_RX: OnceLock<Regex> = OnceLock::new();
+        let merged_rx = MERGED_RX.get_or_init(|| Regex::new(r"\[[^\]]{0,6}\]\s*\S{2,24}\s*\([^)]{0,16}\)\s*:").unwrap());
+        if merged_rx.is_match(&msg) {
+            return LineInfo::Other;
+        }
         let mut champ = caps.name("champ").unwrap().as_str().to_string();
         if !data().champs_set.contains(&champ) {
             // a client in another language writes the champion's name in that language
             champ = crate::locale_ping::english_name(&champ);
         }
-        if !data().champs_set.contains(&champ) || (need_ts && ts.is_none()) {
+        // a champion name in a script the reading pass does not read (a Korean client's "(사일러스)" on a line
+        // read as Latin text) comes out empty or as a symbol or two: still a chat line when the rest is there
+        let unread_champ = champ.chars().filter(|c| c.is_ascii_alphabetic()).count() <= 2
+            && ts.is_some()
+            && !caps.name("name").unwrap().as_str().trim().is_empty();
+        if unread_champ && !data().champs_set.contains(&champ) {
+            champ = String::new();
+        }
+        if (!data().champs_set.contains(&champ) && !unread_champ) || (need_ts && ts.is_none()) {
             return LineInfo::Other;
         }
         if scope_opt.is_none() && ping_fallback_msg.is_match(&msg) {

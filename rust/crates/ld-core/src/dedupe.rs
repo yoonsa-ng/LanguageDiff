@@ -86,7 +86,7 @@ impl LineTracker {
         Self {
             sim: 75.0,
             pitch: 11.0,
-            window: 15,
+            window: 90, // seconds: lines older than this when first read are skipped (slow reads and a chat found late both need room)
             reads: 2,
             max_wait: 2,
             urgent: ["ping_spell".to_string()].into_iter().collect(),
@@ -405,6 +405,17 @@ impl LineTracker {
                 let mut shown_clone = self.seen[idx].shown.clone().unwrap();
                 shown_clone.uid = Some(self.seen[idx].uid);
                 let mut better = false;
+                // committed from reads that did not look like chat (a misread name or champion), now read as
+                // chat: show it then, as a new line (nothing was shown for it before)
+                if (shown_clone.cls == "other" || shown_clone.cls == "ping") && ln.cls == "player" {
+                    let uid = self.seen[idx].uid;
+                    self.seen[idx].shown = Some(ln.clone());
+                    self.seen[idx].body = Self::body(&ln.text).to_string();
+                    let mut emitted = ln.clone();
+                    emitted.uid = Some(uid);
+                    out.push(emitted);
+                    continue;
+                }
                 if self.seen[idx].follow > 0 {
                     self.seen[idx].follow -= 1;
                     better = ln.cls == shown_clone.cls

@@ -1,0 +1,26 @@
+//! A line first read badly (not recognised as chat), then read well: it still shows.
+use ld_core::classify::classify;
+use ld_core::dedupe::{LineTracker, TrackedLine};
+
+fn line(text: &str) -> TrackedLine {
+    let info = classify(text, None);
+    TrackedLine { text: text.into(), ts: Some(text[..5].into()), cls: info.cls_str().into(), score: 0.9, y: Some(100.0), info: Some(info), uid: None, replaces: None }
+}
+
+#[test]
+fn bad_reads_then_a_good_one() {
+    let bad = "00:51 [] kelCa98 (g)E puta rata.";
+    let good = "00:51 [팀] kelCa98 (): puta rata";
+    assert_eq!(line(bad).cls, "other");
+    assert_eq!(line(good).cls, "player");
+    let mut t = LineTracker::new(&["player"], || 0.0);
+    let mut shown = Vec::new();
+    for f in [bad, bad, bad, good, good] {
+        for l in t.update(&[line(f)]) {
+            if l.cls == "player" {
+                shown.push(l.text);
+            }
+        }
+    }
+    assert_eq!(shown, vec![good.to_string()]);
+}

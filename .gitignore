@@ -1,0 +1,23 @@
+# your API keys and settings: never upload
+config.json
+# logs (contain chat lines read from games)
+logs/
+*.log
+# build output: the zip goes to GitHub Releases, not into the code
+build/
+release/
+dist/
+packaging/version_info.txt
+packaging/icon.ico
+# test recordings, frames and labels (large, and full of other players' names and chat)
+testset/*
+!testset/*_REPORT.md
+# Python
+__pycache__/
+*.pyc
+.venv*/
+# Cloudflare Worker tooling
+report_relay/node_modules/
+report_relay/.wrangler/
+# an example recap made from a real game (other players' chat)
+last_game_recap.png

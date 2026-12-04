@@ -1,0 +1,23 @@
+// Cloudflare Worker that turns in-app bug reports into emails. Deploy: see README.md.
+{
+  "name": "report-relay",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  // the app posts to https://report.yoonsa.ng/v1/report
+  "routes": [{ "pattern": "report.yoonsa.ng", "custom_domain": true }],
+  "workers_dev": false,
+  "vars": {
+    // sent from a subdomain onboarded to Cloudflare Email Sending, so yoonsa.ng's own mail (Proton) is untouched;
+    // the address needs no mailbox
+    "FROM": "reports@relay.yoonsa.ng",
+    // delivered to Proton; must be a verified destination address in Cloudflare (free plan: only those)
+    "TO": "bugreport@yoonsa.ng"
+  },
+  "send_email": [{ "name": "EMAIL" }],
+  "ratelimits": [
+    // per sender: 3 reports a minute in each Cloudflare location
+    { "name": "PER_IP", "namespace_id": "4101", "simple": { "limit": 3, "period": 60 } },
+    // everyone together: 20 a minute, so a flood can't bury your inbox
+    { "name": "ALL", "namespace_id": "4102", "simple": { "limit": 20, "period": 60 } }
+  ]
+}

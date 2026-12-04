@@ -1,0 +1,11 @@
+# Python 3.12, Windows. CPU only (ONNX Runtime). Versions tested with this app:
+rapidocr==3.10.0
+onnxruntime==1.32.0
+opencv-python==5.1.0.95
+numpy==2.5.5
+mss==10.2.0
+PySide6==6.12.1
+rapidfuzz==3.14.7
+argostranslate==1.11.0
+# After installing, download the offline Spanish->English model once:
+#   python -c "import argostranslate.package as p; p.update_package_index(); p.install_from_path([x for x in p.get_available_packages() if x.from_code=='es' and x.to_code=='en'][0].download())"

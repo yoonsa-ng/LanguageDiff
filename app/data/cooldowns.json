@@ -1,0 +1,4519 @@
+{
+ "source": "Riot Data Dragon 16.23.1 (en_US)",
+ "note": "base rank-1 cooldowns, no ability haste/runes",
+ "summoners": {
+  "Barrier": 180,
+  "Cleanse": 240,
+  "Ignite": 180,
+  "Exhaust": 240,
+  "Flash": 300,
+  "Ghost": 240,
+  "Heal": 240,
+  "Smite": 90,
+  "Teleport": 300
+ },
+ "champions": {
+  "Aatrox": {
+   "id": "Aatrox",
+   "spells": {
+    "Q": {
+     "name": "The Darkin Blade",
+     "cooldown": 14
+    },
+    "W": {
+     "name": "Infernal Chains",
+     "cooldown": 18
+    },
+    "E": {
+     "name": "Umbral Dash",
+     "cooldown": 9
+    },
+    "R": {
+     "name": "World Ender",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      100,
+      80
+     ]
+    }
+   }
+  },
+  "Ahri": {
+   "id": "Ahri",
+   "spells": {
+    "Q": {
+     "name": "Orb of Deception",
+     "cooldown": 7
+    },
+    "W": {
+     "name": "Fox-Fire",
+     "cooldown": 9
+    },
+    "E": {
+     "name": "Charm",
+     "cooldown": 12
+    },
+    "R": {
+     "name": "Spirit Rush",
+     "cooldown": 140,
+     "ranks": [
+      140,
+      120,
+      100
+     ]
+    }
+   }
+  },
+  "Akali": {
+   "id": "Akali",
+   "spells": {
+    "Q": {
+     "name": "Five Point Strike",
+     "cooldown": 1.5
+    },
+    "W": {
+     "name": "Twilight Shroud",
+     "cooldown": 20
+    },
+    "E": {
+     "name": "Shuriken Flip",
+     "cooldown": 16
+    },
+    "R": {
+     "name": "Perfect Execution",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      90,
+      60
+     ]
+    }
+   }
+  },
+  "Akshan": {
+   "id": "Akshan",
+   "spells": {
+    "Q": {
+     "name": "Avengerang",
+     "cooldown": 9
+    },
+    "W": {
+     "name": "Going Rogue",
+     "cooldown": 18
+    },
+    "E": {
+     "name": "Heroic Swing",
+     "cooldown": 18
+    },
+    "R": {
+     "name": "Comeuppance",
+     "cooldown": 100,
+     "ranks": [
+      100,
+      85,
+      70
+     ]
+    }
+   }
+  },
+  "Alistar": {
+   "id": "Alistar",
+   "spells": {
+    "Q": {
+     "name": "Pulverize",
+     "cooldown": 14
+    },
+    "W": {
+     "name": "Headbutt",
+     "cooldown": 14
+    },
+    "E": {
+     "name": "Trample",
+     "cooldown": 12
+    },
+    "R": {
+     "name": "Unbreakable Will",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      100,
+      80
+     ]
+    }
+   }
+  },
+  "Ambessa": {
+   "id": "Ambessa",
+   "spells": {
+    "Q": {
+     "name": "Cunning Sweep / Sundering Slam",
+     "cooldown": 14
+    },
+    "W": {
+     "name": "Repudiation",
+     "cooldown": 18
+    },
+    "E": {
+     "name": "Lacerate",
+     "cooldown": 13
+    },
+    "R": {
+     "name": "Public Execution",
+     "cooldown": 130,
+     "ranks": [
+      130,
+      115,
+      100
+     ]
+    }
+   }
+  },
+  "Amumu": {
+   "id": "Amumu",
+   "spells": {
+    "Q": {
+     "name": "Bandage Toss",
+     "cooldown": 3
+    },
+    "W": {
+     "name": "Despair",
+     "cooldown": 1
+    },
+    "E": {
+     "name": "Tantrum",
+     "cooldown": 9
+    },
+    "R": {
+     "name": "Curse of the Sad Mummy",
+     "cooldown": 150,
+     "ranks": [
+      150,
+      125,
+      100
+     ]
+    }
+   }
+  },
+  "Anivia": {
+   "id": "Anivia",
+   "spells": {
+    "Q": {
+     "name": "Flash Frost",
+     "cooldown": 11
+    },
+    "W": {
+     "name": "Crystallize",
+     "cooldown": 17
+    },
+    "E": {
+     "name": "Frostbite",
+     "cooldown": 4
+    },
+    "R": {
+     "name": "Glacial Storm",
+     "cooldown": 4,
+     "ranks": [
+      4,
+      3,
+      2
+     ]
+    }
+   }
+  },
+  "Annie": {
+   "id": "Annie",
+   "spells": {
+    "Q": {
+     "name": "Disintegrate",
+     "cooldown": 4
+    },
+    "W": {
+     "name": "Incinerate",
+     "cooldown": 7
+    },
+    "E": {
+     "name": "Molten Shield",
+     "cooldown": 10
+    },
+    "R": {
+     "name": "Summon: Tibbers",
+     "cooldown": 130,
+     "ranks": [
+      130,
+      115,
+      100
+     ]
+    }
+   }
+  },
+  "Aphelios": {
+   "id": "Aphelios",
+   "spells": {
+    "Q": {
+     "name": "Weapon Abilites",
+     "cooldown": 9
+    },
+    "W": {
+     "name": "Phase",
+     "cooldown": 0.8
+    },
+    "E": {
+     "name": "Weapon Queue System",
+     "cooldown": 0
+    },
+    "R": {
+     "name": "Moonlight Vigil",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      110,
+      100
+     ]
+    }
+   }
+  },
+  "Ashe": {
+   "id": "Ashe",
+   "spells": {
+    "Q": {
+     "name": "Ranger's Focus",
+     "cooldown": 0
+    },
+    "W": {
+     "name": "Volley",
+     "cooldown": 18
+    },
+    "E": {
+     "name": "Hawkshot",
+     "cooldown": 5
+    },
+    "R": {
+     "name": "Enchanted Crystal Arrow",
+     "cooldown": 100,
+     "ranks": [
+      100,
+      80,
+      60
+     ]
+    }
+   }
+  },
+  "Aurelion Sol": {
+   "id": "AurelionSol",
+   "spells": {
+    "Q": {
+     "name": "Breath of Light",
+     "cooldown": 3
+    },
+    "W": {
+     "name": "Astral Flight",
+     "cooldown": 22
+    },
+    "E": {
+     "name": "Singularity",
+     "cooldown": 12
+    },
+    "R": {
+     "name": "Falling Star / The Skies Descend",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      110,
+      100
+     ]
+    }
+   }
+  },
+  "Aurora": {
+   "id": "Aurora",
+   "spells": {
+    "Q": {
+     "name": "Twofold Hex",
+     "cooldown": 9
+    },
+    "W": {
+     "name": "Across the Veil",
+     "cooldown": 22
+    },
+    "E": {
+     "name": "The Weirding",
+     "cooldown": 15
+    },
+    "R": {
+     "name": "Between Worlds",
+     "cooldown": 140,
+     "ranks": [
+      140,
+      120,
+      100
+     ]
+    }
+   }
+  },
+  "Azir": {
+   "id": "Azir",
+   "spells": {
+    "Q": {
+     "name": "Conquering Sands",
+     "cooldown": 14
+    },
+    "W": {
+     "name": "Arise!",
+     "cooldown": 1.5
+    },
+    "E": {
+     "name": "Shifting Sands",
+     "cooldown": 22
+    },
+    "R": {
+     "name": "Emperor's Divide",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      105,
+      90
+     ]
+    }
+   }
+  },
+  "Bard": {
+   "id": "Bard",
+   "spells": {
+    "Q": {
+     "name": "Cosmic Binding",
+     "cooldown": 11
+    },
+    "W": {
+     "name": "Caretaker's Shrine",
+     "cooldown": 0
+    },
+    "E": {
+     "name": "Magical Journey",
+     "cooldown": 22
+    },
+    "R": {
+     "name": "Tempered Fate",
+     "cooldown": 110,
+     "ranks": [
+      110,
+      95,
+      80
+     ]
+    }
+   }
+  },
+  "Bel'Veth": {
+   "id": "Belveth",
+   "spells": {
+    "Q": {
+     "name": "Void Surge",
+     "cooldown": 4
+    },
+    "W": {
+     "name": "Above and Below",
+     "cooldown": 12
+    },
+    "E": {
+     "name": "Royal Maelstrom",
+     "cooldown": 24
+    },
+    "R": {
+     "name": "Endless Banquet",
+     "cooldown": 1,
+     "ranks": [
+      1,
+      1,
+      1
+     ]
+    }
+   }
+  },
+  "Blitzcrank": {
+   "id": "Blitzcrank",
+   "spells": {
+    "Q": {
+     "name": "Rocket Grab",
+     "cooldown": 20
+    },
+    "W": {
+     "name": "Overdrive",
+     "cooldown": 15
+    },
+    "E": {
+     "name": "Power Fist",
+     "cooldown": 7
+    },
+    "R": {
+     "name": "Static Field",
+     "cooldown": 60,
+     "ranks": [
+      60,
+      40,
+      20
+     ]
+    }
+   }
+  },
+  "Brand": {
+   "id": "Brand",
+   "spells": {
+    "Q": {
+     "name": "Sear",
+     "cooldown": 8
+    },
+    "W": {
+     "name": "Pillar of Flame",
+     "cooldown": 10
+    },
+    "E": {
+     "name": "Conflagration",
+     "cooldown": 13
+    },
+    "R": {
+     "name": "Pyroclasm",
+     "cooldown": 100,
+     "ranks": [
+      100,
+      90,
+      80
+     ]
+    }
+   }
+  },
+  "Braum": {
+   "id": "Braum",
+   "spells": {
+    "Q": {
+     "name": "Winter's Bite",
+     "cooldown": 8
+    },
+    "W": {
+     "name": "Stand Behind Me",
+     "cooldown": 12
+    },
+    "E": {
+     "name": "Unbreakable",
+     "cooldown": 16
+    },
+    "R": {
+     "name": "Glacial Fissure",
+     "cooldown": 130,
+     "ranks": [
+      130,
+      115,
+      100
+     ]
+    }
+   }
+  },
+  "Briar": {
+   "id": "Briar",
+   "spells": {
+    "Q": {
+     "name": "Head Rush",
+     "cooldown": 13
+    },
+    "W": {
+     "name": "Blood Frenzy / Snack Attack",
+     "cooldown": 14
+    },
+    "E": {
+     "name": "Chilling Scream",
+     "cooldown": 16
+    },
+    "R": {
+     "name": "Certain Death",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      100,
+      80
+     ]
+    }
+   }
+  },
+  "Caitlyn": {
+   "id": "Caitlyn",
+   "spells": {
+    "Q": {
+     "name": "Piltover Peacemaker",
+     "cooldown": 10
+    },
+    "W": {
+     "name": "Yordle Snap Trap",
+     "cooldown": 0.5
+    },
+    "E": {
+     "name": "90 Caliber Net",
+     "cooldown": 16
+    },
+    "R": {
+     "name": "Ace in the Hole",
+     "cooldown": 90,
+     "ranks": [
+      90,
+      90,
+      90
+     ]
+    }
+   }
+  },
+  "Camille": {
+   "id": "Camille",
+   "spells": {
+    "Q": {
+     "name": "Precision Protocol",
+     "cooldown": 9
+    },
+    "W": {
+     "name": "Tactical Sweep",
+     "cooldown": 12
+    },
+    "E": {
+     "name": "Hookshot",
+     "cooldown": 16
+    },
+    "R": {
+     "name": "The Hextech Ultimatum",
+     "cooldown": 140,
+     "ranks": [
+      140,
+      115,
+      90
+     ]
+    }
+   }
+  },
+  "Cassiopeia": {
+   "id": "Cassiopeia",
+   "spells": {
+    "Q": {
+     "name": "Noxious Blast",
+     "cooldown": 3.5
+    },
+    "W": {
+     "name": "Miasma",
+     "cooldown": 24
+    },
+    "E": {
+     "name": "Twin Fang",
+     "cooldown": 0.75
+    },
+    "R": {
+     "name": "Petrifying Gaze",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      100,
+      80
+     ]
+    }
+   }
+  },
+  "Cho'Gath": {
+   "id": "Chogath",
+   "spells": {
+    "Q": {
+     "name": "Rupture",
+     "cooldown": 6
+    },
+    "W": {
+     "name": "Feral Scream",
+     "cooldown": 11
+    },
+    "E": {
+     "name": "Vorpal Spikes",
+     "cooldown": 8
+    },
+    "R": {
+     "name": "Feast",
+     "cooldown": 80,
+     "ranks": [
+      80,
+      70,
+      60
+     ]
+    }
+   }
+  },
+  "Corki": {
+   "id": "Corki",
+   "spells": {
+    "Q": {
+     "name": "Phosphorus Bomb",
+     "cooldown": 9
+    },
+    "W": {
+     "name": "Valkyrie",
+     "cooldown": 20
+    },
+    "E": {
+     "name": "Gatling Gun",
+     "cooldown": 12
+    },
+    "R": {
+     "name": "Missile Barrage",
+     "cooldown": 2,
+     "ranks": [
+      2,
+      2,
+      2
+     ]
+    }
+   }
+  },
+  "Darius": {
+   "id": "Darius",
+   "spells": {
+    "Q": {
+     "name": "Decimate",
+     "cooldown": 9
+    },
+    "W": {
+     "name": "Crippling Strike",
+     "cooldown": 5
+    },
+    "E": {
+     "name": "Apprehend",
+     "cooldown": 26
+    },
+    "R": {
+     "name": "Noxian Guillotine",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      100,
+      80
+     ]
+    }
+   }
+  },
+  "Diana": {
+   "id": "Diana",
+   "spells": {
+    "Q": {
+     "name": "Crescent Strike",
+     "cooldown": 8
+    },
+    "W": {
+     "name": "Pale Cascade",
+     "cooldown": 15
+    },
+    "E": {
+     "name": "Lunar Rush",
+     "cooldown": 22
+    },
+    "R": {
+     "name": "Moonfall",
+     "cooldown": 100,
+     "ranks": [
+      100,
+      90,
+      80
+     ]
+    }
+   }
+  },
+  "Draven": {
+   "id": "Draven",
+   "spells": {
+    "Q": {
+     "name": "Spinning Axe",
+     "cooldown": 12
+    },
+    "W": {
+     "name": "Blood Rush",
+     "cooldown": 12
+    },
+    "E": {
+     "name": "Stand Aside",
+     "cooldown": 16
+    },
+    "R": {
+     "name": "Whirling Death",
+     "cooldown": 100,
+     "ranks": [
+      100,
+      90,
+      80
+     ]
+    }
+   }
+  },
+  "Dr. Mundo": {
+   "id": "DrMundo",
+   "spells": {
+    "Q": {
+     "name": "Infected Bonesaw",
+     "cooldown": 4
+    },
+    "W": {
+     "name": "Heart Zapper",
+     "cooldown": 17
+    },
+    "E": {
+     "name": "Blunt Force Trauma",
+     "cooldown": 9
+    },
+    "R": {
+     "name": "Maximum Dosage",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      120,
+      120
+     ]
+    }
+   }
+  },
+  "Ekko": {
+   "id": "Ekko",
+   "spells": {
+    "Q": {
+     "name": "Timewinder",
+     "cooldown": 9
+    },
+    "W": {
+     "name": "Parallel Convergence",
+     "cooldown": 22
+    },
+    "E": {
+     "name": "Phase Dive",
+     "cooldown": 9
+    },
+    "R": {
+     "name": "Chronobreak",
+     "cooldown": 110,
+     "ranks": [
+      110,
+      80,
+      50
+     ]
+    }
+   }
+  },
+  "Elise": {
+   "id": "Elise",
+   "spells": {
+    "Q": {
+     "name": "Neurotoxin / Venomous Bite",
+     "cooldown": 6
+    },
+    "W": {
+     "name": "Volatile Spiderling / Skittering Frenzy",
+     "cooldown": 12
+    },
+    "E": {
+     "name": "Cocoon / Rappel",
+     "cooldown": 12
+    },
+    "R": {
+     "name": "Spider Form",
+     "cooldown": 3,
+     "ranks": [
+      3,
+      3,
+      3,
+      3
+     ]
+    }
+   }
+  },
+  "Evelynn": {
+   "id": "Evelynn",
+   "spells": {
+    "Q": {
+     "name": "Hate Spike",
+     "cooldown": 4
+    },
+    "W": {
+     "name": "Allure",
+     "cooldown": 15
+    },
+    "E": {
+     "name": "Whiplash",
+     "cooldown": 8
+    },
+    "R": {
+     "name": "Last Caress",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      100,
+      80
+     ]
+    }
+   }
+  },
+  "Ezreal": {
+   "id": "Ezreal",
+   "spells": {
+    "Q": {
+     "name": "Mystic Shot",
+     "cooldown": 5.5
+    },
+    "W": {
+     "name": "Essence Flux",
+     "cooldown": 8
+    },
+    "E": {
+     "name": "Arcane Shift",
+     "cooldown": 26
+    },
+    "R": {
+     "name": "Trueshot Barrage",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      105,
+      90
+     ]
+    }
+   }
+  },
+  "Fiddlesticks": {
+   "id": "Fiddlesticks",
+   "spells": {
+    "Q": {
+     "name": "Terrify",
+     "cooldown": 15
+    },
+    "W": {
+     "name": "Bountiful Harvest",
+     "cooldown": 10
+    },
+    "E": {
+     "name": "Reap",
+     "cooldown": 10
+    },
+    "R": {
+     "name": "Crowstorm",
+     "cooldown": 140,
+     "ranks": [
+      140,
+      110,
+      80
+     ]
+    }
+   }
+  },
+  "Fiora": {
+   "id": "Fiora",
+   "spells": {
+    "Q": {
+     "name": "Lunge",
+     "cooldown": 13
+    },
+    "W": {
+     "name": "Riposte",
+     "cooldown": 24
+    },
+    "E": {
+     "name": "Bladework",
+     "cooldown": 11
+    },
+    "R": {
+     "name": "Grand Challenge",
+     "cooldown": 110,
+     "ranks": [
+      110,
+      90,
+      70
+     ]
+    }
+   }
+  },
+  "Fizz": {
+   "id": "Fizz",
+   "spells": {
+    "Q": {
+     "name": "Urchin Strike",
+     "cooldown": 8
+    },
+    "W": {
+     "name": "Seastone Trident",
+     "cooldown": 7
+    },
+    "E": {
+     "name": "Playful / Trickster",
+     "cooldown": 16
+    },
+    "R": {
+     "name": "Chum the Waters",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      100,
+      80
+     ]
+    }
+   }
+  },
+  "Galio": {
+   "id": "Galio",
+   "spells": {
+    "Q": {
+     "name": "Winds of War",
+     "cooldown": 11
+    },
+    "W": {
+     "name": "Shield of Durand",
+     "cooldown": 18
+    },
+    "E": {
+     "name": "Justice Punch",
+     "cooldown": 11
+    },
+    "R": {
+     "name": "Hero's Entrance",
+     "cooldown": 180,
+     "ranks": [
+      180,
+      160,
+      140
+     ]
+    }
+   }
+  },
+  "Gangplank": {
+   "id": "Gangplank",
+   "spells": {
+    "Q": {
+     "name": "Parrrley",
+     "cooldown": 4.5
+    },
+    "W": {
+     "name": "Remove Scurvy",
+     "cooldown": 22
+    },
+    "E": {
+     "name": "Powder Keg",
+     "cooldown": 0
+    },
+    "R": {
+     "name": "Cannon Barrage",
+     "cooldown": 160,
+     "ranks": [
+      160,
+      140,
+      120
+     ]
+    }
+   }
+  },
+  "Garen": {
+   "id": "Garen",
+   "spells": {
+    "Q": {
+     "name": "Decisive Strike",
+     "cooldown": 8
+    },
+    "W": {
+     "name": "Courage",
+     "cooldown": 22
+    },
+    "E": {
+     "name": "Judgment",
+     "cooldown": 9
+    },
+    "R": {
+     "name": "Demacian Justice",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      100,
+      80
+     ]
+    }
+   }
+  },
+  "Gnar": {
+   "id": "Gnar",
+   "spells": {
+    "Q": {
+     "name": "Boomerang Throw / Boulder Toss",
+     "cooldown": 16
+    },
+    "W": {
+     "name": "Hyper / Wallop",
+     "cooldown": 7
+    },
+    "E": {
+     "name": "Hop / Crunch",
+     "cooldown": 22
+    },
+    "R": {
+     "name": "GNAR!",
+     "cooldown": 90,
+     "ranks": [
+      90,
+      60,
+      30
+     ]
+    }
+   }
+  },
+  "Gragas": {
+   "id": "Gragas",
+   "spells": {
+    "Q": {
+     "name": "Barrel Roll",
+     "cooldown": 10
+    },
+    "W": {
+     "name": "Drunken Rage",
+     "cooldown": 5
+    },
+    "E": {
+     "name": "Body Slam",
+     "cooldown": 14
+    },
+    "R": {
+     "name": "Explosive Cask",
+     "cooldown": 100,
+     "ranks": [
+      100,
+      85,
+      70
+     ]
+    }
+   }
+  },
+  "Graves": {
+   "id": "Graves",
+   "spells": {
+    "Q": {
+     "name": "End of the Line",
+     "cooldown": 13
+    },
+    "W": {
+     "name": "Smoke Screen",
+     "cooldown": 26
+    },
+    "E": {
+     "name": "Quickdraw",
+     "cooldown": 16
+    },
+    "R": {
+     "name": "Collateral Damage",
+     "cooldown": 100,
+     "ranks": [
+      100,
+      80,
+      60
+     ]
+    }
+   }
+  },
+  "Gwen": {
+   "id": "Gwen",
+   "spells": {
+    "Q": {
+     "name": "Snip Snip!",
+     "cooldown": 6.5
+    },
+    "W": {
+     "name": "Hallowed Mist",
+     "cooldown": 22
+    },
+    "E": {
+     "name": "Skip 'n Slash",
+     "cooldown": 13
+    },
+    "R": {
+     "name": "Needlework",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      100,
+      80
+     ]
+    }
+   }
+  },
+  "Hecarim": {
+   "id": "Hecarim",
+   "spells": {
+    "Q": {
+     "name": "Rampage",
+     "cooldown": 4
+    },
+    "W": {
+     "name": "Spirit of Dread",
+     "cooldown": 14
+    },
+    "E": {
+     "name": "Devastating Charge",
+     "cooldown": 20
+    },
+    "R": {
+     "name": "Onslaught of Shadows",
+     "cooldown": 140,
+     "ranks": [
+      140,
+      120,
+      100
+     ]
+    }
+   }
+  },
+  "Heimerdinger": {
+   "id": "Heimerdinger",
+   "spells": {
+    "Q": {
+     "name": "H-28 G Evolution Turret",
+     "cooldown": 1
+    },
+    "W": {
+     "name": "Hextech Micro-Rockets",
+     "cooldown": 11
+    },
+    "E": {
+     "name": "CH-2 Electron Storm Grenade",
+     "cooldown": 11
+    },
+    "R": {
+     "name": "UPGRADE!!!",
+     "cooldown": 100,
+     "ranks": [
+      100,
+      85,
+      70
+     ]
+    }
+   }
+  },
+  "Hwei": {
+   "id": "Hwei",
+   "spells": {
+    "Q": {
+     "name": "Subject: Disaster",
+     "cooldown": 10
+    },
+    "W": {
+     "name": "Subject: Serenity",
+     "cooldown": 18
+    },
+    "E": {
+     "name": "Subject: Torment",
+     "cooldown": 12
+    },
+    "R": {
+     "name": "Spiraling Despair",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      100,
+      80
+     ]
+    }
+   }
+  },
+  "Illaoi": {
+   "id": "Illaoi",
+   "spells": {
+    "Q": {
+     "name": "Tentacle Smash",
+     "cooldown": 10
+    },
+    "W": {
+     "name": "Harsh Lesson",
+     "cooldown": 4
+    },
+    "E": {
+     "name": "Test of Spirit",
+     "cooldown": 16
+    },
+    "R": {
+     "name": "Leap of Faith",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      95,
+      70
+     ]
+    }
+   }
+  },
+  "Irelia": {
+   "id": "Irelia",
+   "spells": {
+    "Q": {
+     "name": "Bladesurge",
+     "cooldown": 10
+    },
+    "W": {
+     "name": "Defiant Dance",
+     "cooldown": 20
+    },
+    "E": {
+     "name": "Flawless Duet",
+     "cooldown": 16
+    },
+    "R": {
+     "name": "Vanguard's Edge",
+     "cooldown": 125,
+     "ranks": [
+      125,
+      105,
+      85
+     ]
+    }
+   }
+  },
+  "Ivern": {
+   "id": "Ivern",
+   "spells": {
+    "Q": {
+     "name": "Rootcaller",
+     "cooldown": 14
+    },
+    "W": {
+     "name": "Brushmaker",
+     "cooldown": 0.5
+    },
+    "E": {
+     "name": "Triggerseed",
+     "cooldown": 11
+    },
+    "R": {
+     "name": "Daisy!",
+     "cooldown": 140,
+     "ranks": [
+      140,
+      130,
+      120
+     ]
+    }
+   }
+  },
+  "Janna": {
+   "id": "Janna",
+   "spells": {
+    "Q": {
+     "name": "Howling Gale",
+     "cooldown": 14
+    },
+    "W": {
+     "name": "Zephyr",
+     "cooldown": 8
+    },
+    "E": {
+     "name": "Eye Of The Storm",
+     "cooldown": 16
+    },
+    "R": {
+     "name": "Monsoon",
+     "cooldown": 130,
+     "ranks": [
+      130,
+      115,
+      100
+     ]
+    }
+   }
+  },
+  "Jarvan IV": {
+   "id": "JarvanIV",
+   "spells": {
+    "Q": {
+     "name": "Dragon Strike",
+     "cooldown": 10
+    },
+    "W": {
+     "name": "Golden Aegis",
+     "cooldown": 9
+    },
+    "E": {
+     "name": "Demacian Standard",
+     "cooldown": 12
+    },
+    "R": {
+     "name": "Cataclysm",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      105,
+      90
+     ]
+    }
+   }
+  },
+  "Jax": {
+   "id": "Jax",
+   "spells": {
+    "Q": {
+     "name": "Leap Strike",
+     "cooldown": 8
+    },
+    "W": {
+     "name": "Empower",
+     "cooldown": 7
+    },
+    "E": {
+     "name": "Counter Strike",
+     "cooldown": 17
+    },
+    "R": {
+     "name": "Grandmaster-at-Arms",
+     "cooldown": 110,
+     "ranks": [
+      110,
+      100,
+      90
+     ]
+    }
+   }
+  },
+  "Jayce": {
+   "id": "Jayce",
+   "spells": {
+    "Q": {
+     "name": "To the Skies! / Shock Blast",
+     "cooldown": 16
+    },
+    "W": {
+     "name": "Lightning Field / Hyper Charge",
+     "cooldown": 10
+    },
+    "E": {
+     "name": "Thundering Blow / Acceleration Gate",
+     "cooldown": 20
+    },
+    "R": {
+     "name": "Mercury Cannon / Mercury Hammer",
+     "cooldown": 6,
+     "ranks": [
+      6
+     ]
+    }
+   }
+  },
+  "Jhin": {
+   "id": "Jhin",
+   "spells": {
+    "Q": {
+     "name": "Dancing Grenade",
+     "cooldown": 7
+    },
+    "W": {
+     "name": "Deadly Flourish",
+     "cooldown": 12
+    },
+    "E": {
+     "name": "Captive Audience",
+     "cooldown": 2
+    },
+    "R": {
+     "name": "Curtain Call",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      105,
+      90
+     ]
+    }
+   }
+  },
+  "Jinx": {
+   "id": "Jinx",
+   "spells": {
+    "Q": {
+     "name": "Switcheroo!",
+     "cooldown": 0.9
+    },
+    "W": {
+     "name": "Zap!",
+     "cooldown": 8
+    },
+    "E": {
+     "name": "Flame Chompers!",
+     "cooldown": 24
+    },
+    "R": {
+     "name": "Super Mega Death Rocket!",
+     "cooldown": 85,
+     "ranks": [
+      85,
+      65,
+      45
+     ]
+    }
+   }
+  },
+  "Kai'Sa": {
+   "id": "Kaisa",
+   "spells": {
+    "Q": {
+     "name": "Icathian Rain",
+     "cooldown": 10
+    },
+    "W": {
+     "name": "Void Seeker",
+     "cooldown": 20
+    },
+    "E": {
+     "name": "Supercharge",
+     "cooldown": 16
+    },
+    "R": {
+     "name": "Killer Instinct",
+     "cooldown": 130,
+     "ranks": [
+      130,
+      100,
+      70
+     ]
+    }
+   }
+  },
+  "Kalista": {
+   "id": "Kalista",
+   "spells": {
+    "Q": {
+     "name": "Pierce",
+     "cooldown": 9
+    },
+    "W": {
+     "name": "Sentinel",
+     "cooldown": 30
+    },
+    "E": {
+     "name": "Rend",
+     "cooldown": 0
+    },
+    "R": {
+     "name": "Fate's Call",
+     "cooldown": 160,
+     "ranks": [
+      160,
+      140,
+      120
+     ]
+    }
+   }
+  },
+  "Karma": {
+   "id": "Karma",
+   "spells": {
+    "Q": {
+     "name": "Inner Flame",
+     "cooldown": 9
+    },
+    "W": {
+     "name": "Focused Resolve",
+     "cooldown": 12
+    },
+    "E": {
+     "name": "Inspire",
+     "cooldown": 10
+    },
+    "R": {
+     "name": "Mantra",
+     "cooldown": 40,
+     "ranks": [
+      40,
+      38,
+      36,
+      34
+     ]
+    }
+   }
+  },
+  "Karthus": {
+   "id": "Karthus",
+   "spells": {
+    "Q": {
+     "name": "Lay Waste",
+     "cooldown": 0
+    },
+    "W": {
+     "name": "Wall of Pain",
+     "cooldown": 15
+    },
+    "E": {
+     "name": "Defile",
+     "cooldown": 0.5
+    },
+    "R": {
+     "name": "Requiem",
+     "cooldown": 200,
+     "ranks": [
+      200,
+      180,
+      160
+     ]
+    }
+   }
+  },
+  "Kassadin": {
+   "id": "Kassadin",
+   "spells": {
+    "Q": {
+     "name": "Null Sphere",
+     "cooldown": 9
+    },
+    "W": {
+     "name": "Nether Blade",
+     "cooldown": 7
+    },
+    "E": {
+     "name": "Force Pulse",
+     "cooldown": 21
+    },
+    "R": {
+     "name": "Riftwalk",
+     "cooldown": 5,
+     "ranks": [
+      5,
+      3.5,
+      2
+     ]
+    }
+   }
+  },
+  "Katarina": {
+   "id": "Katarina",
+   "spells": {
+    "Q": {
+     "name": "Bouncing Blade",
+     "cooldown": 11
+    },
+    "W": {
+     "name": "Preparation",
+     "cooldown": 15
+    },
+    "E": {
+     "name": "Shunpo",
+     "cooldown": 12
+    },
+    "R": {
+     "name": "Death Lotus",
+     "cooldown": 75,
+     "ranks": [
+      75,
+      60,
+      45
+     ]
+    }
+   }
+  },
+  "Kayle": {
+   "id": "Kayle",
+   "spells": {
+    "Q": {
+     "name": "Radiant Blast",
+     "cooldown": 10
+    },
+    "W": {
+     "name": "Celestial Blessing",
+     "cooldown": 15
+    },
+    "E": {
+     "name": "Starfire Spellblade",
+     "cooldown": 8
+    },
+    "R": {
+     "name": "Divine Judgment",
+     "cooldown": 140,
+     "ranks": [
+      140,
+      110,
+      80
+     ]
+    }
+   }
+  },
+  "Kayn": {
+   "id": "Kayn",
+   "spells": {
+    "Q": {
+     "name": "Reaping Slash",
+     "cooldown": 7
+    },
+    "W": {
+     "name": "Blade's Reach",
+     "cooldown": 13
+    },
+    "E": {
+     "name": "Shadow Step",
+     "cooldown": 21
+    },
+    "R": {
+     "name": "Umbral Trespass",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      100,
+      80
+     ]
+    }
+   }
+  },
+  "Kennen": {
+   "id": "Kennen",
+   "spells": {
+    "Q": {
+     "name": "Thundering Shuriken",
+     "cooldown": 7
+    },
+    "W": {
+     "name": "Electrical Surge",
+     "cooldown": 13
+    },
+    "E": {
+     "name": "Lightning Rush",
+     "cooldown": 10
+    },
+    "R": {
+     "name": "Slicing Maelstrom",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      120,
+      120
+     ]
+    }
+   }
+  },
+  "Kha'Zix": {
+   "id": "Khazix",
+   "spells": {
+    "Q": {
+     "name": "Taste Their Fear",
+     "cooldown": 4
+    },
+    "W": {
+     "name": "Void Spike",
+     "cooldown": 9
+    },
+    "E": {
+     "name": "Leap",
+     "cooldown": 20
+    },
+    "R": {
+     "name": "Void Assault",
+     "cooldown": 100,
+     "ranks": [
+      100,
+      85,
+      70
+     ]
+    }
+   }
+  },
+  "Kindred": {
+   "id": "Kindred",
+   "spells": {
+    "Q": {
+     "name": "Dance of Arrows",
+     "cooldown": 9
+    },
+    "W": {
+     "name": "Wolf's Frenzy",
+     "cooldown": 18
+    },
+    "E": {
+     "name": "Mounting Dread",
+     "cooldown": 14
+    },
+    "R": {
+     "name": "Lamb's Respite",
+     "cooldown": 160,
+     "ranks": [
+      160,
+      140,
+      120
+     ]
+    }
+   }
+  },
+  "Kled": {
+   "id": "Kled",
+   "spells": {
+    "Q": {
+     "name": "Bear Trap on a Rope",
+     "cooldown": 11
+    },
+    "W": {
+     "name": "Violent Tendencies",
+     "cooldown": 13
+    },
+    "E": {
+     "name": "Jousting",
+     "cooldown": 13
+    },
+    "R": {
+     "name": "Chaaaaaaaarge!!!",
+     "cooldown": 140,
+     "ranks": [
+      140,
+      125,
+      110
+     ]
+    }
+   }
+  },
+  "Kog'Maw": {
+   "id": "KogMaw",
+   "spells": {
+    "Q": {
+     "name": "Caustic Spittle",
+     "cooldown": 7
+    },
+    "W": {
+     "name": "Bio-Arcane Barrage",
+     "cooldown": 17
+    },
+    "E": {
+     "name": "Void Ooze",
+     "cooldown": 12
+    },
+    "R": {
+     "name": "Living Artillery",
+     "cooldown": 2,
+     "ranks": [
+      2,
+      1.5,
+      1
+     ]
+    }
+   }
+  },
+  "K'Sante": {
+   "id": "KSante",
+   "spells": {
+    "Q": {
+     "name": "Ntofo Strikes",
+     "cooldown": 3.5
+    },
+    "W": {
+     "name": "Path Maker",
+     "cooldown": 14
+    },
+    "E": {
+     "name": "Footwork",
+     "cooldown": 10
+    },
+    "R": {
+     "name": "All Out",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      100,
+      80
+     ]
+    }
+   }
+  },
+  "LeBlanc": {
+   "id": "Leblanc",
+   "spells": {
+    "Q": {
+     "name": "Sigil of Malice",
+     "cooldown": 6
+    },
+    "W": {
+     "name": "Distortion",
+     "cooldown": 15
+    },
+    "E": {
+     "name": "Ethereal Chains",
+     "cooldown": 14
+    },
+    "R": {
+     "name": "Mimic",
+     "cooldown": 45,
+     "ranks": [
+      45,
+      35,
+      25
+     ]
+    }
+   }
+  },
+  "Lee Sin": {
+   "id": "LeeSin",
+   "spells": {
+    "Q": {
+     "name": "Sonic Wave / Resonating Strike",
+     "cooldown": 10
+    },
+    "W": {
+     "name": "Safeguard / Iron Will",
+     "cooldown": 8
+    },
+    "E": {
+     "name": "Tempest / Cripple",
+     "cooldown": 8
+    },
+    "R": {
+     "name": "Dragon's Rage",
+     "cooldown": 110,
+     "ranks": [
+      110,
+      85,
+      60
+     ]
+    }
+   }
+  },
+  "Leona": {
+   "id": "Leona",
+   "spells": {
+    "Q": {
+     "name": "Shield of Daybreak",
+     "cooldown": 5
+    },
+    "W": {
+     "name": "Eclipse",
+     "cooldown": 14
+    },
+    "E": {
+     "name": "Zenith Blade",
+     "cooldown": 12
+    },
+    "R": {
+     "name": "Solar Flare",
+     "cooldown": 90,
+     "ranks": [
+      90,
+      75,
+      60
+     ]
+    }
+   }
+  },
+  "Lillia": {
+   "id": "Lillia",
+   "spells": {
+    "Q": {
+     "name": "Blooming Blows",
+     "cooldown": 6
+    },
+    "W": {
+     "name": "Watch Out! Eep!",
+     "cooldown": 14
+    },
+    "E": {
+     "name": "Swirlseed",
+     "cooldown": 12
+    },
+    "R": {
+     "name": "Lilting Lullaby",
+     "cooldown": 150,
+     "ranks": [
+      150,
+      130,
+      110
+     ]
+    }
+   }
+  },
+  "Lissandra": {
+   "id": "Lissandra",
+   "spells": {
+    "Q": {
+     "name": "Ice Shard",
+     "cooldown": 7
+    },
+    "W": {
+     "name": "Ring of Frost",
+     "cooldown": 10
+    },
+    "E": {
+     "name": "Glacial Path",
+     "cooldown": 24
+    },
+    "R": {
+     "name": "Frozen Tomb",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      100,
+      80
+     ]
+    }
+   }
+  },
+  "Locke": {
+   "id": "Locke",
+   "spells": {
+    "Q": {
+     "name": "Ritual Nails",
+     "cooldown": 10
+    },
+    "W": {
+     "name": "Soul Ignition",
+     "cooldown": 18
+    },
+    "E": {
+     "name": "Ashen Pursuit",
+     "cooldown": 10
+    },
+    "R": {
+     "name": "Purgatory",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      100,
+      80
+     ]
+    }
+   }
+  },
+  "Lucian": {
+   "id": "Lucian",
+   "spells": {
+    "Q": {
+     "name": "Piercing Light",
+     "cooldown": 9
+    },
+    "W": {
+     "name": "Ardent Blaze",
+     "cooldown": 14
+    },
+    "E": {
+     "name": "Relentless Pursuit",
+     "cooldown": 16
+    },
+    "R": {
+     "name": "The Culling",
+     "cooldown": 110,
+     "ranks": [
+      110,
+      100,
+      90
+     ]
+    }
+   }
+  },
+  "Lulu": {
+   "id": "Lulu",
+   "spells": {
+    "Q": {
+     "name": "Glitterlance",
+     "cooldown": 7
+    },
+    "W": {
+     "name": "Whimsy",
+     "cooldown": 18
+    },
+    "E": {
+     "name": "Help, Pix!",
+     "cooldown": 10
+    },
+    "R": {
+     "name": "Wild Growth",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      100,
+      80
+     ]
+    }
+   }
+  },
+  "Lux": {
+   "id": "Lux",
+   "spells": {
+    "Q": {
+     "name": "Light Binding",
+     "cooldown": 10
+    },
+    "W": {
+     "name": "Prismatic Barrier",
+     "cooldown": 12
+    },
+    "E": {
+     "name": "Lucent Singularity",
+     "cooldown": 10
+    },
+    "R": {
+     "name": "Final Spark",
+     "cooldown": 60,
+     "ranks": [
+      60,
+      50,
+      40
+     ]
+    }
+   }
+  },
+  "Malphite": {
+   "id": "Malphite",
+   "spells": {
+    "Q": {
+     "name": "Seismic Shard",
+     "cooldown": 8
+    },
+    "W": {
+     "name": "Thunderclap",
+     "cooldown": 10
+    },
+    "E": {
+     "name": "Ground Slam",
+     "cooldown": 7
+    },
+    "R": {
+     "name": "Unstoppable Force",
+     "cooldown": 130,
+     "ranks": [
+      130,
+      115,
+      100
+     ]
+    }
+   }
+  },
+  "Malzahar": {
+   "id": "Malzahar",
+   "spells": {
+    "Q": {
+     "name": "Call of the Void",
+     "cooldown": 6
+    },
+    "W": {
+     "name": "Void Swarm",
+     "cooldown": 8
+    },
+    "E": {
+     "name": "Malefic Visions",
+     "cooldown": 11
+    },
+    "R": {
+     "name": "Nether Grasp",
+     "cooldown": 140,
+     "ranks": [
+      140,
+      110,
+      80
+     ]
+    }
+   }
+  },
+  "Maokai": {
+   "id": "Maokai",
+   "spells": {
+    "Q": {
+     "name": "Bramble Smash",
+     "cooldown": 7
+    },
+    "W": {
+     "name": "Twisted Advance",
+     "cooldown": 14
+    },
+    "E": {
+     "name": "Sapling Toss",
+     "cooldown": 18
+    },
+    "R": {
+     "name": "Nature's Grasp",
+     "cooldown": 130,
+     "ranks": [
+      130,
+      110,
+      90
+     ]
+    }
+   }
+  },
+  "Master Yi": {
+   "id": "MasterYi",
+   "spells": {
+    "Q": {
+     "name": "Alpha Strike",
+     "cooldown": 20
+    },
+    "W": {
+     "name": "Meditate",
+     "cooldown": 10
+    },
+    "E": {
+     "name": "Wuju Style",
+     "cooldown": 14
+    },
+    "R": {
+     "name": "Highlander",
+     "cooldown": 85,
+     "ranks": [
+      85,
+      85,
+      85
+     ]
+    }
+   }
+  },
+  "Mel": {
+   "id": "Mel",
+   "spells": {
+    "Q": {
+     "name": "Radiant Barrage",
+     "cooldown": 10
+    },
+    "W": {
+     "name": "Rebuttal",
+     "cooldown": 30
+    },
+    "E": {
+     "name": "Solar Snare",
+     "cooldown": 11
+    },
+    "R": {
+     "name": "Golden Eclipse",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      90,
+      60
+     ]
+    }
+   }
+  },
+  "Milio": {
+   "id": "Milio",
+   "spells": {
+    "Q": {
+     "name": "Ultra Mega Fire Kick",
+     "cooldown": 10
+    },
+    "W": {
+     "name": "Cozy Campfire",
+     "cooldown": 29
+    },
+    "E": {
+     "name": "Warm Hugs",
+     "cooldown": 0.5
+    },
+    "R": {
+     "name": "Breath of Life",
+     "cooldown": 160,
+     "ranks": [
+      160,
+      145,
+      130
+     ]
+    }
+   }
+  },
+  "Miss Fortune": {
+   "id": "MissFortune",
+   "spells": {
+    "Q": {
+     "name": "Double Up",
+     "cooldown": 7
+    },
+    "W": {
+     "name": "Strut",
+     "cooldown": 12
+    },
+    "E": {
+     "name": "Make It Rain",
+     "cooldown": 18
+    },
+    "R": {
+     "name": "Bullet Time",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      110,
+      100
+     ]
+    }
+   }
+  },
+  "Wukong": {
+   "id": "MonkeyKing",
+   "spells": {
+    "Q": {
+     "name": "Crushing Blow",
+     "cooldown": 8
+    },
+    "W": {
+     "name": "Warrior Trickster",
+     "cooldown": 22
+    },
+    "E": {
+     "name": "Nimbus Strike",
+     "cooldown": 10
+    },
+    "R": {
+     "name": "Cyclone",
+     "cooldown": 130,
+     "ranks": [
+      130,
+      110,
+      90
+     ]
+    }
+   }
+  },
+  "Mordekaiser": {
+   "id": "Mordekaiser",
+   "spells": {
+    "Q": {
+     "name": "Obliterate",
+     "cooldown": 8
+    },
+    "W": {
+     "name": "Indestructible",
+     "cooldown": 12
+    },
+    "E": {
+     "name": "Death's Grasp",
+     "cooldown": 16
+    },
+    "R": {
+     "name": "Realm of Death",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      110,
+      100
+     ]
+    }
+   }
+  },
+  "Morgana": {
+   "id": "Morgana",
+   "spells": {
+    "Q": {
+     "name": "Dark Binding",
+     "cooldown": 10
+    },
+    "W": {
+     "name": "Tormented Shadow",
+     "cooldown": 12
+    },
+    "E": {
+     "name": "Black Shield",
+     "cooldown": 26
+    },
+    "R": {
+     "name": "Soul Shackles",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      110,
+      100
+     ]
+    }
+   }
+  },
+  "Naafiri": {
+   "id": "Naafiri",
+   "spells": {
+    "Q": {
+     "name": "Darkin Daggers",
+     "cooldown": 9
+    },
+    "W": {
+     "name": "The Call of the Pack",
+     "cooldown": 26
+    },
+    "E": {
+     "name": "Eviscerate",
+     "cooldown": 11
+    },
+    "R": {
+     "name": "Hounds' Pursuit",
+     "cooldown": 110,
+     "ranks": [
+      110,
+      95,
+      80
+     ]
+    }
+   }
+  },
+  "Nami": {
+   "id": "Nami",
+   "spells": {
+    "Q": {
+     "name": "Aqua Prison",
+     "cooldown": 12
+    },
+    "W": {
+     "name": "Ebb and Flow",
+     "cooldown": 10
+    },
+    "E": {
+     "name": "Tidecaller's Blessing",
+     "cooldown": 11
+    },
+    "R": {
+     "name": "Tidal Wave",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      110,
+      100
+     ]
+    }
+   }
+  },
+  "Nasus": {
+   "id": "Nasus",
+   "spells": {
+    "Q": {
+     "name": "Siphoning Strike",
+     "cooldown": 7.5
+    },
+    "W": {
+     "name": "Wither",
+     "cooldown": 15
+    },
+    "E": {
+     "name": "Spirit Fire",
+     "cooldown": 12
+    },
+    "R": {
+     "name": "Fury of the Sands",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      100,
+      80
+     ]
+    }
+   }
+  },
+  "Nautilus": {
+   "id": "Nautilus",
+   "spells": {
+    "Q": {
+     "name": "Dredge Line",
+     "cooldown": 14
+    },
+    "W": {
+     "name": "Titan's Wrath",
+     "cooldown": 12
+    },
+    "E": {
+     "name": "Riptide",
+     "cooldown": 7
+    },
+    "R": {
+     "name": "Depth Charge",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      100,
+      80
+     ]
+    }
+   }
+  },
+  "Neeko": {
+   "id": "Neeko",
+   "spells": {
+    "Q": {
+     "name": "Blooming Burst",
+     "cooldown": 9
+    },
+    "W": {
+     "name": "Shapesplitter",
+     "cooldown": 16
+    },
+    "E": {
+     "name": "Tangle-Barbs",
+     "cooldown": 12
+    },
+    "R": {
+     "name": "Pop Blossom",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      105,
+      90
+     ]
+    }
+   }
+  },
+  "Nidalee": {
+   "id": "Nidalee",
+   "spells": {
+    "Q": {
+     "name": "Javelin Toss / Takedown",
+     "cooldown": 6
+    },
+    "W": {
+     "name": "Bushwhack / Pounce",
+     "cooldown": 13
+    },
+    "E": {
+     "name": "Primal Surge / Swipe",
+     "cooldown": 12
+    },
+    "R": {
+     "name": "Aspect Of The Cougar",
+     "cooldown": 3,
+     "ranks": [
+      3,
+      3,
+      3,
+      3
+     ]
+    }
+   }
+  },
+  "Nilah": {
+   "id": "Nilah",
+   "spells": {
+    "Q": {
+     "name": "Formless Blade",
+     "cooldown": 4
+    },
+    "W": {
+     "name": "Jubilant Veil",
+     "cooldown": 26
+    },
+    "E": {
+     "name": "Slipstream",
+     "cooldown": 0.5
+    },
+    "R": {
+     "name": "Apotheosis",
+     "cooldown": 110,
+     "ranks": [
+      110,
+      95,
+      80
+     ]
+    }
+   }
+  },
+  "Nocturne": {
+   "id": "Nocturne",
+   "spells": {
+    "Q": {
+     "name": "Duskbringer",
+     "cooldown": 8
+    },
+    "W": {
+     "name": "Shroud of Darkness",
+     "cooldown": 20
+    },
+    "E": {
+     "name": "Unspeakable Horror",
+     "cooldown": 15
+    },
+    "R": {
+     "name": "Paranoia",
+     "cooldown": 160,
+     "ranks": [
+      160,
+      130,
+      100
+     ]
+    }
+   }
+  },
+  "Nunu & Willump": {
+   "id": "Nunu",
+   "spells": {
+    "Q": {
+     "name": "Consume",
+     "cooldown": 13
+    },
+    "W": {
+     "name": "Biggest Snowball Ever!",
+     "cooldown": 14
+    },
+    "E": {
+     "name": "Snowball Barrage",
+     "cooldown": 14
+    },
+    "R": {
+     "name": "Absolute Zero",
+     "cooldown": 110,
+     "ranks": [
+      110,
+      100,
+      90
+     ]
+    }
+   }
+  },
+  "Olaf": {
+   "id": "Olaf",
+   "spells": {
+    "Q": {
+     "name": "Undertow",
+     "cooldown": 9
+    },
+    "W": {
+     "name": "Tough It Out",
+     "cooldown": 16
+    },
+    "E": {
+     "name": "Reckless Swing",
+     "cooldown": 11
+    },
+    "R": {
+     "name": "Ragnarok",
+     "cooldown": 100,
+     "ranks": [
+      100,
+      90,
+      80
+     ]
+    }
+   }
+  },
+  "Orianna": {
+   "id": "Orianna",
+   "spells": {
+    "Q": {
+     "name": "Command: Attack",
+     "cooldown": 7
+    },
+    "W": {
+     "name": "Command: Dissonance",
+     "cooldown": 7
+    },
+    "E": {
+     "name": "Command: Protect",
+     "cooldown": 9
+    },
+    "R": {
+     "name": "Command: Shockwave",
+     "cooldown": 110,
+     "ranks": [
+      110,
+      95,
+      80
+     ]
+    }
+   }
+  },
+  "Ornn": {
+   "id": "Ornn",
+   "spells": {
+    "Q": {
+     "name": "Volcanic Rupture",
+     "cooldown": 9
+    },
+    "W": {
+     "name": "Bellows Breath",
+     "cooldown": 12
+    },
+    "E": {
+     "name": "Searing Charge",
+     "cooldown": 14
+    },
+    "R": {
+     "name": "Call of the Forge God",
+     "cooldown": 140,
+     "ranks": [
+      140,
+      120,
+      100
+     ]
+    }
+   }
+  },
+  "Pantheon": {
+   "id": "Pantheon",
+   "spells": {
+    "Q": {
+     "name": "Comet Spear",
+     "cooldown": 11
+    },
+    "W": {
+     "name": "Shield Vault",
+     "cooldown": 13
+    },
+    "E": {
+     "name": "Aegis Assault",
+     "cooldown": 22
+    },
+    "R": {
+     "name": "Grand Starfall",
+     "cooldown": 180,
+     "ranks": [
+      180,
+      165,
+      150
+     ]
+    }
+   }
+  },
+  "Poppy": {
+   "id": "Poppy",
+   "spells": {
+    "Q": {
+     "name": "Hammer Shock",
+     "cooldown": 8
+    },
+    "W": {
+     "name": "Steadfast Presence",
+     "cooldown": 20
+    },
+    "E": {
+     "name": "Heroic Charge",
+     "cooldown": 14
+    },
+    "R": {
+     "name": "Keeper's Verdict",
+     "cooldown": 140,
+     "ranks": [
+      140,
+      120,
+      100
+     ]
+    }
+   }
+  },
+  "Pyke": {
+   "id": "Pyke",
+   "spells": {
+    "Q": {
+     "name": "Bone Skewer",
+     "cooldown": 10
+    },
+    "W": {
+     "name": "Ghostwater Dive",
+     "cooldown": 14
+    },
+    "E": {
+     "name": "Phantom Undertow",
+     "cooldown": 15
+    },
+    "R": {
+     "name": "Death From Below",
+     "cooldown": 100,
+     "ranks": [
+      100,
+      85,
+      70
+     ]
+    }
+   }
+  },
+  "Qiyana": {
+   "id": "Qiyana",
+   "spells": {
+    "Q": {
+     "name": "Elemental Wrath / Edge of Ixtal",
+     "cooldown": 7
+    },
+    "W": {
+     "name": "Terrashape",
+     "cooldown": 7
+    },
+    "E": {
+     "name": "Audacity",
+     "cooldown": 11
+    },
+    "R": {
+     "name": "Supreme Display of Talent",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      120,
+      120
+     ]
+    }
+   }
+  },
+  "Quinn": {
+   "id": "Quinn",
+   "spells": {
+    "Q": {
+     "name": "Blinding Assault",
+     "cooldown": 11
+    },
+    "W": {
+     "name": "Heightened Senses",
+     "cooldown": 50
+    },
+    "E": {
+     "name": "Vault",
+     "cooldown": 12
+    },
+    "R": {
+     "name": "Behind Enemy Lines",
+     "cooldown": 3,
+     "ranks": [
+      3,
+      3,
+      3
+     ]
+    }
+   }
+  },
+  "Rakan": {
+   "id": "Rakan",
+   "spells": {
+    "Q": {
+     "name": "Gleaming Quill",
+     "cooldown": 11
+    },
+    "W": {
+     "name": "Grand Entrance",
+     "cooldown": 14
+    },
+    "E": {
+     "name": "Battle Dance",
+     "cooldown": 0
+    },
+    "R": {
+     "name": "The Quickness",
+     "cooldown": 130,
+     "ranks": [
+      130,
+      110,
+      90
+     ]
+    }
+   }
+  },
+  "Rammus": {
+   "id": "Rammus",
+   "spells": {
+    "Q": {
+     "name": "Powerball",
+     "cooldown": 12
+    },
+    "W": {
+     "name": "Defensive Ball Curl",
+     "cooldown": 7
+    },
+    "E": {
+     "name": "Frenzying Taunt",
+     "cooldown": 12
+    },
+    "R": {
+     "name": "Soaring Slam",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      105,
+      90
+     ]
+    }
+   }
+  },
+  "Rek'Sai": {
+   "id": "RekSai",
+   "spells": {
+    "Q": {
+     "name": "Queen's Wrath / Prey Seeker",
+     "cooldown": 4
+    },
+    "W": {
+     "name": "Burrow / Un-burrow",
+     "cooldown": 4
+    },
+    "E": {
+     "name": "Furious Bite / Tunnel",
+     "cooldown": 6
+    },
+    "R": {
+     "name": "Void Rush",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      100,
+      80
+     ]
+    }
+   }
+  },
+  "Rell": {
+   "id": "Rell",
+   "spells": {
+    "Q": {
+     "name": "Shattering Strike",
+     "cooldown": 11
+    },
+    "W": {
+     "name": "Ferromancy: Crash Down",
+     "cooldown": 10
+    },
+    "E": {
+     "name": "Full Tilt",
+     "cooldown": 14
+    },
+    "R": {
+     "name": "Magnet Storm",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      100,
+      80
+     ]
+    }
+   }
+  },
+  "Renata Glasc": {
+   "id": "Renata",
+   "spells": {
+    "Q": {
+     "name": "Handshake",
+     "cooldown": 16
+    },
+    "W": {
+     "name": "Bailout",
+     "cooldown": 28
+    },
+    "E": {
+     "name": "Loyalty Program",
+     "cooldown": 14
+    },
+    "R": {
+     "name": "Hostile Takeover",
+     "cooldown": 150,
+     "ranks": [
+      150,
+      130,
+      110
+     ]
+    }
+   }
+  },
+  "Renekton": {
+   "id": "Renekton",
+   "spells": {
+    "Q": {
+     "name": "Cull the Meek",
+     "cooldown": 7
+    },
+    "W": {
+     "name": "Ruthless Predator",
+     "cooldown": 16
+    },
+    "E": {
+     "name": "Slice and Dice",
+     "cooldown": 16
+    },
+    "R": {
+     "name": "Dominus",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      100,
+      80
+     ]
+    }
+   }
+  },
+  "Rengar": {
+   "id": "Rengar",
+   "spells": {
+    "Q": {
+     "name": "Savagery",
+     "cooldown": 0.25
+    },
+    "W": {
+     "name": "Battle Roar",
+     "cooldown": 0.25
+    },
+    "E": {
+     "name": "Bola Strike",
+     "cooldown": 0.25
+    },
+    "R": {
+     "name": "Thrill of the Hunt",
+     "cooldown": 100,
+     "ranks": [
+      100,
+      90,
+      80
+     ]
+    }
+   }
+  },
+  "Riven": {
+   "id": "Riven",
+   "spells": {
+    "Q": {
+     "name": "Broken Wings",
+     "cooldown": 13
+    },
+    "W": {
+     "name": "Ki Burst",
+     "cooldown": 11
+    },
+    "E": {
+     "name": "Valor",
+     "cooldown": 10
+    },
+    "R": {
+     "name": "Blade of the Exile",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      90,
+      60
+     ]
+    }
+   }
+  },
+  "Rumble": {
+   "id": "Rumble",
+   "spells": {
+    "Q": {
+     "name": "Flamespitter",
+     "cooldown": 10
+    },
+    "W": {
+     "name": "Scrap Shield",
+     "cooldown": 6
+    },
+    "E": {
+     "name": "Electro Harpoon",
+     "cooldown": 0.5
+    },
+    "R": {
+     "name": "The Equalizer",
+     "cooldown": 130,
+     "ranks": [
+      130,
+      105,
+      80
+     ]
+    }
+   }
+  },
+  "Ryze": {
+   "id": "Ryze",
+   "spells": {
+    "Q": {
+     "name": "Overload",
+     "cooldown": 5
+    },
+    "W": {
+     "name": "Rune Prison",
+     "cooldown": 11
+    },
+    "E": {
+     "name": "Spell Flux",
+     "cooldown": 3.5
+    },
+    "R": {
+     "name": "Realm Warp",
+     "cooldown": 180,
+     "ranks": [
+      180,
+      160,
+      140
+     ]
+    }
+   }
+  },
+  "Samira": {
+   "id": "Samira",
+   "spells": {
+    "Q": {
+     "name": "Flair",
+     "cooldown": 6
+    },
+    "W": {
+     "name": "Blade Whirl",
+     "cooldown": 30
+    },
+    "E": {
+     "name": "Wild Rush",
+     "cooldown": 20
+    },
+    "R": {
+     "name": "Inferno Trigger",
+     "cooldown": 5,
+     "ranks": [
+      5,
+      5,
+      5
+     ]
+    }
+   }
+  },
+  "Sejuani": {
+   "id": "Sejuani",
+   "spells": {
+    "Q": {
+     "name": "Arctic Assault",
+     "cooldown": 18
+    },
+    "W": {
+     "name": "Winter's Wrath",
+     "cooldown": 9
+    },
+    "E": {
+     "name": "Permafrost",
+     "cooldown": 1.5
+    },
+    "R": {
+     "name": "Glacial Prison",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      105,
+      90
+     ]
+    }
+   }
+  },
+  "Senna": {
+   "id": "Senna",
+   "spells": {
+    "Q": {
+     "name": "Piercing Darkness",
+     "cooldown": 15
+    },
+    "W": {
+     "name": "Last Embrace",
+     "cooldown": 11
+    },
+    "E": {
+     "name": "Curse of the Black Mist",
+     "cooldown": 26
+    },
+    "R": {
+     "name": "Dawning Shadow",
+     "cooldown": 140,
+     "ranks": [
+      140,
+      120,
+      100
+     ]
+    }
+   }
+  },
+  "Seraphine": {
+   "id": "Seraphine",
+   "spells": {
+    "Q": {
+     "name": "High Note",
+     "cooldown": 8
+    },
+    "W": {
+     "name": "Surround Sound",
+     "cooldown": 22
+    },
+    "E": {
+     "name": "Beat Drop",
+     "cooldown": 11
+    },
+    "R": {
+     "name": "Encore",
+     "cooldown": 160,
+     "ranks": [
+      160,
+      140,
+      120
+     ]
+    }
+   }
+  },
+  "Sett": {
+   "id": "Sett",
+   "spells": {
+    "Q": {
+     "name": "Knuckle Down",
+     "cooldown": 9
+    },
+    "W": {
+     "name": "Haymaker",
+     "cooldown": 18
+    },
+    "E": {
+     "name": "Facebreaker",
+     "cooldown": 16
+    },
+    "R": {
+     "name": "The Show Stopper",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      100,
+      80
+     ]
+    }
+   }
+  },
+  "Shaco": {
+   "id": "Shaco",
+   "spells": {
+    "Q": {
+     "name": "Deceive",
+     "cooldown": 13
+    },
+    "W": {
+     "name": "Jack In The Box",
+     "cooldown": 15
+    },
+    "E": {
+     "name": "Two-Shiv Poison",
+     "cooldown": 8
+    },
+    "R": {
+     "name": "Hallucinate",
+     "cooldown": 100,
+     "ranks": [
+      100,
+      90,
+      80
+     ]
+    }
+   }
+  },
+  "Shen": {
+   "id": "Shen",
+   "spells": {
+    "Q": {
+     "name": "Twilight Assault",
+     "cooldown": 8
+    },
+    "W": {
+     "name": "Spirit's Refuge",
+     "cooldown": 16
+    },
+    "E": {
+     "name": "Shadow Dash",
+     "cooldown": 18
+    },
+    "R": {
+     "name": "Stand United",
+     "cooldown": 200,
+     "ranks": [
+      200,
+      180,
+      160
+     ]
+    }
+   }
+  },
+  "Shyvana": {
+   "id": "Shyvana",
+   "spells": {
+    "Q": {
+     "name": "Emberstrike",
+     "cooldown": 10
+    },
+    "W": {
+     "name": "Inferno Aegis",
+     "cooldown": 13
+    },
+    "E": {
+     "name": "Molten Burst",
+     "cooldown": 12
+    },
+    "R": {
+     "name": "Dragon's Descent",
+     "cooldown": 0,
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    }
+   }
+  },
+  "Singed": {
+   "id": "Singed",
+   "spells": {
+    "Q": {
+     "name": "Poison Trail",
+     "cooldown": 0
+    },
+    "W": {
+     "name": "Mega Adhesive",
+     "cooldown": 17
+    },
+    "E": {
+     "name": "Fling",
+     "cooldown": 10
+    },
+    "R": {
+     "name": "Insanity Potion",
+     "cooldown": 100,
+     "ranks": [
+      100,
+      100,
+      100
+     ]
+    }
+   }
+  },
+  "Sion": {
+   "id": "Sion",
+   "spells": {
+    "Q": {
+     "name": "Decimating Smash",
+     "cooldown": 10
+    },
+    "W": {
+     "name": "Soul Furnace",
+     "cooldown": 15
+    },
+    "E": {
+     "name": "Roar of the Slayer",
+     "cooldown": 12
+    },
+    "R": {
+     "name": "Unstoppable Onslaught",
+     "cooldown": 140,
+     "ranks": [
+      140,
+      100,
+      60
+     ]
+    }
+   }
+  },
+  "Sivir": {
+   "id": "Sivir",
+   "spells": {
+    "Q": {
+     "name": "Boomerang Blade",
+     "cooldown": 10
+    },
+    "W": {
+     "name": "Ricochet",
+     "cooldown": 12
+    },
+    "E": {
+     "name": "Spell Shield",
+     "cooldown": 24
+    },
+    "R": {
+     "name": "On The Hunt",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      100,
+      80
+     ]
+    }
+   }
+  },
+  "Skarner": {
+   "id": "Skarner",
+   "spells": {
+    "Q": {
+     "name": "Shattered Earth / Upheaval",
+     "cooldown": 8
+    },
+    "W": {
+     "name": "Seismic Bastion",
+     "cooldown": 10
+    },
+    "E": {
+     "name": "Ixtal's Impact",
+     "cooldown": 22
+    },
+    "R": {
+     "name": "Impale",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      105,
+      90
+     ]
+    }
+   }
+  },
+  "Smolder": {
+   "id": "Smolder",
+   "spells": {
+    "Q": {
+     "name": "Super Scorcher Breath",
+     "cooldown": 5.5
+    },
+    "W": {
+     "name": "Achooo!",
+     "cooldown": 14
+    },
+    "E": {
+     "name": "Flap, Flap, Flap",
+     "cooldown": 24
+    },
+    "R": {
+     "name": "MMOOOMMMM!",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      110,
+      100
+     ]
+    }
+   }
+  },
+  "Sona": {
+   "id": "Sona",
+   "spells": {
+    "Q": {
+     "name": "Hymn of Valor",
+     "cooldown": 8
+    },
+    "W": {
+     "name": "Aria of Perseverance",
+     "cooldown": 10
+    },
+    "E": {
+     "name": "Song of Celerity",
+     "cooldown": 14
+    },
+    "R": {
+     "name": "Crescendo",
+     "cooldown": 140,
+     "ranks": [
+      140,
+      120,
+      100
+     ]
+    }
+   }
+  },
+  "Soraka": {
+   "id": "Soraka",
+   "spells": {
+    "Q": {
+     "name": "Starcall",
+     "cooldown": 8
+    },
+    "W": {
+     "name": "Astral Infusion",
+     "cooldown": 6
+    },
+    "E": {
+     "name": "Equinox",
+     "cooldown": 20
+    },
+    "R": {
+     "name": "Wish",
+     "cooldown": 150,
+     "ranks": [
+      150,
+      135,
+      120
+     ]
+    }
+   }
+  },
+  "Swain": {
+   "id": "Swain",
+   "spells": {
+    "Q": {
+     "name": "Death's Hand",
+     "cooldown": 7
+    },
+    "W": {
+     "name": "Vision of Empire",
+     "cooldown": 20
+    },
+    "E": {
+     "name": "Nevermove",
+     "cooldown": 12
+    },
+    "R": {
+     "name": "Demonic Ascension",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      120,
+      120
+     ]
+    }
+   }
+  },
+  "Sylas": {
+   "id": "Sylas",
+   "spells": {
+    "Q": {
+     "name": "Chain Lash",
+     "cooldown": 10
+    },
+    "W": {
+     "name": "Kingslayer",
+     "cooldown": 12
+    },
+    "E": {
+     "name": "Abscond / Abduct",
+     "cooldown": 13
+    },
+    "R": {
+     "name": "Hijack",
+     "cooldown": 80,
+     "ranks": [
+      80,
+      55,
+      30
+     ]
+    }
+   }
+  },
+  "Syndra": {
+   "id": "Syndra",
+   "spells": {
+    "Q": {
+     "name": "Dark Sphere",
+     "cooldown": 7
+    },
+    "W": {
+     "name": "Force of Will",
+     "cooldown": 13
+    },
+    "E": {
+     "name": "Scatter the Weak",
+     "cooldown": 17
+    },
+    "R": {
+     "name": "Unleashed Power",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      100,
+      80
+     ]
+    }
+   }
+  },
+  "Tahm Kench": {
+   "id": "TahmKench",
+   "spells": {
+    "Q": {
+     "name": "Tongue Lash",
+     "cooldown": 7
+    },
+    "W": {
+     "name": "Abyssal Dive",
+     "cooldown": 21
+    },
+    "E": {
+     "name": "Thick Skin",
+     "cooldown": 3
+    },
+    "R": {
+     "name": "Devour",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      100,
+      80
+     ]
+    }
+   }
+  },
+  "Taliyah": {
+   "id": "Taliyah",
+   "spells": {
+    "Q": {
+     "name": "Threaded Volley",
+     "cooldown": 7
+    },
+    "W": {
+     "name": "Seismic Shove",
+     "cooldown": 14
+    },
+    "E": {
+     "name": "Unraveled Earth",
+     "cooldown": 14
+    },
+    "R": {
+     "name": "Weaver's Wall",
+     "cooldown": 180,
+     "ranks": [
+      180,
+      150,
+      120
+     ]
+    }
+   }
+  },
+  "Talon": {
+   "id": "Talon",
+   "spells": {
+    "Q": {
+     "name": "Noxian Diplomacy",
+     "cooldown": 8
+    },
+    "W": {
+     "name": "Rake",
+     "cooldown": 9
+    },
+    "E": {
+     "name": "Assassin's Path",
+     "cooldown": 0
+    },
+    "R": {
+     "name": "Shadow Assault",
+     "cooldown": 100,
+     "ranks": [
+      100,
+      80,
+      60
+     ]
+    }
+   }
+  },
+  "Taric": {
+   "id": "Taric",
+   "spells": {
+    "Q": {
+     "name": "Starlight's Touch",
+     "cooldown": 3
+    },
+    "W": {
+     "name": "Bastion",
+     "cooldown": 15
+    },
+    "E": {
+     "name": "Dazzle",
+     "cooldown": 16
+    },
+    "R": {
+     "name": "Cosmic Radiance",
+     "cooldown": 180,
+     "ranks": [
+      180,
+      150,
+      120
+     ]
+    }
+   }
+  },
+  "Teemo": {
+   "id": "Teemo",
+   "spells": {
+    "Q": {
+     "name": "Blinding Dart",
+     "cooldown": 7
+    },
+    "W": {
+     "name": "Move Quick",
+     "cooldown": 14
+    },
+    "E": {
+     "name": "Toxic Shot",
+     "cooldown": 0
+    },
+    "R": {
+     "name": "Noxious Trap",
+     "cooldown": 0.25,
+     "ranks": [
+      0.25,
+      0.25,
+      0.25
+     ]
+    }
+   }
+  },
+  "Thresh": {
+   "id": "Thresh",
+   "spells": {
+    "Q": {
+     "name": "Death Sentence",
+     "cooldown": 19
+    },
+    "W": {
+     "name": "Dark Passage",
+     "cooldown": 21
+    },
+    "E": {
+     "name": "Flay",
+     "cooldown": 13
+    },
+    "R": {
+     "name": "The Box",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      100,
+      80
+     ]
+    }
+   }
+  },
+  "Tristana": {
+   "id": "Tristana",
+   "spells": {
+    "Q": {
+     "name": "Rapid Fire",
+     "cooldown": 20
+    },
+    "W": {
+     "name": "Rocket Jump",
+     "cooldown": 22
+    },
+    "E": {
+     "name": "Explosive Charge",
+     "cooldown": 16
+    },
+    "R": {
+     "name": "Buster Shot",
+     "cooldown": 100,
+     "ranks": [
+      100,
+      100,
+      100
+     ]
+    }
+   }
+  },
+  "Trundle": {
+   "id": "Trundle",
+   "spells": {
+    "Q": {
+     "name": "Chomp",
+     "cooldown": 3.5
+    },
+    "W": {
+     "name": "Frozen Domain",
+     "cooldown": 18
+    },
+    "E": {
+     "name": "Pillar of Ice",
+     "cooldown": 21
+    },
+    "R": {
+     "name": "Subjugate",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      100,
+      80
+     ]
+    }
+   }
+  },
+  "Tryndamere": {
+   "id": "Tryndamere",
+   "spells": {
+    "Q": {
+     "name": "Bloodlust",
+     "cooldown": 12
+    },
+    "W": {
+     "name": "Mocking Shout",
+     "cooldown": 14
+    },
+    "E": {
+     "name": "Spinning Slash",
+     "cooldown": 12
+    },
+    "R": {
+     "name": "Undying Rage",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      100,
+      80
+     ]
+    }
+   }
+  },
+  "Twisted Fate": {
+   "id": "TwistedFate",
+   "spells": {
+    "Q": {
+     "name": "Wild Cards",
+     "cooldown": 6
+    },
+    "W": {
+     "name": "Pick a Card",
+     "cooldown": 6
+    },
+    "E": {
+     "name": "Stacked Deck",
+     "cooldown": 0
+    },
+    "R": {
+     "name": "Destiny",
+     "cooldown": 170,
+     "ranks": [
+      170,
+      140,
+      110
+     ]
+    }
+   }
+  },
+  "Twitch": {
+   "id": "Twitch",
+   "spells": {
+    "Q": {
+     "name": "Ambush",
+     "cooldown": 16
+    },
+    "W": {
+     "name": "Venom Cask",
+     "cooldown": 13
+    },
+    "E": {
+     "name": "Contaminate",
+     "cooldown": 12
+    },
+    "R": {
+     "name": "Spray and Pray",
+     "cooldown": 90,
+     "ranks": [
+      90,
+      90,
+      90
+     ]
+    }
+   }
+  },
+  "Udyr": {
+   "id": "Udyr",
+   "spells": {
+    "Q": {
+     "name": "Wilding Claw",
+     "cooldown": 6
+    },
+    "W": {
+     "name": "Iron Mantle",
+     "cooldown": 6
+    },
+    "E": {
+     "name": "Blazing Stampede",
+     "cooldown": 6
+    },
+    "R": {
+     "name": "Wingborne Storm",
+     "cooldown": 6,
+     "ranks": [
+      6,
+      6,
+      6,
+      6,
+      6,
+      6
+     ]
+    }
+   }
+  },
+  "Urgot": {
+   "id": "Urgot",
+   "spells": {
+    "Q": {
+     "name": "Corrosive Charge",
+     "cooldown": 10
+    },
+    "W": {
+     "name": "Purge",
+     "cooldown": 12
+    },
+    "E": {
+     "name": "Disdain",
+     "cooldown": 16
+    },
+    "R": {
+     "name": "Fear Beyond Death",
+     "cooldown": 100,
+     "ranks": [
+      100,
+      85,
+      70
+     ]
+    }
+   }
+  },
+  "Varus": {
+   "id": "Varus",
+   "spells": {
+    "Q": {
+     "name": "Piercing Arrow",
+     "cooldown": 16
+    },
+    "W": {
+     "name": "Blighted Quiver",
+     "cooldown": 40
+    },
+    "E": {
+     "name": "Hail of Arrows",
+     "cooldown": 18
+    },
+    "R": {
+     "name": "Chain of Corruption",
+     "cooldown": 100,
+     "ranks": [
+      100,
+      80,
+      60
+     ]
+    }
+   }
+  },
+  "Vayne": {
+   "id": "Vayne",
+   "spells": {
+    "Q": {
+     "name": "Tumble",
+     "cooldown": 6
+    },
+    "W": {
+     "name": "Silver Bolts",
+     "cooldown": 0
+    },
+    "E": {
+     "name": "Condemn",
+     "cooldown": 20
+    },
+    "R": {
+     "name": "Final Hour",
+     "cooldown": 100,
+     "ranks": [
+      100,
+      85,
+      70
+     ]
+    }
+   }
+  },
+  "Veigar": {
+   "id": "Veigar",
+   "spells": {
+    "Q": {
+     "name": "Baleful Strike",
+     "cooldown": 6
+    },
+    "W": {
+     "name": "Dark Matter",
+     "cooldown": 0
+    },
+    "E": {
+     "name": "Event Horizon",
+     "cooldown": 20
+    },
+    "R": {
+     "name": "Primordial Burst",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      90,
+      60
+     ]
+    }
+   }
+  },
+  "Vel'Koz": {
+   "id": "Velkoz",
+   "spells": {
+    "Q": {
+     "name": "Plasma Fission",
+     "cooldown": 7
+    },
+    "W": {
+     "name": "Void Rift",
+     "cooldown": 1.5
+    },
+    "E": {
+     "name": "Tectonic Disruption",
+     "cooldown": 12
+    },
+    "R": {
+     "name": "Life Form Disintegration Ray",
+     "cooldown": 100,
+     "ranks": [
+      100,
+      90,
+      80
+     ]
+    }
+   }
+  },
+  "Vex": {
+   "id": "Vex",
+   "spells": {
+    "Q": {
+     "name": "Mistral Bolt",
+     "cooldown": 8
+    },
+    "W": {
+     "name": "Personal Space",
+     "cooldown": 16
+    },
+    "E": {
+     "name": "Looming Darkness",
+     "cooldown": 12
+    },
+    "R": {
+     "name": "Shadow Surge",
+     "cooldown": 140,
+     "ranks": [
+      140,
+      120,
+      100
+     ]
+    }
+   }
+  },
+  "Vi": {
+   "id": "Vi",
+   "spells": {
+    "Q": {
+     "name": "Vault Breaker",
+     "cooldown": 12
+    },
+    "W": {
+     "name": "Denting Blows",
+     "cooldown": 0
+    },
+    "E": {
+     "name": "Relentless Force",
+     "cooldown": 1
+    },
+    "R": {
+     "name": "Cease and Desist",
+     "cooldown": 140,
+     "ranks": [
+      140,
+      115,
+      90
+     ]
+    }
+   }
+  },
+  "Viego": {
+   "id": "Viego",
+   "spells": {
+    "Q": {
+     "name": "Blade of the Ruined King",
+     "cooldown": 5
+    },
+    "W": {
+     "name": "Spectral Maw",
+     "cooldown": 8
+    },
+    "E": {
+     "name": "Harrowed Path",
+     "cooldown": 14
+    },
+    "R": {
+     "name": "Heartbreaker",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      100,
+      80
+     ]
+    }
+   }
+  },
+  "Viktor": {
+   "id": "Viktor",
+   "spells": {
+    "Q": {
+     "name": "Siphon Power",
+     "cooldown": 9
+    },
+    "W": {
+     "name": "Gravity Field",
+     "cooldown": 17
+    },
+    "E": {
+     "name": "Hextech Ray",
+     "cooldown": 12
+    },
+    "R": {
+     "name": "Arcane Storm",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      100,
+      80
+     ]
+    }
+   }
+  },
+  "Vladimir": {
+   "id": "Vladimir",
+   "spells": {
+    "Q": {
+     "name": "Transfusion",
+     "cooldown": 9
+    },
+    "W": {
+     "name": "Sanguine Pool",
+     "cooldown": 28
+    },
+    "E": {
+     "name": "Tides of Blood",
+     "cooldown": 13
+    },
+    "R": {
+     "name": "Hemoplague",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      120,
+      120
+     ]
+    }
+   }
+  },
+  "Volibear": {
+   "id": "Volibear",
+   "spells": {
+    "Q": {
+     "name": "Thundering Smash",
+     "cooldown": 12
+    },
+    "W": {
+     "name": "Frenzied Maul",
+     "cooldown": 5
+    },
+    "E": {
+     "name": "Sky Splitter",
+     "cooldown": 16
+    },
+    "R": {
+     "name": "Stormbringer",
+     "cooldown": 160,
+     "ranks": [
+      160,
+      135,
+      110
+     ]
+    }
+   }
+  },
+  "Warwick": {
+   "id": "Warwick",
+   "spells": {
+    "Q": {
+     "name": "Jaws of the Beast",
+     "cooldown": 8
+    },
+    "W": {
+     "name": "Blood Hunt",
+     "cooldown": 80
+    },
+    "E": {
+     "name": "Primal Howl",
+     "cooldown": 15
+    },
+    "R": {
+     "name": "Infinite Duress",
+     "cooldown": 110,
+     "ranks": [
+      110,
+      90,
+      70
+     ]
+    }
+   }
+  },
+  "Xayah": {
+   "id": "Xayah",
+   "spells": {
+    "Q": {
+     "name": "Double Daggers",
+     "cooldown": 10
+    },
+    "W": {
+     "name": "Deadly Plumage",
+     "cooldown": 18
+    },
+    "E": {
+     "name": "Bladecaller",
+     "cooldown": 12
+    },
+    "R": {
+     "name": "Featherstorm",
+     "cooldown": 140,
+     "ranks": [
+      140,
+      120,
+      100
+     ]
+    }
+   }
+  },
+  "Xerath": {
+   "id": "Xerath",
+   "spells": {
+    "Q": {
+     "name": "Arcanopulse",
+     "cooldown": 9
+    },
+    "W": {
+     "name": "Eye of Destruction",
+     "cooldown": 14
+    },
+    "E": {
+     "name": "Shocking Orb",
+     "cooldown": 13
+    },
+    "R": {
+     "name": "Rite of the Arcane",
+     "cooldown": 130,
+     "ranks": [
+      130,
+      115,
+      100
+     ]
+    }
+   }
+  },
+  "Xin Zhao": {
+   "id": "XinZhao",
+   "spells": {
+    "Q": {
+     "name": "Three Talon Strike",
+     "cooldown": 7
+    },
+    "W": {
+     "name": "Wind Becomes Lightning",
+     "cooldown": 12
+    },
+    "E": {
+     "name": "Audacious Charge",
+     "cooldown": 11
+    },
+    "R": {
+     "name": "Crescent Guard",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      110,
+      100
+     ]
+    }
+   }
+  },
+  "Yasuo": {
+   "id": "Yasuo",
+   "spells": {
+    "Q": {
+     "name": "Steel Tempest",
+     "cooldown": 4
+    },
+    "W": {
+     "name": "Wind Wall",
+     "cooldown": 25
+    },
+    "E": {
+     "name": "Sweeping Blade",
+     "cooldown": 0.5
+    },
+    "R": {
+     "name": "Last Breath",
+     "cooldown": 70,
+     "ranks": [
+      70,
+      50,
+      30
+     ]
+    }
+   }
+  },
+  "Yone": {
+   "id": "Yone",
+   "spells": {
+    "Q": {
+     "name": "Mortal Steel",
+     "cooldown": 4
+    },
+    "W": {
+     "name": "Spirit Cleave",
+     "cooldown": 14
+    },
+    "E": {
+     "name": "Soul Unbound",
+     "cooldown": 22
+    },
+    "R": {
+     "name": "Fate Sealed",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      100,
+      80
+     ]
+    }
+   }
+  },
+  "Yorick": {
+   "id": "Yorick",
+   "spells": {
+    "Q": {
+     "name": "Last Rites",
+     "cooldown": 6
+    },
+    "W": {
+     "name": "Dark Procession",
+     "cooldown": 20
+    },
+    "E": {
+     "name": "Mourning Mist",
+     "cooldown": 12
+    },
+    "R": {
+     "name": "Eulogy of the Isles",
+     "cooldown": 160,
+     "ranks": [
+      160,
+      130,
+      100
+     ]
+    }
+   }
+  },
+  "Yunara": {
+   "id": "Yunara",
+   "spells": {
+    "Q": {
+     "name": "Cultivation of Spirit",
+     "cooldown": 0
+    },
+    "W": {
+     "name": "Arc of Judgment | Arc of Ruin",
+     "cooldown": 10
+    },
+    "E": {
+     "name": "Kanmei's Steps | Untouchable Shadow",
+     "cooldown": 9
+    },
+    "R": {
+     "name": "Transcend One's Self",
+     "cooldown": 100,
+     "ranks": [
+      100,
+      90,
+      80
+     ]
+    }
+   }
+  },
+  "Yuumi": {
+   "id": "Yuumi",
+   "spells": {
+    "Q": {
+     "name": "Prowling Projectile",
+     "cooldown": 6.5
+    },
+    "W": {
+     "name": "You and Me!",
+     "cooldown": 0
+    },
+    "E": {
+     "name": "Zoomies",
+     "cooldown": 10
+    },
+    "R": {
+     "name": "Final Chapter",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      110,
+      100
+     ]
+    }
+   }
+  },
+  "Zaahen": {
+   "id": "Zaahen",
+   "spells": {
+    "Q": {
+     "name": "The Darkin Glaive",
+     "cooldown": 8
+    },
+    "W": {
+     "name": "Dreaded Return",
+     "cooldown": 14
+    },
+    "E": {
+     "name": "Aureate Rush",
+     "cooldown": 10
+    },
+    "R": {
+     "name": "Grim Deliverance",
+     "cooldown": 110,
+     "ranks": [
+      110,
+      95,
+      80
+     ]
+    }
+   }
+  },
+  "Zac": {
+   "id": "Zac",
+   "spells": {
+    "Q": {
+     "name": "Stretching Strikes",
+     "cooldown": 14
+    },
+    "W": {
+     "name": "Unstable Matter",
+     "cooldown": 5
+    },
+    "E": {
+     "name": "Elastic Slingshot",
+     "cooldown": 21
+    },
+    "R": {
+     "name": "Let's Bounce!",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      105,
+      90
+     ]
+    }
+   }
+  },
+  "Zed": {
+   "id": "Zed",
+   "spells": {
+    "Q": {
+     "name": "Razor Shuriken",
+     "cooldown": 6
+    },
+    "W": {
+     "name": "Living Shadow",
+     "cooldown": 20
+    },
+    "E": {
+     "name": "Shadow Slash",
+     "cooldown": 5
+    },
+    "R": {
+     "name": "Death Mark",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      110,
+      100
+     ]
+    }
+   }
+  },
+  "Zeri": {
+   "id": "Zeri",
+   "spells": {
+    "Q": {
+     "name": "Burst Fire",
+     "cooldown": 0
+    },
+    "W": {
+     "name": "Ultrashock Laser",
+     "cooldown": 12
+    },
+    "E": {
+     "name": "Spark Surge",
+     "cooldown": 24
+    },
+    "R": {
+     "name": "Lightning Crash",
+     "cooldown": 80,
+     "ranks": [
+      80,
+      75,
+      70
+     ]
+    }
+   }
+  },
+  "Ziggs": {
+   "id": "Ziggs",
+   "spells": {
+    "Q": {
+     "name": "Bouncing Bomb",
+     "cooldown": 6
+    },
+    "W": {
+     "name": "Satchel Charge",
+     "cooldown": 20
+    },
+    "E": {
+     "name": "Hexplosive Minefield",
+     "cooldown": 16
+    },
+    "R": {
+     "name": "Mega Inferno Bomb",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      95,
+      70
+     ]
+    }
+   }
+  },
+  "Zilean": {
+   "id": "Zilean",
+   "spells": {
+    "Q": {
+     "name": "Time Bomb",
+     "cooldown": 10
+    },
+    "W": {
+     "name": "Rewind",
+     "cooldown": 14
+    },
+    "E": {
+     "name": "Time Warp",
+     "cooldown": 15
+    },
+    "R": {
+     "name": "Chronoshift",
+     "cooldown": 120,
+     "ranks": [
+      120,
+      90,
+      60
+     ]
+    }
+   }
+  },
+  "Zoe": {
+   "id": "Zoe",
+   "spells": {
+    "Q": {
+     "name": "Paddle Star!",
+     "cooldown": 8.5
+    },
+    "W": {
+     "name": "Spell Thief",
+     "cooldown": 0.25
+    },
+    "E": {
+     "name": "Sleepy Trouble Bubble",
+     "cooldown": 18
+    },
+    "R": {
+     "name": "Portal Jump",
+     "cooldown": 11,
+     "ranks": [
+      11,
+      8,
+      5
+     ]
+    }
+   }
+  },
+  "Zyra": {
+   "id": "Zyra",
+   "spells": {
+    "Q": {
+     "name": "Deadly Spines",
+     "cooldown": 7
+    },
+    "W": {
+     "name": "Rampant Growth",
+     "cooldown": 0
+    },
+    "E": {
+     "name": "Grasping Roots",
+     "cooldown": 11
+    },
+    "R": {
+     "name": "Stranglethorns",
+     "cooldown": 110,
+     "ranks": [
+      110,
+      100,
+      90
+     ]
+    }
+   }
+  }
+ }
+}

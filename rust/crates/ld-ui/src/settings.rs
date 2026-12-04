@@ -1237,6 +1237,15 @@ impl eframe::App for SettingsApp {
                     }
                 });
             });
+            ui.horizontal(|ui| {
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.label(
+                        egui::RichText::new(format!("Current version: {}", ld_core::version::VERSION))
+                            .small()
+                            .weak(),
+                    );
+                });
+            });
             ui.add_space(4.0);
         });
 

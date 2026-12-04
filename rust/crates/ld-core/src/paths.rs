@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 /// Whether the binary is running from a packaged release layout (`app/data` or `models` beside the exe,
 /// and no `lolchat.py` in the parent repo).
@@ -52,9 +52,12 @@ pub fn dev_repo_root() -> Option<PathBuf> {
             }
         }
     }
-    let manifest_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("..").join("..");
-    if manifest_root.join("lolchat.py").is_file() {
-        return manifest_root.canonicalize().ok().or(Some(manifest_root));
+    #[cfg(any(debug_assertions, test))]
+    {
+        let manifest_root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join("..").join("..");
+        if manifest_root.join("lolchat.py").is_file() {
+            return manifest_root.canonicalize().ok().or(Some(manifest_root));
+        }
     }
     None
 }

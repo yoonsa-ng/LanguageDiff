@@ -13,11 +13,37 @@ if ($dt) {
     $env:PATH = "$env:USERPROFILE\.cargo\bin;$env:PATH"
 }
 
+Remove-Item Env:\RUSTFLAGS -ErrorAction SilentlyContinue
+$Remaps = @(
+    "--remap-path-prefix=$RepoRoot=/src",
+    "--remap-path-prefix=$($RepoRoot.ToLower())=/src",
+    "--remap-path-prefix=$env:USERPROFILE=/user",
+    "--remap-path-prefix=$($env:USERPROFILE.ToLower())=/user"
+)
+if ($env:CARGO_HOME) {
+    $Remaps += "--remap-path-prefix=$($env:CARGO_HOME)=/cargo"
+    $Remaps += "--remap-path-prefix=$($env:CARGO_HOME.ToLower())=/cargo"
+}
+$env:CARGO_ENCODED_RUSTFLAGS = $Remaps -join ([string][char]0x1f)
+
 Write-Host "Building LanguageDiff (release)..."
 cargo build --release --manifest-path (Join-Path $RustRoot "Cargo.toml")
 if ($LASTEXITCODE -ne 0) {
     throw "cargo build --release failed with exit code $LASTEXITCODE"
 }
+
+$ExeSrc = Join-Path $RustRoot "target\release\LanguageDiff.exe"
+if (!(Test-Path $ExeSrc)) { throw "Missing $ExeSrc" }
+
+# Audit binary bytes for local paths or username
+$ExeBytes = [System.IO.File]::ReadAllBytes($ExeSrc)
+$ExeAscii = [System.Text.Encoding]::GetEncoding(28591).GetString($ExeBytes)
+foreach ($needle in @($env:USERNAME, "C:\Users\", "Claude Code")) {
+    if ($needle -and $ExeAscii.IndexOf($needle, [System.StringComparison]::OrdinalIgnoreCase) -ge 0) {
+        throw "Privacy audit failed: found '$needle' in $ExeSrc"
+    }
+}
+Write-Host "Binary privacy audit passed (0 personal path matches)."
 
 if (Test-Path $ReleaseRoot) {
     Remove-Item -Recurse -Force $ReleaseRoot
@@ -28,8 +54,6 @@ New-Item -ItemType Directory -Force -Path (Join-Path $StageDir "app\data") | Out
 New-Item -ItemType Directory -Force -Path (Join-Path $StageDir "rust\data") | Out-Null
 
 # Binary
-$ExeSrc = Join-Path $RustRoot "target\release\LanguageDiff.exe"
-if (!(Test-Path $ExeSrc)) { throw "Missing $ExeSrc" }
 Copy-Item $ExeSrc (Join-Path $StageDir "LanguageDiff.exe")
 
 # Locate .venv (either in repo root or parent directory)

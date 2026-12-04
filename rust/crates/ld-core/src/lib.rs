@@ -67,12 +67,19 @@ pub fn app_data_dir() -> PathBuf {
             }
         }
     }
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("..")
-        .join("..")
-        .join("..")
-        .join("app")
-        .join("data")
+    #[cfg(any(debug_assertions, test))]
+    {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join("..")
+            .join("..")
+            .join("app")
+            .join("data")
+    }
+    #[cfg(not(any(debug_assertions, test)))]
+    {
+        PathBuf::from("app").join("data")
+    }
 }
 
 /// Locate the `rust/data` directory (`i18n.json`, `langid_latin.bin`).
@@ -104,8 +111,15 @@ pub fn rust_data_dir() -> PathBuf {
             }
         }
     }
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("..")
-        .join("..")
-        .join("data")
+    #[cfg(any(debug_assertions, test))]
+    {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join("..")
+            .join("data")
+    }
+    #[cfg(not(any(debug_assertions, test)))]
+    {
+        PathBuf::from("rust").join("data")
+    }
 }

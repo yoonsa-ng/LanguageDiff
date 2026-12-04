@@ -64,8 +64,10 @@ class Overlay(QWidget):
         self.hidden_by_user = False
         self.in_game = None          # None: not known yet (or a replay) -> shown
         self._drag = None
+        self._content_h = 1
+        self._anchor_off = 0
         self._fonts()
-        self._set_geom(60)
+        self._set_geom()
         self._tick = QTimer(self, interval=250, timeout=self._refresh)
         self._tick.start()
 
@@ -76,6 +78,17 @@ class Overlay(QWidget):
         self.small = font(max(8, size - 3))
         self.bold = font(size, QFont.Bold)
         self.badge = font(max(7, size - 4), QFont.Bold)
+        self._H = self._fixed_h()
+
+    def _fixed_h(self):
+        """The window's one height: room for max_lines messages (each with its original under it) and a few
+        timers. The window keeps this size whatever it shows, so a new line never resizes a window that sits
+        over the game; only the lines and the dark box behind them change. More than fits: the oldest go."""
+        lh = QFontMetrics(self.font).height() + 2
+        slh = QFontMetrics(self.small).height() + 2 if self.cfg["translation"].get("show_original", True) else 0
+        h = self.ocfg["max_lines"] * (lh + slh) + 6 * lh + 22
+        scr = QGuiApplication.primaryScreen()
+        return min(h, int(scr.availableGeometry().height() * 0.8)) if scr else h
 
     def apply_settings(self, cfg):
         """New settings from the settings window (cfg is the live config, already updated)."""
@@ -83,7 +96,7 @@ class Overlay(QWidget):
         self._fonts()
         self.lines = self.lines[-self.ocfg["max_lines"]:]
         self._capture_affinity()
-        self._set_geom(self.height())
+        self._set_geom()
         self._sig = None
         self._update_visible()
         self._refresh()
@@ -122,19 +135,27 @@ class Overlay(QWidget):
         """Put the overlay's bottom-left corner (anchor "bottom": it grows upward) or top-left corner (anchor
         "top": it grows downward) at (x, y), in logical screen coordinates."""
         self.ocfg["x"], self.ocfg["y"], self.ocfg["anchor"] = int(x), int(y), anchor
-        self._set_geom(self.height())
+        self._set_geom()
 
-    def _set_geom(self, h):
-        x, y, w = self.ocfg["x"], self.ocfg["y"], self.ocfg["width"]
-        if self.ocfg.get("anchor") == "top":
-            top = y
-            scr = QGuiApplication.screenAt(QPoint(x + 5, y + 5)) or QGuiApplication.primaryScreen()
-            bottom = scr.availableGeometry().bottom() if scr else None
-            if bottom is not None and top + h > bottom:      # keep the newest line on screen
-                top = max(scr.availableGeometry().top(), bottom - h)
-        else:
-            top = y - h
-        self.setGeometry(x, top, w, h)
+    def _set_geom(self):
+        """The fixed-size window, placed so the anchor point (x, y) is inside it: lines are drawn from that point,
+        downward (anchor "top") or upward ("bottom"). Near a screen edge the window stays on screen and the lines
+        are pushed back inside it, so the newest line is always visible."""
+        x, y, w, H = self.ocfg["x"], self.ocfg["y"], self.ocfg["width"], self._H
+        top = y if self.ocfg.get("anchor") == "top" else y - H
+        scr = QGuiApplication.screenAt(QPoint(x + 5, y - 5)) or QGuiApplication.primaryScreen()
+        if scr:
+            g = scr.availableGeometry()
+            top = max(g.top(), min(top, g.bottom() + 1 - H))
+        self._anchor_off = y - top
+        if self.geometry() != QRect(x, top, w, H):
+            self.setGeometry(x, top, w, H)
+
+    def _content_top(self):
+        """Where the lines (and the dark box behind them) start inside the window."""
+        ch = self._content_h
+        y0 = self._anchor_off if self.ocfg.get("anchor") == "top" else self._anchor_off - ch
+        return max(0, min(y0, self.height() - ch))
 
     def _remember_dragged(self):
         """The user placed it: remember its bottom-left corner and stop following the chat box."""
@@ -184,7 +205,7 @@ class Overlay(QWidget):
             self.lines.append(d)
         self.lines = self.lines[-self.ocfg["max_lines"]:]
         # no redraw here: the 250 ms tick draws all lines that came in since, so a burst of messages costs one
-        # redraw (and one resize) of the window over the game instead of one per line
+        # redraw of the window over the game instead of one per line
 
     def game_over(self):
         """The game ended: its enemy timers no longer mean anything; messages go too unless the user keeps them."""
@@ -285,14 +306,25 @@ class Overlay(QWidget):
         fm = QFontMetrics(font)
         return fm.elidedText(text, Qt.ElideRight, width)
 
-    def _layout(self):
+    def _fit_rows(self):
+        """The rows to draw: all of them, or, if they do not fit the window, without the oldest messages."""
         rows = self._rows()
-        h = sum(self._row_h(k, d) for k, d in rows) + (16 if rows or self.move_mode else 0)
-        h = max(h, 40 if self.move_mode else 1)
-        if h != self.height() and self._drag is None:
-            # the config position is the bottom-left corner (grows upward, newest line stays put),
-            # or the top-left corner when placed under the chat box (grows downward)
-            self._set_geom(h)
+        room = self.height() - 16
+        while sum(self._row_h(k, d) for k, d in rows) > room:
+            i = next((i for i, (k, _) in enumerate(rows) if k == "chat"), None)
+            if i is None:
+                break
+            rows.pop(i)
+            while i < len(rows) and rows[i][0] == "orig":     # its original goes with it
+                rows.pop(i)
+        if rows and rows[-1][0] == "gap":
+            rows.pop()
+        return rows
+
+    def _layout(self):
+        """Only the height of what is shown changes; the window keeps its size (see _fixed_h)."""
+        rows = self._fit_rows()
+        self._content_h = min(self.height(), sum(self._row_h(k, d) for k, d in rows) + 16)
 
     @staticmethod
     def _text(p, rect, flags, text):
@@ -306,14 +338,18 @@ class Overlay(QWidget):
 
     def paintEvent(self, e):
         self.paints = getattr(self, "paints", 0) + 1
-        rows = self._rows()
+        rows = self._fit_rows()
+        self._content_h = min(self.height(), sum(self._row_h(k, d) for k, d in rows) + 16)
+        y0 = self._content_top()
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         W = self.width()
-        if rows or self.move_mode:
-            p.setPen(Qt.NoPen)
-            p.setBrush(QColor(12, 14, 20, int(255 * self.ocfg["opacity"])))
+        p.setPen(Qt.NoPen)
+        if self.move_mode:              # the whole area the overlay can use, lightly, so it can be placed
+            p.setBrush(QColor(12, 14, 20, int(255 * self.ocfg["opacity"] * 0.5)))
             p.drawRoundedRect(self.rect(), 8, 8)
+        p.setBrush(QColor(12, 14, 20, int(255 * self.ocfg["opacity"])))
+        p.drawRoundedRect(QRect(0, y0, W, self._content_h), 8, 8)
         if self.move_mode:
             p.setPen(QPen(QColor(255, 200, 60), 2, Qt.DashLine))
             p.setBrush(Qt.NoBrush)
@@ -321,7 +357,7 @@ class Overlay(QWidget):
             p.setFont(self.small)
             p.setPen(QColor(255, 200, 60))
             p.drawText(QRect(0, 0, W - 8, 20), Qt.AlignRight | Qt.AlignVCenter, t("drag to move · hotkey again to lock"))
-        y = 8
+        y = y0 + 8
         for kind, d in rows:
             rh = self._row_h(kind, d)
             if kind == "status":

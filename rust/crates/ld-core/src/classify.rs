@@ -385,6 +385,17 @@ pub fn canon(text: &str) -> String {
     }
     t = punct_space_rx.replace_all(&t, "$1").into_owned();
 
+    // two rows read as one: the next line's timestamp in the middle, then its [tag] or a game message
+    // ("yotengo lag 24:14 아군의항복투표가3/1표로부결됐습니다"). A time typed in chat ("flash 24:14") stays.
+    static NEXT_LINE_RX: OnceLock<Regex> = OnceLock::new();
+    let next_line_rx = NEXT_LINE_RX
+        .get_or_init(|| Regex::new(r"\s\d{1,2}[:.]\d{2}\s*(?:\[|[가-힣]{4}[^\s]*[가-힣]{4})").unwrap());
+    if ts.is_some() {
+        if let Some(m) = next_line_rx.find(&t) {
+            t.truncate(m.start());
+        }
+    }
+
     match ts {
         Some(ts_s) => format!("{ts_s} {t}"),
         None => t,
@@ -800,7 +811,15 @@ pub fn classify_with(line: &str, roster: Option<&Roster>, need_ts: bool) -> Line
         }
         // a champion name in a script the reading pass does not read (a Korean client's "(사일러스)" on a line
         // read as Latin text) comes out empty or as a symbol or two: still a chat line when the rest is there
-        let unread_champ = champ.chars().filter(|c| c.is_ascii_alphabetic()).count() <= 2
+        // ...or as a few wrong letters ("(트리스타나)" -> "(EELF)"), when the tag was not readable either ("[팀]" ->
+        // "[]", "[E!]"): a client in a script this pass does not read, and the line is chat all the same
+        static UNREAD_TAG_RX: OnceLock<Regex> = OnceLock::new();
+        let unread_tag = scope_opt.is_none()
+            && UNREAD_TAG_RX
+                .get_or_init(|| Regex::new(r"^\[[^A-Za-z\]]{0,4}[A-Za-z]{0,2}[^A-Za-z\]]{0,3}\]\s*\S").unwrap())
+                .is_match(caps.name("name").unwrap().as_str().trim());
+        let unread_champ = (champ.chars().filter(|c| c.is_ascii_alphabetic()).count() <= 2
+            || (unread_tag && champ.chars().count() <= 14))
             && ts.is_some()
             && !caps.name("name").unwrap().as_str().trim().is_empty();
         if unread_champ && !data().champs_set.contains(&champ) {

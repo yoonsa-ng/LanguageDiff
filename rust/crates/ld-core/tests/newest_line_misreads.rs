@@ -33,3 +33,21 @@ fn numbers_in_messages_are_not_timestamps() {
     // no tag after the digits: not a timestamp
     assert_ne!(cls("1230 gold left").0, "player");
 }
+
+#[test]
+fn next_line_read_into_this_one_is_cut() {
+    let (c, m) = cls("24:10 [팀] One on 00 (트리스타나): yotengo lag 24:14아군의항복투표가3/1표로부결됐습니다Y");
+    assert_eq!(c, "player");
+    assert_eq!(m.as_deref(), Some("yotengo lag"));
+    let (_, m) = cls("24:10 [Team] Ahri (Ahri): zed flash 24:14");
+    assert_eq!(m.as_deref(), Some("zed flash 24:14"));
+}
+
+#[test]
+fn korean_champion_read_as_letters() {
+    for raw in ["24:10 [] One on 00 (EELF): yo tengo lag", "24:10 [E!] One on 00 (EJEFLF): yo tengo lag"] {
+        let (c, m) = cls(raw);
+        assert_eq!(c, "player", "{raw}");
+        assert_eq!(m.as_deref(), Some("yo tengo lag"));
+    }
+}

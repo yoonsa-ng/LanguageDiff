@@ -105,7 +105,7 @@ pub fn slang_es() -> &'static HashMap<&'static str, &'static str> {
     static MAP: OnceLock<HashMap<&'static str, &'static str>> = OnceLock::new();
     MAP.get_or_init(|| {
         [
-            ("q", "que"), ("xq", "porque"), ("pq", "porque"), ("porq", "porque"), ("pk", "porque"),
+            ("q", "que"), ("yotengo", "yo tengo"), ("xq", "porque"), ("pq", "porque"), ("porq", "porque"), ("pk", "porque"),
             ("tmb", "también"), ("tb", "también"), ("x", "por"), ("d", "de"), ("k", "que"), ("ke", "que"),
             ("toy", "estoy"), ("ta", "está"), ("tas", "estás"), ("toi", "estoy"), ("vrg", "verga"),
             ("alv", "a la verga"), ("ntp", "no te preocupes"), ("nmms", "no mames"), ("nms", "no mames"),
@@ -133,7 +133,7 @@ pub fn lol_terms_es() -> &'static HashMap<&'static str, &'static str> {
             ("dodgear", "salir"), ("dodgeas", "te sales"), ("otp", "one-trick"), ("main", "main"),
             ("tiltea", "tilts"), ("tilteado", "tilted"), ("supp", "support"), ("sup", "support"),
             ("jg", "jungler"), ("jungla", "jungle"), ("mid", "mid"), ("bot", "bot"), ("top", "top"),
-            ("adc", "ADC"), ("ff", "surrender"), ("afk", "AFK"), ("lag", "lag"), ("ult", "ultimate"),
+            ("adc", "ADC"), ("ff", "surrender"), ("afk", "AFK"), ("lag", "LAG"), ("ult", "ultimate"),
             ("flash", "Flash"), ("kitear", "kite"), ("kiteando", "kiting"), ("tankear", "tank"),
             ("tankeando", "tanking"), ("pokear", "poke"), ("pokeando", "poking"), ("baitear", "bait"),
             ("baiteando", "baiting"), ("smitear", "smite"), ("flashear", "flash"), ("flasheo", "flashed"),
@@ -198,7 +198,7 @@ después despues antes ahora luego rapido rápido lento compa wey ps osea pa jal
 imbeciles imbéciles bola madre maddre hola holaa buenas buenos saludos putos putas rata ratas ojala ojalá mueras
 muere muérete vida perro perra manco mancos inutil inútil pinche cabron cabrón carajo joder coño pelotudo gil
 forro culo chupa chupala mamon mamón cagada cagaste cagaron vengan ayuden ayudame ayúdame voy vas van cuidado
-falta che weon huevon huevón callate cállate calla callense cállense cerebro neurona neuronas sigue siguen seguir hablas hablan hablar habls flamer flameas"
+falta che weon huevon huevón yotengo callate cállate calla callense cállense cerebro neurona neuronas sigue siguen seguir hablas hablan hablar habls flamer flameas"
             .split_whitespace()
             .collect()
     })

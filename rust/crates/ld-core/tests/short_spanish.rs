@@ -23,3 +23,10 @@ fn no_brain() {
     let (got, _) = ld_core::prepare::prepare("no cerebro", "es");
     assert!(got.contains("sin cerebro"), "{got}");
 }
+
+#[test]
+fn glued_yo_tengo_lag() {
+    assert_eq!(detect("yotengo lag").0, "es");
+    let (got, _) = ld_core::prepare::prepare("yotengo lag", "es");
+    assert!(got.contains("yo tengo LAG"), "{got}");
+}

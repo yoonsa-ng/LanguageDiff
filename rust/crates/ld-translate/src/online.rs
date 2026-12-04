@@ -426,6 +426,8 @@ impl Translator {
                     self.same_seen = true;
                     return Ok(None);
                 }
+                // "lag" went to the translator as "LAG" ("yo tengo lag" came back as "I have a problem")
+                let out = if text.contains("LAG") { out } else { out.replace("LAG", "lag") };
                 let final_out = if laugh.is_empty() {
                     out
                 } else {

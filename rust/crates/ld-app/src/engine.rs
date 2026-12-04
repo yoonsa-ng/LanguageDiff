@@ -319,7 +319,7 @@ fn run_loop(
     let mut last_status = String::new();
     let mut ocr_frames = 0_u64;
     // (timestamp, message) already shown: two reads of one line that the tracker kept apart show once
-    let mut shown_msgs: std::collections::VecDeque<(String, String)> = std::collections::VecDeque::new();
+    let mut shown_msgs: std::collections::VecDeque<(String, String, String)> = std::collections::VecDeque::new();
     let mut ocr_ms_sum = 0.0_f64;
 
     let mut emit_status = |s: &str| {
@@ -851,19 +851,26 @@ fn run_loop(
                     LineInfo::Player { name, champ, msg, scope, ts } => {
                         let key_msg: String = msg.to_lowercase().chars().filter(|c| c.is_alphanumeric()).map(|c| if c == '0' { 'o' } else { c }).collect();
                         let ts_key = ts.clone();
+                        let key_name: String = name.to_lowercase().chars().filter(|c| c.is_alphanumeric()).collect();
                         if key_msg.is_empty() {
                             continue; // only a stray mark was read ("|"): nothing to show
                         }
                         if item.replaces.is_none()
-                            && shown_msgs.iter().any(|(t, m)| {
+                            && shown_msgs.iter().any(|(t, m, n)| {
                                 (*t == ts_key && ld_core::partial_ratio(m, &key_msg) >= 85.0)
                                     // the same line again with one digit of its time misread (00:36 -> 00:33)
                                     || (one_digit_off(t, &ts_key) && ld_core::ratio(m, &key_msg) >= 85.0)
+                                    // the same line misread worse: same time, a similar name and a message
+                                    // about two thirds alike ("tu flamer y hablas mucho" / "cu mamer y napias mucno")
+                                    || (*t == ts_key
+                                        && !key_msg.is_empty()
+                                        && ld_core::ratio(n, &key_name) >= 40.0
+                                        && ld_core::ratio(m, &key_msg) >= 60.0)
                             })
                         {
                             continue;
                         }
-                        shown_msgs.push_back((ts_key, key_msg));
+                        shown_msgs.push_back((ts_key, key_msg, key_name));
                         if shown_msgs.len() > 200 {
                             shown_msgs.pop_front();
                         }

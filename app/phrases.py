@@ -5,7 +5,8 @@ grammar or origin, and the sentence from your game it was in (with its translati
 - Notes (app/data/phrase_notes.json) are written by hand: everyday words, grammar patterns and chat slang for
   Korean, Chinese, Spanish, Portuguese and English. No AI service.
 - Other words that come up again and again in a game get a card too: the word, its translation (one short
-  request to the translation service you already use) and the sentence it was in.
+  request to the translation service you already use) and the sentence it was in. In a quiet game, words seen
+  once fill the cards left over.
 - Mastery: every time a phrase is seen counts, across games (phrasebook.json in the app's folder). After 10 it
   has been learned: it leaves the recap.
 """
@@ -16,7 +17,10 @@ import threading
 import time
 from pathlib import Path
 
+from rapidfuzz import fuzz
+
 from .langdetect import base
+from .tone import _flames
 from .paths import HOME
 
 DATA = Path(__file__).resolve().parent / "data"
@@ -25,6 +29,7 @@ MASTERED = 10           # sightings (across games) after which a phrase is retir
 SHOW = 5                # cards per recap
 WORDS = 2               # of them kept for everyday words without a note (when there are some)
 SPARE = 8               # more cards kept with a recap: one comes in for each card marked "I know this"
+ONCE_LOOKUPS = 12       # at most this many words seen once are looked up to fill a quiet game's recap
 
 # words too common to be worth a card on their own (articles, pronouns, little linking words)
 _STOP = {
@@ -190,13 +195,17 @@ class PhraseBook:
         if not game:
             return None
         terms = self.book["terms"]
-        ranked = []
+        ranked, once = [], []
         for key, g in game.items():
             before = terms.get(key, {}).get("seen", 0)
             if before >= MASTERED or terms.get(key, {}).get("known"):
                 continue                                       # learned in an earlier game, or marked known
             if g["entry"] is None and g["count"] < 2:
-                continue                                       # a word seen once is not worth a card
+                # seen once: only to fill a quiet game's recap, and not from a flaming message (insults and
+                # keyboard-mashed words are what a one-off word from one of those usually is)
+                if not _flames(g["example_tr"] or "", g["example"]):
+                    once.append((0, key, g, before))
+                continue
             score = g["count"] * ((2 if g["entry"].get("auto") else 3) if g["entry"] else 1)
             ranked.append((score, key, g, before))
         ranked.sort(key=lambda r: -r[0])
@@ -216,8 +225,9 @@ class PhraseBook:
                 e = g["entry"]
                 if e is None:
                     meaning = word_translator(g["term"], g["lang"]) if word_translator else None
-                    if not meaning or meaning.strip(" .!?").lower() == g["term"].lower():
-                        continue                # a name, or a word the translator leaves as it is
+                    m_ = (meaning or "").strip(" .!?").lower()
+                    if not m_ or m_ == g["term"].lower() or (g["count"] < 2 and fuzz.ratio(m_, g["term"].lower()) >= 80):
+                        continue                # a name, or a word the translator leaves (nearly) as it is
                     e = dict(term=g["term"], reading=romanise_ko(g["term"]) if g["lang"] == "ko" else "",
                              literal="", meaning=meaning.strip(), note="", kind="word")
                 seen = before + g["count"]
@@ -231,9 +241,14 @@ class PhraseBook:
         take(words[:8], len(cards) + WORDS)        # at most a few lookups
         take(noted, SHOW)
         take(words[:12], SHOW)
+        # a quiet game (few words came up twice): the words seen once fill what is left, in the order they came
+        # up; a word the translator leaves as it is or nearly so (a typo, a name) is skipped
+        once = once[:ONCE_LOOKUPS]
+        take(once, SHOW)
         shown = {c["key"] for c in cards}
         take(noted, SHOW + SPARE)                  # spares, shown as cards are marked known
         take(words[:16], SHOW + SPARE)
+        take(once, SHOW + SPARE)
 
         retired = []
         for key, g in game.items():

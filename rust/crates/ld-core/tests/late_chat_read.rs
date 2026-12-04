@@ -24,3 +24,17 @@ fn bad_reads_then_a_good_one() {
     }
     assert_eq!(shown, vec![good.to_string()]);
 }
+
+#[test]
+fn glued_letters_do_not_replace_a_korean_line() {
+    let good = "00:36 [팀] keCa98 (초가스): 재미있네요";
+    let junk = "00:36 [팀] keCa98 (초가스): 재미있네요Tuno";
+    let mut t = LineTracker::new(&["player"], || 0.0);
+    let mut shown = Vec::new();
+    for f in [good, junk, junk, junk] {
+        for l in t.update(&[line(f)]) {
+            shown.push(l.text);
+        }
+    }
+    assert_eq!(shown, vec![good.to_string()]);
+}

@@ -29,6 +29,11 @@ const FULL_EVERY: f64 = 12.0;
 /// After the chat changes, keep reading this long: the newest line is often misread at first.
 const RECHECK_SECS: f64 = 8.0;
 const DETECT_EVERY: f64 = 3.0;
+
+/// Two chat times that differ in exactly one digit ("00:36" / "00:33", "01:58" / "09:58").
+fn one_digit_off(a: &str, b: &str) -> bool {
+    a.len() == b.len() && a.chars().zip(b.chars()).filter(|(x, y)| x != y).count() == 1
+}
 /// Chat silent this long while confirmed: look once whether the player moved the chat box (HUD editing).
 const KEEP_WARM_EVERY: f64 = 40.0;
 const CLOCK_RETRY: f64 = 10.0;
@@ -845,8 +850,15 @@ fn run_loop(
                     LineInfo::Player { name, champ, msg, scope, ts } => {
                         let key_msg: String = msg.to_lowercase().chars().filter(|c| c.is_alphanumeric()).map(|c| if c == '0' { 'o' } else { c }).collect();
                         let ts_key = ts.clone();
+                        if key_msg.is_empty() {
+                            continue; // only a stray mark was read ("|"): nothing to show
+                        }
                         if item.replaces.is_none()
-                            && shown_msgs.iter().any(|(t, m)| *t == ts_key && ld_core::partial_ratio(m, &key_msg) >= 85.0)
+                            && shown_msgs.iter().any(|(t, m)| {
+                                (*t == ts_key && ld_core::partial_ratio(m, &key_msg) >= 85.0)
+                                    // the same line again with one digit of its time misread (00:36 -> 00:33)
+                                    || (one_digit_off(t, &ts_key) && ld_core::ratio(m, &key_msg) >= 85.0)
+                            })
                         {
                             continue;
                         }

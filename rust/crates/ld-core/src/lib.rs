@@ -20,6 +20,11 @@ pub mod version;
 use rapidfuzz::fuzz;
 use std::path::PathBuf;
 
+/// Similarity of two strings, 0–100.
+pub fn ratio(a: &str, b: &str) -> f64 {
+    fuzz::ratio(a.chars(), b.chars()) * 100.0
+}
+
 pub fn partial_ratio(a: &str, b: &str) -> f64 {
     let ac: Vec<char> = a.chars().collect();
     let bc: Vec<char> = b.chars().collect();

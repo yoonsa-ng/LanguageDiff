@@ -177,6 +177,16 @@ impl LineTracker {
         if !Self::same_name(new, old) {
             return false;
         }
+        // the same Korean message with letters glued to its end ("재미있네요" -> "재미있네요Tuno"): a misread
+        // of something next to the line, not more of the message
+        let o_trim = omsg.trim();
+        if Self::hangul_count(o_trim) >= 2 {
+            if let Some(rest) = nmsg.trim().strip_prefix(o_trim) {
+                if !rest.starts_with(char::is_whitespace) && Self::hangul_count(rest) == 0 {
+                    return false;
+                }
+            }
+        }
         let n = n_no_ws.chars().count() as f64;
         let o = Self::no_ws(omsg).chars().count() as f64;
         if !(n >= 1.3 * o + 2.0 && n <= 2.0 * o + 8.0 && partial_ratio(omsg, nmsg) >= 55.0) {

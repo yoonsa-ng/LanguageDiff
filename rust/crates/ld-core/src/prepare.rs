@@ -740,6 +740,11 @@ pub fn ko_normalise(text: &str) -> (String, String) {
     static GO_RX: OnceLock<Regex> = OnceLock::new();
     let go_rx = GO_RX.get_or_init(|| Regex::new(r"([가-힣])[ㄱ7]([\s!?.~]|$)").unwrap());
     let joined = go_rx.replace_all(&joined, "$1 ㄱㄱ$2").into_owned();
+    // "땡기다" (to crave) read as "팽기다", which is not a word; "술이 땡기네" with 술 read as 줄
+    static TTAENG_RX: OnceLock<Regex> = OnceLock::new();
+    let ttaeng_rx = TTAENG_RX.get_or_init(|| Regex::new(r"[팽맹]기([는네다고지게요던냐니]|$)").unwrap());
+    let joined = ttaeng_rx.replace_all(&joined, "땡기$1").into_owned();
+    let joined = joined.replace("줄이 땡기", "술이 땡기");
     let core = ko_chyeo.replace_all(&joined, "").into_owned();
     let core = ko_break.replace_all(&core, "").into_owned();
     let core = gamelex::entities(&core, "ko");

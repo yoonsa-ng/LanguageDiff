@@ -36,6 +36,11 @@ _CALL_EN = r"""go|let'?s|lets|group|grp|push|back|recall|reset|baron|nash|drag|d
 _Q_START = r"""where|what|why|who|when|how|which|can|could|should|shall|will|would|does|did|is|are|am|was|
     were|have|has|any|anyone"""
 
+# thanks are not calls: "thanks for the help" has "help" in it, "ty for coming" has "coming"
+_THANKS_RX = re.compile(r"\b(?:thank you|thanks?|thx|tyvm|ty)\b(?:\s+(?:so|very)\s+much)?"
+                        r"(?:\s+for\s+(?:the|your|ur|that)?\s*\w+(?:ing)?)?|\bfor\s+(?:the|your|ur)\s+help\b", re.I)
+
+
 def _join(words):
     """A word list written over several lines -> regex alternatives (phrases keep their spaces)."""
     return re.sub(r"\s*\n\s*", "", words.strip())
@@ -79,7 +84,7 @@ def tag(text, original=None):
         return FLAME
     if t.rstrip().endswith(("?", "？")) or _Q_RX.match(t) or (original and _Q_SRC_RX.search(original)):
         return QUESTION
-    if _CALL_RX.search(t):
+    if _CALL_RX.search(_THANKS_RX.sub(" ", t)):
         return SHOTCALL
     return None
 

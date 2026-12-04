@@ -1,4 +1,4 @@
-"""Simulate this PC's 7680x2160 monitor: a recording frame upscaled to 4056x2160 and placed in the middle of
+"""Simulate a 7680x2160 monitor: a recording frame upscaled to 4056x2160 and placed in the middle of
 a 7680x2160 screen (game window not filling an ultrawide). Checks detection + reading at 4K text size."""
 import sys, json, time
 from pathlib import Path

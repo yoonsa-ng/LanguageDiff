@@ -11,7 +11,7 @@ packaging/version_info.txt
 packaging/icon.ico
 # test recordings, frames and labels (large, and full of other players' names and chat)
 testset/*
-!testset/*_REPORT.md
+# (the phase reports stay local too: they describe one PC and quote recorded games)
 # Python
 __pycache__/
 *.pyc

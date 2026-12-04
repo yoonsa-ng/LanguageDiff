@@ -24,6 +24,31 @@ from pathlib import Path
 _CD = json.loads((Path(__file__).resolve().parent / "data" / "cooldowns.json").read_text(encoding="utf-8"))
 CHAMPS = {c.lower(): c for c in _CD["champions"]}
 CHAMPS.update({c.lower().replace("'", "").replace(" ", ""): c for c in _CD["champions"]})
+# champion names as the game writes them, longest first ("Lee Sin" before "Lee"): kept untranslated by the
+# online services ("con la Senna" is not "with the Seine")
+_CHAMP_RX = re.compile(r"(?<![\w'])(" + "|".join(re.escape(c) for c in sorted(set(CHAMPS.values()), key=len, reverse=True))
+                       + r")(?![\w'])")
+
+
+# champion names of two words or with an apostrophe ("lee sin", "kai'sa"), any case
+_MULTI_RX = re.compile(r"(?<![\w'])(?:" + "|".join(re.escape(k) for k in sorted((k for k in CHAMPS if re.search(r"[ ']", k)),
+                       key=len, reverse=True)) + r")(?![\w'])", re.I)
+
+
+def _keep_names(text, wrap, esc=True):
+    """The text with every champion name put through wrap(name) (the service's "keep this as it is" markup);
+    None when there is no champion name (then the text goes as before). esc: the rest is HTML/XML."""
+    from html import escape
+    if not _CHAMP_RX.search(text):
+        return None
+    e = (lambda x: escape(x, False)) if esc else (lambda x: x)
+    parts = _CHAMP_RX.split(text)             # odd items are the names
+    return "".join(wrap(e(x)) if i % 2 else e(x) for i, x in enumerate(parts))
+
+
+def _unmark(text, open_, close):
+    from html import unescape
+    return unescape(text.replace(open_, "").replace(close, ""))
 
 # abbreviations / LATAM slang -> standard Spanish (or the LoL English term the model keeps as-is)
 SLANG = {
@@ -119,6 +144,7 @@ def normalise(text):
     if re.sub(r"[^\w]", "", t.lower()) in EXCLAIM:
         return EXCLAIM[re.sub(r"[^\w]", "", t.lower())]
 
+    t = _MULTI_RX.sub(lambda m: CHAMPS[m.group(0).lower()], t)     # "lee sin" -> "Lee Sin"
     def sub(m):
         w = m.group(0)
         lw = w.lower()
@@ -501,7 +527,10 @@ class Translator:
         code = service_code(to, "deepl")
         if code is None:
             return None
-        body = {"text": [text], "target_lang": code}
+        marked = _keep_names(text, lambda n: self.DEEPL_KEEP[0] + n + self.DEEPL_KEEP[1])
+        body = {"text": [marked or text], "target_lang": code}
+        if marked:
+            body.update(tag_handling="xml", ignore_tags=["x"])
         if src:
             body["source_lang"] = base(src).upper()
         if src == "es":
@@ -510,7 +539,7 @@ class Translator:
         self.detected = base(r.get("detected_source_language", "")).lower() or None
         if not src and base(r.get("detected_source_language", "")) == base(to):
             return SAME
-        return r["text"]
+        return _unmark(r["text"], *self.DEEPL_KEEP) if marked else r["text"]
 
     def keep_warm(self):
         """Open (or keep open) the connection to the first online backend. Free: no characters are used."""
@@ -550,15 +579,21 @@ class Translator:
         code = service_code(to, "azure")
         if code is None:
             return None
+        # Azure's dynamic dictionary: the name stays and the sentence around it reads naturally (its
+        # notranslate tag kept names too, but scrambled word order)
+        marked = _keep_names(text, lambda n: f'<mstrans:dictionary translation="{n}">{n}</mstrans:dictionary>',
+                             esc=False)
         path = f"/translate?api-version=3.0&to={code}&textType=plain" + (f"&from={base(src)}" if src else "")
         headers = {"Ocp-Apim-Subscription-Key": self.azure_key, "Content-Type": "application/json"}
         if self.azure_region:
             headers["Ocp-Apim-Subscription-Region"] = self.azure_region
-        r = self._https("api.cognitive.microsofttranslator.com", path, [{"Text": text}], headers)[0]
+        r = self._https("api.cognitive.microsofttranslator.com", path, [{"Text": marked or text}], headers)[0]
         self.detected = base(r.get("detectedLanguage", {}).get("language", "")) or None
         if not src and base(r.get("detectedLanguage", {}).get("language", "")) == base(to):
             return SAME
         return r["translations"][0]["text"]
+
+    DEEPL_KEEP = ("<x>", "</x>")
 
     def _online(self, name, text, src, to):
         """Translate with one online backend; None if it is not configured or left the text untranslated,

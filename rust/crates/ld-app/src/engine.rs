@@ -25,6 +25,7 @@ use ld_win::overlay::OverlayLine;
 
 const BOTTOM_LINES: usize = 6;
 const FULL_EVERY: f64 = 30.0;
+const RECHECK_SECS: f64 = 4.0;
 const DETECT_EVERY: f64 = 3.0;
 /// Chat silent this long while confirmed: look once whether the player moved the chat box (HUD editing).
 const KEEP_WARM_EVERY: f64 = 40.0;
@@ -302,6 +303,7 @@ fn run_loop(
     let mut last_clock_try = f64::NEG_INFINITY;
     let mut last_full = t0.elapsed().as_secs_f64();
     let mut last_pic = f64::NEG_INFINITY;
+    let mut last_change = f64::NEG_INFINITY;
     let mut last_warm = t0.elapsed().as_secs_f64();
     let mut last_perf = t0.elapsed().as_secs_f64();
     let mut last_sb_read = t0.elapsed().as_secs_f64() - 10.0;
@@ -697,7 +699,12 @@ fn run_loop(
         };
 
         let do_full = reg.guessed || now - last_full >= FULL_EVERY || tracker.has_pending();
-        let should_read = changed >= 0.08 || do_full;
+        // keep reading for a few seconds after the chat changes: one bad read of a new line (a script the
+        // pass missed, a blurred frame) would otherwise wait for the next message to be read again
+        if changed >= 0.08 {
+            last_change = now;
+        }
+        let should_read = changed >= 0.08 || do_full || now - last_change < RECHECK_SECS;
 
         if should_read && !full_crop.is_empty() {
             let shifted = match prev_mask {

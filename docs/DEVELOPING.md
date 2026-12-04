@@ -127,7 +127,7 @@ settings with every key removed to `REPORT_URL` in `app/version.py`: a Cloudflar
 
 ## Tests
 
-- `tools/test_dedupe.py`, `tools/test_timers.py`, `tools/test_calibration.py`, `tools/test_4k.py` (a 7680×2160
+- `tools/test_dedupe.py`, `tools/test_timers.py`, `tools/test_calibration.py`, `tools/test_lobby.py`, `tools/test_4k.py` (a 7680×2160
   screen), `tools/test_scripts.py` (Korean, Chinese, Japanese, Cyrillic reading).
 - `tools/eval.py`: accuracy on hand-verified chat lines from recorded games (detection, OCR, classes, timers).
   The recordings are not in the repository (they are full of other players' names and chat).

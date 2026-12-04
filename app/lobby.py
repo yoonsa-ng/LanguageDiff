@@ -21,7 +21,10 @@ CLIENT_TITLE = "League of Legends"
 # typing box (measured on champ select at 1920x1080)
 CHAT = (0.012, 0.675, 0.27, 0.925)
 _LINE = re.compile(r"^\s*([^:：]{2,30}?)\s*[:：]\s*(.+)$")
-_SYSTEM = re.compile(r"joined the lobby|left the lobby|has (?:joined|left)|was kicked|is now the|assigned|"
+# the client's own lines ("Yeipi #BHM joined the lobby"); a few stray letters allowed ("joined t the lobby")
+_SYSTEM = re.compile(r"\b(?:joined|left)\b[^:]{0,12}\b(?:lobby|party|room)\b|"
+                     r"\bse\s+(?:ha\s+)?uni[oó]\b|\b(?:sali[oó]|abandon[oó])\b[^:]{0,15}\b(?:sala|grupo|lobby)\b|"
+                     r"has (?:joined|left)|was kicked|is now the|assigned|"
                      r"pick your champion|ban a champion|choose your loadout|lock in|declare your", re.I)
 # our own overlay's text, if it is ever in the picture (a capture tool that ignores the exclusion)
 _OURS = re.compile(r"\[\s*Lobby\s*\]|LoL chat|LanguageDiff|reading the client", re.I)

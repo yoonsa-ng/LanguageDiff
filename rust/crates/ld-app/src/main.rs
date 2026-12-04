@@ -18,7 +18,7 @@ use windows::core::PCWSTR;
 use windows::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS, FILETIME, HWND};
 use windows::Win32::System::Threading::{CreateMutexW, GetCurrentProcess, GetProcessTimes};
 use windows::Win32::UI::WindowsAndMessaging::{
-    DispatchMessageW, GetMessageW, KillTimer, MessageBoxW, PostQuitMessage, SetTimer,
+    DispatchMessageW, GetMessageW, KillTimer, MessageBoxW, SetTimer,
     TranslateMessage, MB_ICONINFORMATION, MB_OK, MSG, WM_TIMER,
 };
 
@@ -358,9 +358,25 @@ struct AppRuntime {
     pending_open_recap: bool,
     pending_open_report: bool,
     pending_show_settings: bool,
+    /// the settings window is open (it closes for the game, to free its memory, and comes back after)
+    ui_open: bool,
+    ui_minimized: bool,
+    /// asks the window to close: a game started
+    close_ui: bool,
+    /// the window was closed for a game: bring it back (minimized or not, as it was) when the game ends
+    closed_for_game: Option<bool>,
+    reopen_minimized: Option<bool>,
+    /// a recap that came while the window was closed
+    pending_recap: Option<ld_core::phrases::Recap>,
 }
 
 impl AppRuntime {
+    /// Something needs the settings window: the player asked for it, a recap came, or a game it was closed for ended.
+    fn wants_window(&self) -> bool {
+        self.pending_show_settings || self.pending_open_recap || self.pending_open_report
+            || self.pending_recap.is_some() || self.reopen_minimized.is_some()
+    }
+
     fn drain(&mut self, settings: Option<&mut SettingsApp>, ctx: Option<&egui::Context>) {
         // 1. Engine events
         let mut latest_timers = None;
@@ -390,6 +406,10 @@ impl AppRuntime {
                     match gp {
                         Some(pos) => {
                             follow_chat(&self.overlay, &self.cfg, &pos);
+                            let entering = pos.is_game && !self.last_game_pos.as_ref().map(|p| p.is_game).unwrap_or(false);
+                            if entering && self.ui_open && self.closed_for_game.is_none() {
+                                self.close_ui = true;
+                            }
                             self.last_game_pos = Some(pos);
                             self.overlay.set_in_game(Some(true), false);
                             self.timer_box.set_in_game(Some(true), false);
@@ -400,6 +420,11 @@ impl AppRuntime {
                                 .as_ref()
                                 .map(|p| !p.is_game)
                                 .unwrap_or(false);
+                            if self.last_game_pos.as_ref().map(|p| p.is_game).unwrap_or(false) {
+                                if let Some(min) = self.closed_for_game.take() {
+                                    self.reopen_minimized = Some(min);
+                                }
+                            }
                             self.last_game_pos = None;
                             self.overlay.set_in_game(Some(false), was_lobby);
                             self.timer_box.set_in_game(Some(false), false);
@@ -409,10 +434,15 @@ impl AppRuntime {
                 EngineEvent::GameOver => {
                     self.overlay.game_over();
                     self.timer_box.game_over();
+                    if let Some(min) = self.closed_for_game.take() {
+                        self.reopen_minimized = Some(min);
+                    }
                 }
                 EngineEvent::Recap(recap) => {
                     if let Some(&mut ref mut app) = settings {
                         app.open_recap(Some(recap));
+                    } else {
+                        self.pending_recap = Some(recap);
                     }
                 }
                 EngineEvent::VideoEnded => {
@@ -516,6 +546,9 @@ impl AppRuntime {
         }
 
         if let Some(app) = settings {
+            if let Some(r) = self.pending_recap.take() {
+                app.open_recap(Some(r));
+            }
             if self.pending_open_recap {
                 self.pending_open_recap = false;
                 let last = self.book.last();
@@ -737,11 +770,21 @@ fn main() {
         pending_open_recap: false,
         pending_open_report: false,
         pending_show_settings: false,
+        ui_open: false,
+        ui_minimized: false,
+        close_ui: false,
+        closed_for_game: None,
+        reopen_minimized: None,
+        pending_recap: None,
     }));
 
     if args.replay.is_some() {
         run_headless_loop(&runtime);
     } else {
+      // The settings window closes while a game is on, so its graphics memory is free for the game: the
+      // windowless loop keeps the overlay, tray and hotkeys going, and the window comes back after the game.
+      let mut start_minimized = false;
+      loop {
         let stop_bg = Arc::new(std::sync::atomic::AtomicBool::new(false));
         let stop_bg_c = stop_bg.clone();
 
@@ -762,6 +805,9 @@ fn main() {
         };
 
         let rt_ui = runtime.clone();
+        let cfg = runtime.borrow().cfg.clone();
+        let (book, info_text, ui_action_tx) = (book.clone(), info_text.clone(), ui_action_tx.clone());
+        let mut first_frame = true;
         let _ = eframe::run_native(
             "LanguageDiff",
             native_opts,
@@ -779,8 +825,19 @@ fn main() {
 
                 let tick = Box::new(move |ctx: &egui::Context, app: &mut SettingsApp| {
                     if let Ok(mut rt) = rt_ui.try_borrow_mut() {
+                        if std::mem::take(&mut first_frame) && start_minimized {
+                            ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+                        }
+                        rt.ui_open = true;
+                        rt.ui_minimized = ctx.input(|i| i.viewport().minimized.unwrap_or(false));
+                        // open: nothing to bring back after the game (also when opened from the tray mid-game)
+                        rt.closed_for_game = None;
+                        rt.reopen_minimized = None;
                         rt.drain(Some(app), Some(ctx));
                         if rt.should_quit {
+                            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                        } else if std::mem::take(&mut rt.close_ui) && app.close_for_game() {
+                            rt.closed_for_game = Some(rt.ui_minimized);
                             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                         }
                     }
@@ -795,6 +852,21 @@ fn main() {
             }),
         );
         stop_bg.store(true, std::sync::atomic::Ordering::Relaxed);
+        runtime.borrow_mut().ui_open = false;
+        if runtime.borrow().should_quit || runtime.borrow().closed_for_game.is_none() {
+            break; // closed by the player: quit, as before
+        }
+        logger::info("Settings window closed for the game");
+        run_headless_until(&runtime, |rt| rt.should_quit || rt.wants_window());
+        let mut rt = runtime.borrow_mut();
+        if rt.should_quit {
+            break;
+        }
+        let asked = rt.pending_show_settings || rt.pending_open_recap || rt.pending_open_report;
+        start_minimized = !asked && rt.reopen_minimized.unwrap_or(false);
+        logger::info("Settings window back");
+        rt.reopen_minimized = None;
+      }
     }
 
     {
@@ -807,20 +879,33 @@ fn main() {
 }
 
 fn run_headless_loop(runtime: &Rc<RefCell<AppRuntime>>) {
+    run_headless_until(runtime, |rt| rt.should_quit);
+}
+
+/// Feeds the overlay, tray and hotkeys without the settings window, until `done` says to stop.
+fn run_headless_until(runtime: &Rc<RefCell<AppRuntime>>, done: impl Fn(&AppRuntime) -> bool) {
     unsafe {
         let hwnd = runtime.borrow().overlay.hwnd();
         let timer_id = SetTimer(hwnd, 1, 120, None);
         let mut msg = MSG::default();
-        while GetMessageW(&mut msg, HWND::default(), 0, 0).0 > 0 {
+        loop {
+            match GetMessageW(&mut msg, HWND::default(), 0, 0).0 {
+                -1 => break,
+                // a quit message left by the settings window's loop when it closed: not ours, keep going
+                0 => continue,
+                _ => {}
+            }
+            let mut stop = false;
             if msg.message == WM_TIMER {
                 let mut rt = runtime.borrow_mut();
                 rt.drain(None, None);
-                if rt.should_quit {
-                    PostQuitMessage(0);
-                }
+                stop = done(&rt);
             }
             let _ = TranslateMessage(&msg);
             DispatchMessageW(&msg);
+            if stop {
+                break;
+            }
         }
         if timer_id != 0 {
             let _ = KillTimer(hwnd, timer_id);

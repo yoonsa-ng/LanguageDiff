@@ -202,6 +202,16 @@ impl SettingsApp {
             .collect();
     }
 
+    /// Lets the window close without quitting the app (a game started). False while there are unsaved
+    /// changes: the window then stays open so they are not lost.
+    pub fn close_for_game(&mut self) -> bool {
+        if self.is_dirty() {
+            return false;
+        }
+        self.allow_close_now = true;
+        true
+    }
+
     pub fn open_recap(&mut self, recap: Option<Recap>) {
         self.recap.show_recap(recap);
     }

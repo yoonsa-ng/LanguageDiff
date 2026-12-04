@@ -68,7 +68,8 @@ The exe is not code-signed yet, so Windows may warn the first time: **More info 
   <img src="assets/screenshot_translation.png" alt="LanguageDiff window: Translation tab" width="420">
 </p>
 
-Closing the window quits the app. The tray icon (bottom right) brings it back; right-click it for pause, move
+Closing the window quits the app. While a game is on, the window closes by itself to leave memory for the game,
+and comes back when the game ends. The tray icon (bottom right) brings it back; right-click it for pause, move
 the overlay, last game's phrases, and **Report a problem**. Hotkeys (change them in Settings → Hotkeys) work
 when League is not the active window: Ctrl+Shift+O show/hide, Ctrl+Shift+P pause, Ctrl+Shift+L move the
 overlay, Ctrl+Shift+R mark the chat box by hand, Ctrl+Shift+Q quit.

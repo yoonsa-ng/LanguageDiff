@@ -73,9 +73,49 @@ ZH_SLANG = {
 # one-character callouts: only on their own, they are parts of ordinary words otherwise (推荐 "recommend")
 _ZH_ALONE = {k for k in ZH_SLANG if len(k) == 1}
 # shorthand used in every region's chat (English letters)
+# English shorthand used in every region's chat; the terms checked against the League of Legends Wiki's
+# Terminology page (wiki.leagueoflegends.com/en-us/Terminology), the meanings written here
 GENERAL = {"ss": "missing", "mia": "missing", "oom": "out of mana", "mb": "my bad", "ff": "surrender",
            "ff15": "surrender at 15", "ff20": "surrender at 20", "gj": "good job", "wp": "well played",
-           "nt": "nice try", "otp": "one-trick", "1trick": "one-trick", "dodge": "dodge", "gg": "gg", "g": "gg", "tp": "Teleport", "ulti": "ult"}
+           "nt": "nice try", "otp": "one-trick", "1trick": "one-trick", "dodge": "dodge", "gg": "gg", "g": "gg", "tp": "Teleport", "ulti": "ult",
+           "ks": "kill steal", "brb": "be right back", "omw": "on my way", "otw": "on the way", "glhf": "good luck, have fun",
+           "gl": "good luck", "hf": "have fun", "np": "no problem", "rdy": "ready", "cd": "cooldown", "cds": "cooldowns",
+           "int": "feed on purpose", "inting": "feeding on purpose", "inter": "player feeding on purpose",
+           "kys": "kill yourself", "fb": "first blood", "drag": "dragon", "drake": "dragon", "inhib": "inhibitor",
+           "inhibs": "inhibitors", "lvl": "level", "bd": "backdoor", "bm": "bad manners", "aa": "auto attack",
+           "op": "overpowered", "ez": "easy", "izi": "easy", "jgl": "jungler", "exh": "Exhaust", "ign": "Ignite",
+           "qss": "Quicksilver Sash", "botrk": "Blade of the Ruined King", "bork": "Blade of the Ruined King",
+           "zhonya": "Zhonya's Hourglass", "zhonyas": "Zhonya's Hourglass", "1v9": "carry the whole team",
+           "solo bolo": "one-on-one fight", "hardstuck": "stuck at this rank", "smurf": "smurf"}
+# champions' short names in every region's chat (the wiki's list, without the ones that are also everyday words
+# in Spanish or Portuguese: "mal", "dar", "sera", "mundo", "leo", "lee", "mao" ...)
+CHAMP_SHORT = {"aniv": "Anivia", "blitz": "Blitzcrank", "cait": "Caitlyn", "cass": "Cassiopeia", "cassio": "Cassiopeia",
+               "cho": "Cho'Gath", "eve": "Evelynn", "fid": "Fiddlesticks", "fiddle": "Fiddlesticks", "grag": "Gragas",
+               "hec": "Hecarim", "heca": "Hecarim", "heim": "Heimerdinger", "heimer": "Heimerdinger", "irel": "Irelia",
+               "j4": "Jarvan IV", "jarv": "Jarvan IV", "karth": "Karthus", "kass": "Kassadin", "kat": "Katarina",
+               "kha": "Kha'Zix", "kog": "Kog'Maw", "liss": "Lissandra", "malph": "Malphite", "malp": "Malphite",
+               "malz": "Malzahar", "mf": "Miss Fortune", "mord": "Mordekaiser", "morde": "Mordekaiser",
+               "morg": "Morgana", "naut": "Nautilus", "nauti": "Nautilus", "noc": "Nocturne", "noct": "Nocturne",
+               "nid": "Nidalee", "nida": "Nidalee", "ori": "Orianna", "pant": "Pantheon", "panth": "Pantheon",
+               "raka": "Soraka", "renek": "Renekton", "rengo": "Rengar", "sej": "Sejuani", "seju": "Sejuani",
+               "shyv": "Shyvana", "siv": "Sivir", "skar": "Skarner", "tris": "Tristana", "trist": "Tristana",
+               "tryn": "Tryndamere", "trynd": "Tryndamere", "trynda": "Tryndamere", "veig": "Veigar", "vik": "Viktor",
+               "vlad": "Vladimir", "voli": "Volibear", "wu": "Wukong", "wuk": "Wukong", "monkeyking": "Wukong",
+               "ww": "Warwick", "xin": "Xin Zhao", "xz": "Xin Zhao", "xer": "Xerath", "yas": "Yasuo", "yasou": "Yasuo",
+               "yi": "Master Yi", "yor": "Yorick", "zil": "Zilean", "mumu": "Amumu", "teeto": "Teemo",
+               "lb": "LeBlanc", "gp": "Gangplank", "asol": "Aurelion Sol", "tk": "Tahm Kench", "kaisa": "Kai'Sa",
+               "velkoz": "Vel'Koz", "reksai": "Rek'Sai", "khazix": "Kha'Zix", "kogmaw": "Kog'Maw"}
+GENERAL.update(CHAMP_SHORT)
+# Brazilian chat shorthand -> Portuguese (the services read "você", not "vc")
+PT_SLANG = {"vc": "você", "vcs": "vocês", "q": "que", "tbm": "também", "tb": "também", "mt": "muito", "mto": "muito",
+            "pq": "porque", "pfv": "por favor", "pfvr": "por favor", "vlw": "valeu", "tmj": "tamo junto",
+            "blz": "beleza", "msm": "mesmo", "cmg": "comigo", "ctz": "certeza", "dnv": "de novo", "td": "tudo",
+            "hj": "hoje", "agr": "agora", "ngm": "ninguém", "sla": "sei lá", "pdc": "pode crer", "fdp": "filho da puta",
+            "pqp": "puta que pariu", "krl": "caralho", "slk": "você é louco", "mlk": "moleque", "nd": "nada",
+            "gankar": "gank", "gankou": "ganked", "farmar": "farm", "feedar": "feed", "feedando": "feeding",
+            "intar": "feed on purpose", "intando": "feeding on purpose", "pushar": "push", "carregar": "carry",
+            "tiltado": "tilted", "nerfar": "nerf", "bufar": "buff", "trollar": "troll", "trollando": "trolling",
+            "dropar": "drop", "jungle": "jungle", "jg": "jungler", "sup": "support", "adc": "ADC", "ult": "ultimate"}
 # the meaning of a whole message in any language
 WHOLE = [(re.compile(r"^6{3,}[!.~]*$"), "well played"), (re.compile(r"^g$", re.I), "gg")]
 
@@ -160,6 +200,17 @@ def zh_normalise(text):
     t = _ZH_RX.sub(lambda m: _spaced(m, ZH_SLANG[m.group(1)]), t)
     t = general(t, "zh")
     return re.sub(r"\s{2,}", " ", t).strip()
+
+
+_PT_RX = None
+
+
+def pt_normalise(text):
+    """Brazilian chat -> plain Portuguese with the game's English terms, then the shared shorthand."""
+    global _PT_RX
+    if _PT_RX is None:
+        _PT_RX = re.compile(r"(?<![\wÀ-ÿ])(" + _alt(PT_SLANG) + r")(?![\wÀ-ÿ])", re.I)
+    return general(_PT_RX.sub(lambda m: PT_SLANG[m.group(1).lower()], text), "pt")
 
 
 def general(text, src):

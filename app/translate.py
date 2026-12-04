@@ -69,6 +69,18 @@ LOL_TERMS = {
     "rushear": "rush", "dodgeo": "me salgo", "dodgear": "salir", "dodgeas": "te sales", "otp": "one-trick", "main": "main", "tiltea": "tilts", "tilteado": "tilted", "supp": "support", "sup": "support",
     "jg": "jungler", "jungla": "jungle", "mid": "mid", "bot": "bot", "top": "top", "adc": "ADC",
     "ff": "surrender", "afk": "AFK", "lag": "lag", "ult": "ultimate", "flash": "Flash",
+    # more of LATAM's Spanish-ised game verbs (terms as in the League of Legends Wiki's Terminology page)
+    "kitear": "kite", "kiteando": "kiting", "tankear": "tank", "tankeando": "tanking", "pokear": "poke",
+    "pokeando": "poking", "baitear": "bait", "baiteando": "baiting", "smitear": "smite", "flashear": "flash",
+    "flasheo": "flashed", "farmeo": "farm", "farmeando": "farming", "pusheo": "push", "pusheando": "pushing",
+    "roamear": "roam", "roameando": "roaming", "wardear": "ward", "wardeo": "ward", "wardeando": "warding",
+    "tradear": "trade", "tradeando": "trading", "stunear": "stun", "feedeo": "feeding", "intear": "feed on purpose",
+    "inteando": "feeding on purpose", "inteo": "feeding on purpose", "gankea": "gank", "gankeen": "gank",
+    "gankeame": "gank for me", "nashor": "Baron", "inhi": "inhibitor", "ulti": "ultimate", "ulty": "ultimate",
+    "tryhardear": "tryhard", "nerfear": "nerf", "nerfearon": "nerfed", "buffear": "buff", "buffearon": "buffed",
+    "trolear": "troll", "troleando": "trolling", "troleo": "trolling", "backear": "recall", "bakear": "recall",
+    "carrea": "carry", "carreame": "carry me", "rushea": "rush", "suppo": "support", "split": "split push",
+    "oneshot": "one-shot", "focusear": "focus", "focuseen": "focus", "dragon": "dragon", "heraldo": "Herald",
 }
 LAUGH = re.compile(r"^(?:j+[aeiou]+)+j*$|^(?:[aeiou]*j+)+[aeiou]*$|^x+d+$|^a{3,}$|^[jsk]+$|^lo+l$|^(?:ha)+h?$", re.I)
 
@@ -378,6 +390,8 @@ def prepare(text, src):
         return ko_normalise(text)
     if src in ("zh", "zh-TW"):
         return gamelex.zh_normalise(text), ""
+    if src == "pt":
+        return gamelex.pt_normalise(text), ""
     if src in ("ja", "ru"):
         return gamelex.general(gamelex.entities(text, src), src), ""
     return gamelex.general(text, src), ""

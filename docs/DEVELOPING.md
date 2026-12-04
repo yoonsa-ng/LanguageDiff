@@ -47,7 +47,12 @@ chat rows on most reads (the whole box every 12 s), so the game keeps the other 
 - Keys can also come from the environment: `DEEPL_API_KEY`, `AZURE_TRANSLATOR_KEY`, `AZURE_TRANSLATOR_REGION`,
   `GOOGLE_API_KEY`.
 - Before translating, game slang and shorthand become what they mean: LATAM Spanish slang, Korean (`KO_SLANG`),
-  Chinese callouts (666, 寄, 没闪) and every region's English shorthand (ss, oom, mb, ff) (`app/gamelex.py`).
+  Chinese callouts (666, 寄, 没闪), Brazilian shorthand (vc, vlw, blz: `PT_SLANG`), and every region's English
+  shorthand (ss, oom, ks, int) and champion short names (cait, morde, j4: `CHAMP_SHORT`) (`app/gamelex.py`).
+  The English terms were checked against the League of Legends Wiki's
+  [Terminology](https://wiki.leagueoflegends.com/en-us/Terminology) page; the meanings are our own (the wiki is
+  CC BY-SA, so nothing is copied from it). Short names that are also everyday Spanish or Portuguese words
+  (mal, dar, sera, mundo, leo) are left out.
   Champion and item names in Korean, Chinese, Japanese and Russian, the game's own localized names
   (`app/data/lexicon.json`, from Data Dragon by `tools/build_lexicon.py`) and common nicknames (리신, 존야, 瞎子),
   become the English names ("盲僧" is Lee Sin, not "Blind Monk").

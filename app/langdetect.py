@@ -24,6 +24,13 @@ def _identifier():
     return _ident
 
 
+# words only Brazilian Portuguese chat uses (the shorthand, and "não"/"você" spelt with or without accents)
+_PT_MARK = {"vc", "vcs", "vlw", "tmj", "blz", "nao", "não", "voce", "você", "vocês", "tbm", "mlk", "krl", "pqp",
+            "agr", "dnv", "pfv", "pfvr", "cmg", "ctz", "ngm", "msm", "obrigado", "valeu", "fdp", "slk", "também",
+            "muito", "jogo", "ganhar", "perder", "obg"}
+_PT_LAUGH = re.compile(r"(?<![a-z])k{4,}(?![a-z])", re.I)       # "kkkk": a Brazilian laugh
+
+
 def detect(text):
     counts = {k: len(rx.findall(text)) for k, rx in
               (("ko", _HANGUL), ("ja", _KANA), ("zh", _HAN), ("ru", _CYR), ("latin", _LATIN))}
@@ -34,6 +41,8 @@ def detect(text):
             return code, code in ("ko", "zh")   # Cyrillic: Russian or Ukrainian etc., let the service tell
     from .translate import is_spanish
     words = re.findall(r"[^\W\d_]{2,}", text)
+    if any(w.lower() in _PT_MARK for w in words) or _PT_LAUGH.search(text):
+        return "pt", True             # Brazilian chat shorthand ("vc", "vlw", "blz") is never Spanish
     lang, p = _identifier().classify(text.lower()) if len(words) >= 2 else ("en", 0.0)
     if lang not in ("en", "es") and p >= 0.9:
         return lang, True             # clearly another language ("merci beaucoup les gars")

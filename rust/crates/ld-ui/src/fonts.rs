@@ -24,6 +24,11 @@ pub fn install_fonts(ctx: &egui::Context) {
         ("meiryo", "meiryo.ttc"),
         ("yugothic", "YuGothR.ttc"),
     ] {
+        // Microsoft YaHei already has Chinese and Japanese characters: the Japanese fonts are only a fallback
+        // for PCs without it (each is 10-14 MB held in memory for as long as the app runs)
+        if matches!(id, "meiryo" | "yugothic") && added.iter().any(|a| a == "msyh") {
+            continue;
+        }
         let p = win_fonts.join(file);
         if let Ok(bytes) = std::fs::read(&p) {
             defs.font_data.insert(id.to_string(), FontData::from_owned(bytes));

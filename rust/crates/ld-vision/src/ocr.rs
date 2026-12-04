@@ -149,6 +149,10 @@ fn build_session(model_path: &Path, threads: usize) -> Result<Session, String> {
         .map_err(|e| format!("allow_spinning intra: {e}"))?
         .with_config_entry("session.inter_op.allow_spinning", "0")
         .map_err(|e| format!("allow_spinning inter: {e}"))?
+        // no memory pool: images change size every read, and the pool kept the biggest run's memory for good
+        // (in-game reads: peak 335 -> 191 MB, chat finding: 1.24 -> 0.65 GB, about 10% slower per read)
+        .with_execution_providers([ort::ep::CPU::default().with_arena_allocator(false).build()])
+        .map_err(|e| format!("cpu provider: {e}"))?
         .commit_from_file(model_path)
         .map_err(|e| format!("load {}: {e}", model_path.display()))
 }

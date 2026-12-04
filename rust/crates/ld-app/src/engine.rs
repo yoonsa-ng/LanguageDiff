@@ -110,6 +110,26 @@ fn parse_scripts(cfg: &Value) -> Vec<String> {
         .unwrap_or_else(|| vec!["latin".to_string()])
 }
 
+/// Looks for the chat in one side of the game window (`right`: where players who moved it put it). Only that
+/// part of the screen is captured.
+fn find_chat_side(
+    source: &dyn FrameSource,
+    mon_sz: (usize, usize),
+    gr: (i32, i32, i32, i32),
+    threads: Option<usize>,
+    use_help: bool,
+    right: bool,
+) -> Option<ld_vision::detect::ChatRegion> {
+    let (bx, by, bw, bh) =
+        if right { ld_vision::detect::game_search_box_right(gr) } else { ld_vision::detect::game_search_box(gr) };
+    if bx < 0 || by < 0 || bw <= 0 || bh <= 0 {
+        return None;
+    }
+    let mut frame = Frame::zeros(mon_sz.0, mon_sz.1);
+    frame.blit_at(bx as usize, by as usize, &source.grab(Some((bx as usize, by as usize, bw as usize, bh as usize))));
+    ld_vision::detect::detect_chat_side(&frame, None, threads, None, Some(gr), use_help, right)
+}
+
 fn build_timers(cfg: &Value, clock: impl Fn() -> f64 + Send + Sync + 'static) -> Timers {
     let spells = match &cfg["timers"]["spells"] {
         Value::Array(arr) => Some(
@@ -261,6 +281,7 @@ fn run_loop(
     let mut blind: usize = 0;
     let mut near_fails: usize = 0;
     let mut last_detect = t0.elapsed().as_secs_f64() - DETECT_EVERY;
+    let mut detect_tries: u64 = 0;
     let mut last_confirm = t0.elapsed().as_secs_f64();
     // since when the confirmed chat showed no chat lines, and when it was last searched for elsewhere
     let mut silent_since: Option<f64> = None;
@@ -533,20 +554,18 @@ fn run_loop(
         if region.is_none() {
             emit_status("looking for chat");
             // Never search the whole screen while a game is open: other windows' text would be taken for chat.
-            if g_rect.is_some() && now - last_detect >= DETECT_EVERY {
+            if let (Some(gr), true) = (g_rect, now - last_detect >= DETECT_EVERY) {
                 last_detect = now;
-                let frame = if let Some(gr) = g_rect {
-                    let (bx, by, bw, bh) = ld_vision::detect::game_search_box(gr);
-                    let mut full = Frame::zeros(mon_sz.0, mon_sz.1);
-                    if bx >= 0 && by >= 0 && bw > 0 && bh > 0 {
-                        let sub = source.grab(Some((bx as usize, by as usize, bw as usize, bh as usize)));
-                        full.blit_at(bx as usize, by as usize, &sub);
+                detect_tries += 1;
+                // the usual left side every time; the right side (chat moved there) every third time
+                let found = find_chat_side(source.as_ref(), mon_sz, gr, threads, true, false).or_else(|| {
+                    if detect_tries % 3 == 0 {
+                        find_chat_side(source.as_ref(), mon_sz, gr, threads, false, true)
+                    } else {
+                        None
                     }
-                    full
-                } else {
-                    source.grab(None)
-                };
-                if let Some(found) = detect_chat(&frame, None, threads, None, g_rect, true) {
+                });
+                if let Some(found) = found {
                     logger::info(&format!(
                         "Chat detected at x={} top={} bottom={} pitch={:.1} guessed={}",
                         found.x, found.top, found.bottom, found.pitch, found.guessed
@@ -555,7 +574,7 @@ fn run_loop(
                     confirmed = false;
                     blind = 0;
                     if !found.guessed {
-                        save_region_cfg(&mut cfg, frame.width, frame.height, &found);
+                        save_region_cfg(&mut cfg, mon_sz.0, mon_sz.1, &found);
                     }
                     region = Some(found);
                 }
@@ -709,11 +728,11 @@ fn run_loop(
                 if now - since >= moved_check_after && now - last_moved_check >= moved_check_after {
                     last_moved_check = now;
                     if let Some(gr) = g_rect {
-                        let (bx, by, bw, bh) = ld_vision::detect::game_search_box(gr);
-                        if bx >= 0 && by >= 0 && bw > 0 && bh > 0 {
-                            let mut frame = Frame::zeros(mon_sz.0, mon_sz.1);
-                            frame.blit_at(bx as usize, by as usize, &source.grab(Some((bx as usize, by as usize, bw as usize, bh as usize))));
-                            if let Some(found) = detect_chat(&frame, None, threads, None, g_rect, false) {
+                        // the usual side first, then the right side (above the minimap, top right)
+                        let found = find_chat_side(source.as_ref(), mon_sz, gr, threads, false, false)
+                            .or_else(|| find_chat_side(source.as_ref(), mon_sz, gr, threads, false, true));
+                        {
+                            if let Some(found) = found {
                                 let moved = (found.x - reg.x).abs() as f64 > 2.0 * reg.pitch
                                     || (found.bottom - reg.bottom).abs() as f64 > 2.0 * reg.pitch;
                                 if moved {

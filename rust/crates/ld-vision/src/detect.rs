@@ -79,7 +79,7 @@ pub fn find_column(ts: &[(f64, f64, f64)], min_pitch: f64, max_pitch: f64) -> Op
             continue;
         }
         col.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal));
-        let mut d: Vec<f64> = col
+        let d: Vec<f64> = col
             .windows(2)
             .map(|w| w[1].1 - w[0].1)
             .filter(|&gap| gap > 4.0)
@@ -87,20 +87,36 @@ pub fn find_column(ts: &[(f64, f64, f64)], min_pitch: f64, max_pitch: f64) -> Op
         if d.len() < 2 {
             continue;
         }
-        d.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-        let pitch = if d.len() % 2 == 1 {
-            d[d.len() / 2]
-        } else {
-            (d[d.len() / 2 - 1] + d[d.len() / 2]) * 0.5
+        // The line pitch: the gap that most other gaps are a whole multiple of. Taking the middle gap fails when
+        // most messages wrap to two lines (it comes out doubled).
+        let fits = |p: f64, g: f64| {
+            let r = (g / p).round();
+            (1.0..=4.0).contains(&r) && (g / p - r).abs() < 0.22
         };
-        if pitch < min_pitch || pitch > max_pitch {
+        // half a gap too: when every message wraps, no two timestamps are one line apart
+        let Some(pitch) = d
+            .iter()
+            .flat_map(|&g| [g, g * 0.5])
+            .filter(|&p| p >= min_pitch && p <= max_pitch)
+            .map(|p| {
+                // average the gaps that are one line apart, for a steadier value
+                let ones: Vec<f64> = d.iter().copied().filter(|&g| (g / p - 1.0).abs() < 0.22).collect();
+                let p = if ones.is_empty() { p } else { ones.iter().sum::<f64>() / ones.len() as f64 };
+                (p, d.iter().filter(|&&g| fits(p, g)).count())
+            })
+            // most gaps explained; on a tie the larger pitch (half of a one-line gap also explains every gap)
+            .max_by(|a, b| a.1.cmp(&b.1).then(a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal)))
+            .filter(|&(_, n)| n >= 2)
+            .map(|(p, _)| p)
+        else {
             continue;
-        }
+        };
         let mut chain = vec![col[0]];
         for &c in &col[1..] {
             let g = (c.1 - chain.last().unwrap().1) / pitch;
             let rg = g.round();
-            if (g - rg).abs() < 0.3 && (1.0..=3.0).contains(&rg) {
+            // up to 4 lines apart: a message can wrap, and a timestamp between can be misread
+            if (g - rg).abs() < 0.3 && (1.0..=4.0).contains(&rg) {
                 chain.push(c);
             } else if chain.len() < 3 {
                 chain = vec![c];
@@ -192,7 +208,21 @@ fn timestamps(
 }
 
 pub fn pitch_range(screen_h: usize) -> (f64, f64) {
-    (7.0, 1.5 * 11.5 * screen_h as f64 / 1080.0)
+    // players can make chat a lot bigger than the default (about 16 px apart at 1080p)
+    (7.0, 2.2 * 11.5 * screen_h as f64 / 1080.0)
+}
+
+/// The right side of the game window, for players who moved the chat there (above the minimap, or the top
+/// right). Searched less often than the usual left side.
+pub const SEARCH_RIGHT: (f64, f64, f64, f64) = (0.55, 0.08, 1.0, 0.985);
+
+pub fn game_search_box_right(game: (i32, i32, i32, i32)) -> (i32, i32, i32, i32) {
+    let (gx, gy, gw, gh) = game;
+    let x0 = gx + (gw as f64 * SEARCH_RIGHT.0) as i32;
+    let y0 = gy + (gh as f64 * SEARCH_RIGHT.1) as i32;
+    let x1 = gx + (gw as f64 * SEARCH_RIGHT.2) as i32;
+    let y1 = gy + (gh as f64 * SEARCH_RIGHT.3) as i32;
+    (x0, y0, x1 - x0, y1 - y0)
 }
 
 pub fn game_search_box(game: (i32, i32, i32, i32)) -> (i32, i32, i32, i32) {
@@ -214,6 +244,8 @@ fn from_help(
         .iter()
         .max_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal))?;
     let (lo, hi) = pitch_range(screen_h);
+    // a guess from the /help line's height: kept near the default size (the timestamps refine it later)
+    let hi = hi.min(1.5 * 11.5 * screen_h as f64 / 1080.0);
     let pitch = (PITCH_PER_HEIGHT * h)
         .max(11.0 * screen_h as f64 / 1080.0)
         .max(lo)
@@ -242,10 +274,23 @@ pub fn detect_chat(
     game: Option<(i32, i32, i32, i32)>,
     use_help: bool,
 ) -> Option<ChatRegion> {
+    detect_chat_side(frame, scale, threads, search, game, use_help, false)
+}
+
+/// `detect_chat`, searching the right side of the game window (`game_search_box_right`) when `right`.
+pub fn detect_chat_side(
+    frame: &Frame,
+    scale: Option<f64>,
+    threads: Option<usize>,
+    search: Option<(i32, i32, i32, i32)>,
+    game: Option<(i32, i32, i32, i32)>,
+    use_help: bool,
+    right: bool,
+) -> Option<ChatRegion> {
     let w = frame.width;
     let mut h = frame.height;
     let boxes: Vec<(usize, usize, usize, usize)> = if let Some(g) = game {
-        let (bx, by, bw, bh) = game_search_box(g);
+        let (bx, by, bw, bh) = if right { game_search_box_right(g) } else { game_search_box(g) };
         h = g.3.max(1) as usize;
         vec![(
             bx.max(0) as usize,

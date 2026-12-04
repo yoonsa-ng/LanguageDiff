@@ -68,11 +68,15 @@ pub fn find_clock(strip: &Frame, strip_x: i32, strip_y: i32, game_h: i32, thread
         .max_by(|a, b| (a.0.x + a.0.w).partial_cmp(&(b.0.x + b.0.w)).unwrap_or(std::cmp::Ordering::Equal))?;
     let (cf, secs) = clock;
     let right = cf.x + cf.w;
-    // whatever text sits under the clock within a few lines (FPS / ping): go below it
+    // the FPS / ping line under the clock ends where the clock ends: go below it. Other text there (another
+    // app's widget, a chat box moved to the corner) does not line up on the right and is left alone.
     let mut bottom = cf.y + cf.h;
-    for f in &frags {
-        let overlaps = f.x + f.w > right - cf.w * 6.0 && f.x < right + cf.h;
-        if overlaps && f.y > cf.y + cf.h * 0.5 && f.y < cf.y + cf.h * 4.5 {
+    let mut rows: Vec<&crate::ocr::Fragment> = frags.iter().filter(|f| f.y > cf.y + cf.h * 0.5).collect();
+    rows.sort_by(|a, b| a.y.partial_cmp(&b.y).unwrap_or(std::cmp::Ordering::Equal));
+    for f in rows {
+        let lined_up = (f.x + f.w - right).abs() <= cf.h * 0.6;
+        let close = f.y - bottom <= cf.h * 1.2;
+        if lined_up && close {
             bottom = bottom.max(f.y + f.h);
         }
     }

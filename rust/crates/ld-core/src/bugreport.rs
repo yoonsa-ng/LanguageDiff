@@ -9,6 +9,8 @@ use crate::version::{APP_ID, APP_NAME, VERSION};
 
 pub const SECRET_WORDS: &[&str] = &["key", "token", "secret", "password"];
 pub const SEND_LOG_BYTES: usize = 4 * 1024 * 1024;
+/// chat pictures in a report (the relay takes zips up to about 5 MB; the log compresses to well under 1 MB)
+pub const CHAT_PICS_BYTES: usize = 3 * 1024 * 1024;
 
 pub fn clean_config(cfg: &Value) -> Value {
     match cfg {
@@ -99,6 +101,30 @@ pub fn zip_bytes(cfg: &Value, include_log: bool, log_limit: Option<usize>, info_
                             zw.start_file(format!("logs/{name}"), opts)?;
                             zw.write_all(&data)?;
                         }
+                    }
+                }
+            }
+
+            // pictures of the chat box (the "chat pictures" setting): newest first, up to CHAT_PICS_BYTES
+            let pdir = ldir.join("chat_pics");
+            if pdir.is_dir() {
+                let mut pics: Vec<PathBuf> = std::fs::read_dir(&pdir)?
+                    .filter_map(|e| e.ok().map(|e| e.path()))
+                    .filter(|p| p.extension().map(|x| x == "jpg").unwrap_or(false))
+                    .collect();
+                pics.sort();
+                pics.reverse();
+                let stored = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+                let mut total = 0usize;
+                for p in pics {
+                    let Ok(data) = std::fs::read(&p) else { continue };
+                    if total + data.len() > CHAT_PICS_BYTES {
+                        break;
+                    }
+                    total += data.len();
+                    if let Some(name) = p.file_name().and_then(|n| n.to_str()) {
+                        zw.start_file(format!("chat_pics/{name}"), stored)?;
+                        zw.write_all(&data)?;
                     }
                 }
             }

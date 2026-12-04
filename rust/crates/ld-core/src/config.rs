@@ -59,7 +59,8 @@ pub fn defaults_value() -> Value {
             "chat_search_secs": 45
         },
         "calibration": {},
-        "debug_log": true
+        "debug_log": true,
+        "chat_pictures": true
     })
 }
 

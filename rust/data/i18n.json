@@ -135,7 +135,6 @@
       "What happened, and roughly when? For example: the overlay disappeared after I pressed Alt+Tab.": "무슨 일이 있었고 대략 언제였나요? 예: Alt+Tab을 누른 뒤 오버레이가 사라졌어요.",
       "Your email (optional: only if you want a reply)": "이메일 (선택: 답장을 원할 때만)",
       "Include the app's log and settings (recommended)": "앱 로그와 설정 포함 (권장)",
-      "The log contains chat lines the app read from your games. Your API keys are never included. Your Windows version and screen size are always sent.": "로그에는 앱이 게임에서 읽은 채팅 줄이 들어 있습니다. API 키는 절대 포함되지 않습니다. Windows 버전과 화면 크기는 항상 전송됩니다.",
       "Save to Desktop instead…": "대신 바탕화면에 저장…",
       "Send": "보내기",
       "Sending…": "보내는 중…",
@@ -239,7 +238,10 @@
       "Portuguese": "포르투갈어",
       "Keep chat timestamps on in League if you can: Korean chat is much harder to find without them.": "가능하면 롤에서 채팅 시간 표시를 켜 두세요. 꺼져 있으면 한국어 채팅을 찾기가 훨씬 어렵습니다.",
       "Keep chat timestamps on in League if you can: Chinese and Japanese chat is much harder to find without them.": "가능하면 롤에서 채팅 시간 표시를 켜 두세요. 꺼져 있으면 중국어와 일본어 채팅을 찾기가 훨씬 어렵습니다.",
-      "Automatic (as often as this PC reads quickly: 2 per second down to 1 every 2 seconds)": "자동 (이 PC의 읽기 속도에 맞춰: 초당 2회에서 2초에 1회까지)"
+      "Automatic (as often as this PC reads quickly: 2 per second down to 1 every 2 seconds)": "자동 (이 PC의 읽기 속도에 맞춰: 초당 2회에서 2초에 1회까지)",
+      "The log contains chat lines the app read from your games, with pictures of the chat box if \"Save chat pictures for bug reports\" is on. Your API keys are never included. Your Windows version and screen size are always sent.": "로그에는 앱이 게임에서 읽은 채팅 줄이 들어 있고, \"버그 신고용 채팅 사진 저장\"이 켜져 있으면 채팅창 사진도 함께 보냅니다. API 키는 절대 포함되지 않습니다. Windows 버전과 화면 크기는 항상 전송됩니다.",
+      "Save chat pictures for bug reports": "버그 신고용 채팅 사진 저장",
+      "Keeps pictures of the chat box only (the last 40, a few MB), so a bug report shows what was on screen next to what the app read. They stay on this PC unless you send a report.": "채팅창만 찍은 사진을 보관합니다(최근 40장, 몇 MB). 버그 신고 때 화면에 보인 내용과 앱이 읽은 내용을 나란히 볼 수 있습니다. 신고를 보내지 않으면 이 PC에만 남습니다."
     },
     "es": {
       "Report a problem": "Reportar un problema",
@@ -368,7 +370,6 @@
       "What happened, and roughly when? For example: the overlay disappeared after I pressed Alt+Tab.": "¿Qué pasó y más o menos cuándo? Por ejemplo: el overlay desapareció después de pulsar Alt+Tab.",
       "Your email (optional: only if you want a reply)": "Tu email (opcional: solo si quieres respuesta)",
       "Include the app's log and settings (recommended)": "Incluir el registro y la configuración de la app (recomendado)",
-      "The log contains chat lines the app read from your games. Your API keys are never included. Your Windows version and screen size are always sent.": "El registro contiene líneas de chat que la app leyó de tus partidas. Tus claves de API nunca se incluyen. Tu versión de Windows y tamaño de pantalla se envían siempre.",
       "Save to Desktop instead…": "Guardar en el Escritorio…",
       "Send": "Enviar",
       "Sending…": "Enviando…",
@@ -472,7 +473,10 @@
       "Portuguese": "Portugués",
       "Keep chat timestamps on in League if you can: Korean chat is much harder to find without them.": "Si puedes, deja activadas las marcas de tiempo del chat en League: sin ellas, el chat en coreano es mucho más difícil de encontrar.",
       "Keep chat timestamps on in League if you can: Chinese and Japanese chat is much harder to find without them.": "Si puedes, deja activadas las marcas de tiempo del chat en League: sin ellas, el chat en chino y japonés es mucho más difícil de encontrar.",
-      "Automatic (as often as this PC reads quickly: 2 per second down to 1 every 2 seconds)": "Automático (tan seguido como este PC lea rápido: de 2 por segundo a 1 cada 2 segundos)"
+      "Automatic (as often as this PC reads quickly: 2 per second down to 1 every 2 seconds)": "Automático (tan seguido como este PC lea rápido: de 2 por segundo a 1 cada 2 segundos)",
+      "The log contains chat lines the app read from your games, with pictures of the chat box if \"Save chat pictures for bug reports\" is on. Your API keys are never included. Your Windows version and screen size are always sent.": "El registro contiene las líneas de chat que la app leyó de tus partidas, con imágenes del cuadro de chat si \"Guardar imágenes del chat para los informes de errores\" está activado. Tus claves de API nunca se incluyen. Tu versión de Windows y el tamaño de pantalla siempre se envían.",
+      "Save chat pictures for bug reports": "Guardar imágenes del chat para los informes de errores",
+      "Keeps pictures of the chat box only (the last 40, a few MB), so a bug report shows what was on screen next to what the app read. They stay on this PC unless you send a report.": "Guarda imágenes solo del cuadro de chat (las últimas 40, unos pocos MB), para que un informe muestre lo que había en pantalla junto a lo que leyó la app. Se quedan en este PC salvo que envíes un informe."
     },
     "pt": {
       "Report a problem": "Reportar um problema",
@@ -601,7 +605,6 @@
       "What happened, and roughly when? For example: the overlay disappeared after I pressed Alt+Tab.": "O que aconteceu e mais ou menos quando? Por exemplo: o overlay sumiu depois que apertei Alt+Tab.",
       "Your email (optional: only if you want a reply)": "Seu e-mail (opcional: só se quiser resposta)",
       "Include the app's log and settings (recommended)": "Incluir o log e as configurações do app (recomendado)",
-      "The log contains chat lines the app read from your games. Your API keys are never included. Your Windows version and screen size are always sent.": "O log contém linhas de chat que o app leu das suas partidas. Suas chaves de API nunca são incluídas. Sua versão do Windows e tamanho de tela são sempre enviados.",
       "Save to Desktop instead…": "Salvar na Área de Trabalho…",
       "Send": "Enviar",
       "Sending…": "Enviando…",
@@ -705,7 +708,10 @@
       "Portuguese": "Português",
       "Keep chat timestamps on in League if you can: Korean chat is much harder to find without them.": "Se puder, deixe os horários do chat ligados no League: sem eles, o chat em coreano é bem mais difícil de achar.",
       "Keep chat timestamps on in League if you can: Chinese and Japanese chat is much harder to find without them.": "Se puder, deixe os horários do chat ligados no League: sem eles, o chat em chinês e japonês é bem mais difícil de achar.",
-      "Automatic (as often as this PC reads quickly: 2 per second down to 1 every 2 seconds)": "Automático (tão frequente quanto este PC lê rápido: de 2 por segundo a 1 a cada 2 segundos)"
+      "Automatic (as often as this PC reads quickly: 2 per second down to 1 every 2 seconds)": "Automático (tão frequente quanto este PC lê rápido: de 2 por segundo a 1 a cada 2 segundos)",
+      "The log contains chat lines the app read from your games, with pictures of the chat box if \"Save chat pictures for bug reports\" is on. Your API keys are never included. Your Windows version and screen size are always sent.": "O log contém as linhas de chat que o app leu das suas partidas, com imagens da caixa de chat se \"Salvar imagens do chat para relatórios de erro\" estiver ligado. Suas chaves de API nunca são incluídas. A versão do Windows e o tamanho da tela são sempre enviados.",
+      "Save chat pictures for bug reports": "Salvar imagens do chat para relatórios de erro",
+      "Keeps pictures of the chat box only (the last 40, a few MB), so a bug report shows what was on screen next to what the app read. They stay on this PC unless you send a report.": "Guarda imagens só da caixa de chat (as últimas 40, alguns MB), para que um relatório mostre o que estava na tela ao lado do que o app leu. Elas ficam neste PC, a menos que você envie um relatório."
     },
     "ja": {
       "Report a problem": "問題を報告",
@@ -834,7 +840,6 @@
       "What happened, and roughly when? For example: the overlay disappeared after I pressed Alt+Tab.": "何が起きて、だいたいいつ頃でしたか?例: Alt+Tab を押したらオーバーレイが消えた。",
       "Your email (optional: only if you want a reply)": "メールアドレス(任意:返信がほしい場合のみ)",
       "Include the app's log and settings (recommended)": "アプリのログと設定を含める(推奨)",
-      "The log contains chat lines the app read from your games. Your API keys are never included. Your Windows version and screen size are always sent.": "ログにはアプリがゲームから読み取ったチャット行が含まれます。APIキーは決して含まれません。Windowsのバージョンと画面サイズは常に送信されます。",
       "Save to Desktop instead…": "代わりにデスクトップに保存…",
       "Send": "送信",
       "Sending…": "送信中…",
@@ -938,7 +943,10 @@
       "Portuguese": "ポルトガル語",
       "Keep chat timestamps on in League if you can: Korean chat is much harder to find without them.": "できればLoLでチャットのタイムスタンプをオンにしておいてください。オフだと韓国語のチャットを見つけるのがずっと難しくなります。",
       "Keep chat timestamps on in League if you can: Chinese and Japanese chat is much harder to find without them.": "できればLoLでチャットのタイムスタンプをオンにしておいてください。オフだと中国語と日本語のチャットを見つけるのがずっと難しくなります。",
-      "Automatic (as often as this PC reads quickly: 2 per second down to 1 every 2 seconds)": "自動 (このPCの読み取り速度に合わせて: 1秒に2回から2秒に1回まで)"
+      "Automatic (as often as this PC reads quickly: 2 per second down to 1 every 2 seconds)": "自動 (このPCの読み取り速度に合わせて: 1秒に2回から2秒に1回まで)",
+      "The log contains chat lines the app read from your games, with pictures of the chat box if \"Save chat pictures for bug reports\" is on. Your API keys are never included. Your Windows version and screen size are always sent.": "ログにはアプリがゲームから読み取ったチャット行が含まれ、「不具合報告用にチャットの画像を保存」がオンならチャット欄の画像も含まれます。APIキーは決して含まれません。Windowsのバージョンと画面サイズは常に送信されます。",
+      "Save chat pictures for bug reports": "不具合報告用にチャットの画像を保存",
+      "Keeps pictures of the chat box only (the last 40, a few MB), so a bug report shows what was on screen next to what the app read. They stay on this PC unless you send a report.": "チャット欄だけの画像を保存します(最新40枚、数MB)。不具合報告で、画面に出ていた内容とアプリが読み取った内容を並べて確認できます。報告を送らない限り、このPCから出ません。"
     },
     "zh": {
       "Report a problem": "报告问题",
@@ -1067,7 +1075,6 @@
       "What happened, and roughly when? For example: the overlay disappeared after I pressed Alt+Tab.": "发生了什么,大约在什么时候?例如:按了 Alt+Tab 后悬浮窗消失了。",
       "Your email (optional: only if you want a reply)": "你的邮箱(可选:想要回复时才填)",
       "Include the app's log and settings (recommended)": "附上应用日志和设置(推荐)",
-      "The log contains chat lines the app read from your games. Your API keys are never included. Your Windows version and screen size are always sent.": "日志里有应用从你的游戏中读取的聊天内容。API 密钥永远不会包含在内。Windows 版本和屏幕尺寸总是会发送。",
       "Save to Desktop instead…": "改为保存到桌面…",
       "Send": "发送",
       "Sending…": "发送中…",
@@ -1171,7 +1178,10 @@
       "Portuguese": "葡萄牙语",
       "Keep chat timestamps on in League if you can: Korean chat is much harder to find without them.": "如果可以,请在英雄联盟里保持聊天时间戳开启:没有时间戳时,韩语聊天会难找得多。",
       "Keep chat timestamps on in League if you can: Chinese and Japanese chat is much harder to find without them.": "如果可以,请在英雄联盟里保持聊天时间戳开启:没有时间戳时,中文和日语聊天会难找得多。",
-      "Automatic (as often as this PC reads quickly: 2 per second down to 1 every 2 seconds)": "自动 (按这台电脑的读取速度: 每秒2次到每2秒1次)"
+      "Automatic (as often as this PC reads quickly: 2 per second down to 1 every 2 seconds)": "自动 (按这台电脑的读取速度: 每秒2次到每2秒1次)",
+      "The log contains chat lines the app read from your games, with pictures of the chat box if \"Save chat pictures for bug reports\" is on. Your API keys are never included. Your Windows version and screen size are always sent.": "日志包含应用从你的游戏中读到的聊天行;如果开启了\"为错误报告保存聊天图片\",还会附上聊天框的图片。你的API密钥绝不会包含在内。Windows版本和屏幕尺寸总是会发送。",
+      "Save chat pictures for bug reports": "为错误报告保存聊天图片",
+      "Keeps pictures of the chat box only (the last 40, a few MB), so a bug report shows what was on screen next to what the app read. They stay on this PC unless you send a report.": "只保存聊天框的图片(最近40张,几MB),这样错误报告能把屏幕上的内容和应用读到的内容对照显示。除非你发送报告,图片只留在这台电脑上。"
     }
   }
 }

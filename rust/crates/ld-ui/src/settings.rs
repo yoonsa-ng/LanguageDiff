@@ -1522,6 +1522,12 @@ impl SettingsApp {
 
         ui.add_space(6.0);
         bool_checkbox(ui, &mut self.cfg["debug_log"], "Write debug log file (debug.log)".to_string());
+        bool_checkbox(ui, &mut self.cfg["chat_pictures"], t("Save chat pictures for bug reports"));
+        ui.label(
+            egui::RichText::new(t("Keeps pictures of the chat box only (the last 40, a few MB), so a bug report shows what was on screen next to what the app read. They stay on this PC unless you send a report."))
+                .small()
+                .weak(),
+        );
     }
 
     fn draw_recap_tab(&mut self, ui: &mut egui::Ui) {

@@ -301,6 +301,7 @@ fn run_loop(
     let mut guessed_for: Option<(i32, i32, i32, i32)> = None;
     let mut last_clock_try = f64::NEG_INFINITY;
     let mut last_full = t0.elapsed().as_secs_f64();
+    let mut last_pic = f64::NEG_INFINITY;
     let mut last_warm = t0.elapsed().as_secs_f64();
     let mut last_perf = t0.elapsed().as_secs_f64();
     let mut last_sb_read = t0.elapsed().as_secs_f64() - 10.0;
@@ -797,6 +798,14 @@ fn run_loop(
                 .collect();
 
             let committed = tracker.update(&tracked_in);
+            // a picture of the chat box for bug reports: when new lines show, else now and then (at most every 3 s)
+            if cfg["chat_pictures"].as_bool().unwrap_or(true)
+                && now - last_pic >= 3.0
+                && (!committed.is_empty() || now - last_pic >= 20.0)
+            {
+                crate::chat_pics::save(&full_crop);
+                last_pic = now;
+            }
             let target_base = base(cfg["languages"]["target"].as_str().unwrap_or("en"));
             let others: Vec<String> = roster.reads.keys().cloned().collect();
 

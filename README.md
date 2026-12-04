@@ -81,7 +81,9 @@ overlay, Ctrl+Shift+R mark the chat box by hand, Ctrl+Shift+Q quit.
 Your keys and settings stay on your PC (`%APPDATA%\LanguageDiff`). Only typed player chat that is not already in
 your language is sent to the translation service you chose; pings, system lines and your-language chat never
 leave your PC. Otherwise the app only goes online to download the offline language packs you tick (from Argos
-and Hugging Face), and to send a report when you press Send in Report a problem.
+and Hugging Face), and to send a report when you press Send in Report a problem. A report holds the app's log (the chat lines it
+read) and, unless you turn off "Save chat pictures for bug reports" in Settings, pictures of the chat box from
+your last games (only the chat box, never the rest of the screen).
 
 ## Limits
 

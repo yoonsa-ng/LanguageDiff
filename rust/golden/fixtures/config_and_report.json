@@ -62,7 +62,8 @@
       "chat_search_secs": 45
     },
     "calibration": {},
-    "debug_log": true
+    "debug_log": true,
+    "chat_pictures": true
   },
   "merge_cases": [
     {
@@ -138,7 +139,8 @@
           "chat_search_secs": 45
         },
         "calibration": {},
-        "debug_log": true
+        "debug_log": true,
+        "chat_pictures": true
       }
     },
     {
@@ -219,7 +221,8 @@
           "chat_search_secs": 45
         },
         "calibration": {},
-        "debug_log": true
+        "debug_log": true,
+        "chat_pictures": true
       }
     }
   ],

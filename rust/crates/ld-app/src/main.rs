@@ -368,6 +368,9 @@ struct AppRuntime {
     closed_for_game: Option<bool>,
     /// chat picture whose overlay picture is still to be saved
     pending_overlay_pic: Option<String>,
+    /// the engine's last timer list: kept between its updates (it sends one per chat read, slower than this
+    /// window's ticks), so the timer box does not blink off when a tick has no new list
+    last_timers: Vec<ld_core::timers::TimerView>,
     reopen_minimized: Option<bool>,
     /// a recap that came while the window was closed
     pending_recap: Option<ld_core::phrases::Recap>,
@@ -457,7 +460,10 @@ impl AppRuntime {
                 }
             }
         }
-        let latest_timers = latest_timers.unwrap_or_default();
+        if let Some(ts) = latest_timers {
+            self.last_timers = ts;
+        }
+        let latest_timers = self.last_timers.clone();
         self.timer_box.refresh(latest_timers.clone());
         self.overlay.refresh(latest_timers);
         if let Some(name) = self.pending_overlay_pic.take() {
@@ -784,6 +790,7 @@ fn main() {
         close_ui: false,
         closed_for_game: None,
         pending_overlay_pic: None,
+        last_timers: Vec::new(),
         reopen_minimized: None,
         pending_recap: None,
     }));

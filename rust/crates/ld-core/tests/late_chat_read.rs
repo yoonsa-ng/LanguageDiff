@@ -38,3 +38,17 @@ fn glued_letters_do_not_replace_a_korean_line() {
     }
     assert_eq!(shown, vec![good.to_string()]);
 }
+
+#[test]
+fn trailing_marks_do_not_replace_a_line() {
+    let good = "08:20 [Team] Kyroke (Orianna): mumu";
+    let junk = "08:20 [Team] Kyroke (Orianna): mumu -i..--";
+    let mut t = LineTracker::new(&["player"], || 0.0);
+    let mut shown = Vec::new();
+    for f in [good, junk, junk, junk] {
+        for l in t.update(&[line(f)]) {
+            shown.push(l.text);
+        }
+    }
+    assert_eq!(shown, vec![good.to_string()]);
+}

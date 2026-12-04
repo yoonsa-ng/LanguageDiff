@@ -472,7 +472,8 @@ fn run_loop(
                             }
                             res
                         } else {
-                            (msg.clone(), false)
+                            // already in your language: only champion nicknames are spelled out ("mumu" -> "Amumu")
+                            (ld_core::gamelex::expand_champ_short(&msg), false)
                         };
                         let tone = if cfg["translation"]["tone_badges"].as_bool().unwrap_or(true) {
                             tag(&tr_text, Some(&msg)).map(|s| s.to_string())

@@ -179,10 +179,15 @@ impl LineTracker {
         }
         // the same Korean message with letters glued to its end ("재미있네요" -> "재미있네요Tuno"): a misread
         // of something next to the line, not more of the message
-        let o_trim = omsg.trim();
-        if Self::hangul_count(o_trim) >= 2 {
+        // ...and any message with only marks after it ("mumu" -> "mumu -i..--", "ty." -> "ty…'--")
+        let o_trim = omsg.trim().trim_end_matches(|c: char| !c.is_alphanumeric());
+        if !o_trim.is_empty() {
             if let Some(rest) = nmsg.trim().strip_prefix(o_trim) {
-                if !rest.starts_with(char::is_whitespace) && Self::hangul_count(rest) == 0 {
+                let glued_latin = Self::hangul_count(o_trim) >= 2
+                    && !rest.starts_with(char::is_whitespace)
+                    && Self::hangul_count(rest) == 0;
+                let marks_only = rest.chars().filter(|c| c.is_alphanumeric()).count() <= 1;
+                if glued_latin || marks_only {
                     return false;
                 }
             }

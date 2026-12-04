@@ -114,6 +114,20 @@ pub fn champ_short() -> Vec<(&'static str, &'static str)> {
     ]
 }
 
+/// Champion nicknames spelled out ("mumu" -> "Amumu", "yi" -> "Master Yi"), for a line shown without
+/// translating it (already in your language).
+pub fn expand_champ_short(text: &str) -> String {
+    static RX: OnceLock<regex::Regex> = OnceLock::new();
+    let rx = RX.get_or_init(|| regex::Regex::new(r"[\p{L}\d']+").unwrap());
+    // "mf" and "eve" are also everyday words in English chat
+    let map: HashMap<&str, &str> = champ_short().into_iter().filter(|(k, _)| !["mf", "eve"].contains(k)).collect();
+    rx.replace_all(text, |c: &regex::Captures| {
+        let w = &c[0];
+        map.get(w.to_lowercase().as_str()).map(|v| v.to_string()).unwrap_or_else(|| w.to_string())
+    })
+    .into_owned()
+}
+
 pub fn general_map() -> &'static HashMap<String, String> {
     static MAP: OnceLock<HashMap<String, String>> = OnceLock::new();
     MAP.get_or_init(|| {

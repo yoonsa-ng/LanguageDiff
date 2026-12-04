@@ -198,7 +198,7 @@ después despues antes ahora luego rapido rápido lento compa wey ps osea pa jal
 imbeciles imbéciles bola madre maddre hola holaa buenas buenos saludos putos putas rata ratas ojala ojalá mueras
 muere muérete vida perro perra manco mancos inutil inútil pinche cabron cabrón carajo joder coño pelotudo gil
 forro culo chupa chupala mamon mamón cagada cagaste cagaron vengan ayuden ayudame ayúdame voy vas van cuidado
-falta che weon huevon huevón"
+falta che weon huevon huevón callate cállate calla callense cállense cerebro neurona neuronas sigue siguen seguir hablas hablan hablar habls flamer flameas"
             .split_whitespace()
             .collect()
     })
@@ -312,6 +312,11 @@ pub fn normalise(text: &str) -> String {
         last = m.end();
     }
     t_multi.push_str(&t[last..]);
+
+    // "no cerebro" is "no brain" (sin cerebro), not "in the brain"
+    static NO_BRAIN_RX: OnceLock<Regex> = OnceLock::new();
+    let no_brain = NO_BRAIN_RX.get_or_init(|| Regex::new(r"(?i)\bno\s+(cerebro|neuronas?)\b").unwrap());
+    let t_multi = no_brain.replace_all(&t_multi, "sin $1").into_owned();
 
     let slang = slang_es();
     let lol = lol_terms_es();

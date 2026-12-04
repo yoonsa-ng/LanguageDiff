@@ -113,6 +113,14 @@ pub fn read_crop_rows(
     assemble_chat_lines(rows, crop, region, x, y, roster)
 }
 
+/// A game message without a timestamp ("Perro Solar 님에 대한 신고가 접수되었습니다.", "One on 00 님이 미안하다고
+/// 합니다. [[i]] 키를 눌러…"): its own line, never the wrapped end of the chat line above it.
+pub fn looks_system(text: &str) -> bool {
+    static RX: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+    RX.get_or_init(|| regex::Regex::new(r"\S\s+님(?:이|에|의|을|께)\s|\[\[|키를\s*눌러").unwrap())
+        .is_match(text)
+}
+
 fn assemble_chat_lines(
     rows: Vec<AssembledRow>,
     crop: &Frame,
@@ -147,7 +155,9 @@ fn assemble_chat_lines(
     for r in rows {
         let (ts, _) = split_ts(&r.text);
         // without timestamps, a row that starts like a chat line ("Name (Champion) ...") is a new line
-        let new_line = ts.is_some() || (region.no_stamps && crate::detect::starts_chat_line(&r.text));
+        let new_line = ts.is_some()
+            || (region.no_stamps && crate::detect::starts_chat_line(&r.text))
+            || looks_system(&r.text);
         if !new_line {
             if let Some(prev) = drafts.last_mut() {
                 if r.cy - prev.cy < 1.6 * region.pitch
@@ -206,4 +216,17 @@ fn assemble_chat_lines(
             }
         })
         .collect()
+}
+
+#[cfg(test)]
+mod system_line_tests {
+    use super::looks_system;
+
+    #[test]
+    fn korean_system_lines_are_their_own_lines() {
+        assert!(looks_system("Perro Solar 님에 대한 신고가 접수되었습니다."));
+        assert!(looks_system("One on 00 님이 미안하다고 합니다. [[i]] 키를 눌러 괜찮다고 할 수 있습니다."));
+        assert!(!looks_system("hablas mucho"));
+        assert!(!looks_system("미드님이 왜 저래"));
+    }
 }

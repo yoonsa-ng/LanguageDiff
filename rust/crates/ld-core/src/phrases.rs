@@ -602,7 +602,17 @@ impl PhraseBook {
                 let m_raw = meaning.as_deref().unwrap_or("");
                 let m_clean = m_raw.trim_matches(|c: char| " .!?".contains(c)).to_lowercase();
                 let t_low = g.term.to_lowercase();
+                // a word the translation of its line kept as it is ("kill" in "top give more kills") is
+                // already in your language: nothing to learn
+                let kept = g.example_tr.as_deref().map(|ex| {
+                    ex.to_lowercase()
+                        .split(|c: char| !c.is_alphanumeric())
+                        .any(|w| w == t_low || w.strip_suffix('s') == Some(t_low.as_str()))
+                });
                 if m_clean.is_empty()
+                    || kept == Some(true)
+                    // the translator answered with no words at all ("♪ ♪ ♪ ♪")
+                    || !m_clean.chars().any(char::is_alphabetic)
                     || m_clean == t_low
                     || (g.count < 2
                         && fuzz::ratio(m_clean.chars(), t_low.chars()) * 100.0 >= 80.0)

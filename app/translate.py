@@ -248,6 +248,22 @@ KO_SLANG = {
     "딜": "damage", "던짐": "throwing", "던지네": "is throwing", "트롤": "troll",
     "탈주": "left the game", "닷지": "dodge", "닷지해": "dodge", "닷지함": "I am dodging", "원챔": "one-trick", "원챔임": "I am a one-trick", "장인": "main (one-trick)", "모스트": "best champion", "주챔": "main champion", "픽": "pick", "밴": "ban", "스왑": "swap", "라인 스왑": "lane swap", "닷지각": "going to dodge", "템": "items", "레벨": "level", "렙": "level",
     "씨에스": "CS", "귀환": "recall", "부쉬": "bush", "풀숲": "bush",
+    # terms checked against Namu Wiki's "리그 오브 레전드/용어" and ".../용어/은어" pages (the meanings are our own;
+    # the wiki's text is CC BY-NC-SA, nothing is copied). Left out: words that are also everyday Korean ("심해":
+    # "it's bad", "세탁", "혜지" a name) and one-syllable ones that sit inside other words ("핵" in "핵심")
+    "딜교": "trade", "딜교환": "trade", "막타": "last hit", "디나이": "deny", "카정": "counter-jungle",
+    "인베": "invade", "인베이드": "invade", "스플릿": "split push", "이니시": "engage", "이니시에이팅": "engage",
+    "카이팅": "kiting", "포킹": "poke", "프리징": "freeze the wave", "페체": "facecheck", "페이스체크": "facecheck",
+    "스펠체크": "summoner spell check", "리쉬": "leash", "리시": "leash", "커버": "cover", "합류": "join the fight",
+    "솔킬": "solo kill", "갱승": "beat the gank", "꼴픽": "troll pick", "배달": "feeding", "버스 태워줘": "carry me",
+    "버스 태워": "carry me", "버스": "carry", "탑승": "getting carried", "억까": "unfair blame",
+    "인성질": "bad manners", "정치질": "blaming teammates", "지박령": "someone who never leaves lane", "추노": "chasing too far",
+    "원코": "one combo", "잘라먹기": "pick-off", "치감": "anti-heal items", "죽밀라": "push the wave even if you die",
+    "대포멸시": "missed the cannon minion", "평타싸개": "useless ADC", "와드싸개": "useless support",
+    "탑신병자": "psycho top laner", "숟가락": "taking credit", "빨대": "leech", "입롤": "all talk, no skill",
+    "즐겜": "playing for fun", "즐겜러": "casual player", "다인큐": "premade group", "왕귀": "late-game scaling",
+    "날먹": "free ride", "쇼부": "all-in fight", "브실골": "low elo", "천상계": "high elo", "미드 모여": "group mid",
+    "미드모여": "group mid", "피딩": "feeding", "패작": "griefing", "잠수": "AFK", "리폿": "report", "신고": "report",
 }
 # these attach to the word before them ("정글러새끼가" = "jungler bastard")
 KO_SUFFIX = {"새끼", "새끼야"}

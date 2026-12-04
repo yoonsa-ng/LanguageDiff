@@ -617,7 +617,42 @@ fn shorthand(run: &str, min_len: usize) -> Option<&'static str> {
     if hits.len() == 1 { Some(hits[0]) } else { None }
 }
 
-fn jamo_fix(words: &[&str]) -> Vec<String> {
+/// "응즈7츠o": a word glued to shorthand when the space was not read ("응 ㅈㄱㅊㅇ") -> ["응", "즈7츠o"]
+fn split_glued(words: &[&str]) -> Vec<String> {
+    let mut out = Vec::new();
+    for w in words {
+        let chars: Vec<char> = w.chars().collect();
+        let mut done = false;
+        if as_jamo(w).is_none() {
+            for k in 1..chars.len() {
+                if !chars[..k].iter().all(|c| ('가'..='힣').contains(c)) {
+                    break;
+                }
+                let rest: String = chars[k..].iter().collect();
+                if rest.chars().count() < 3 {
+                    break;
+                }
+                if let Some((run, kinds)) = as_jamo(&rest) {
+                    if !(kinds.len() == 1 && kinds.contains(&'s')) && shorthand(&run, 3).is_some() {
+                        out.push(chars[..k].iter().collect());
+                        out.push(rest);
+                        done = true;
+                        break;
+                    }
+                }
+            }
+        }
+        if !done {
+            out.push(w.to_string());
+        }
+    }
+    out
+}
+
+fn jamo_fix(words_in: &[&str]) -> Vec<String> {
+    let split = split_glued(words_in);
+    let words: Vec<&str> = split.iter().map(|s| s.as_str()).collect();
+    let words = &words[..];
     let mut out = Vec::new();
     let mut i = 0;
     while i < words.len() {
@@ -701,6 +736,10 @@ pub fn ko_normalise(text: &str) -> (String, String) {
         .collect();
     let fixed = jamo_fix(&filtered);
     let joined = fixed.join(" ");
+    // "바론ㄱ" / "바론7" (ㄱ misread): "Baron, let's go"
+    static GO_RX: OnceLock<Regex> = OnceLock::new();
+    let go_rx = GO_RX.get_or_init(|| Regex::new(r"([가-힣])[ㄱ7]([\s!?.~]|$)").unwrap());
+    let joined = go_rx.replace_all(&joined, "$1 ㄱㄱ$2").into_owned();
     let core = ko_chyeo.replace_all(&joined, "").into_owned();
     let core = ko_break.replace_all(&core, "").into_owned();
     let core = gamelex::entities(&core, "ko");

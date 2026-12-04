@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo_artwork.webp" alt="LanguageDiff logo" width="256"></p>
+
 # LanguageDiff — League of Legends chat translator + enemy cooldown timers
 
 A small always-on-top overlay for League of Legends. It does two things:

@@ -16,8 +16,13 @@ unzip it and run the `LanguageDiff.exe` inside.)
 
 The exe is not code-signed yet, so Windows SmartScreen may warn the first time: **More info → Run anyway**.
 
-**In a game** (examples: the names are blurred). Spanish, Korean and Portuguese chat shown in English, with enemy
-cooldown timers on top; and the same overlay translating into Spanish:
+**In a game** (player names blurred): League's own chat on the left, and LanguageDiff's overlay just under it
+with the Spanish messages in English. Each translation has the original message in small grey text underneath.
+
+<p align="center"><img src="assets/example_game.jpg" alt="A League of Legends game with the LanguageDiff overlay under the chat" width="860"></p>
+
+Closer: chat in several languages shown in English with enemy cooldown timers on top, and the overlay set to
+translate into Spanish instead:
 
 <p align="center">
   <img src="assets/example_overlay_en.png" alt="Overlay: chat in several languages translated into English" width="420">

@@ -2,6 +2,19 @@
 
 # LanguageDiff — League of Legends chat translator + enemy cooldown timers
 
+## Download
+
+**[Download LanguageDiff for Windows](https://github.com/yoonsa-ng/LanguageDiff/releases/latest)**: under Assets, get
+the `LanguageDiff-<version>.zip` file, unzip it anywhere and run **`LanguageDiff.exe`**. No Python or install needed. Its window
+opens: pick your language, add a free translation key (the window has a step-by-step guide), and play.
+
+<p align="center">
+  <img src="assets/screenshot_languages.png" alt="LanguageDiff window: Languages tab" width="420">
+  <img src="assets/screenshot_translation.png" alt="LanguageDiff window: Translation tab" width="420">
+</p>
+
+## What it does
+
 A small always-on-top overlay for League of Legends. It does two things:
 * It reads the in-game chat from the screen and translates players' messages from whatever language they write in
   into the language you choose. Messages already in your language are shown as they are.
@@ -27,16 +40,11 @@ A small always-on-top overlay for League of Legends. It does two things:
 
 ## Run it
 1. Set League to **Borderless** (Settings → Video → Window Mode).
-2. Start the app:
-   ```
-   run_lolchat.bat
-   ```
-   Or run it directly: `F:\Claude Code\.venv\Scripts\python.exe lolchat.py`.
+2. Start **`LanguageDiff.exe`** (from the [download](#download)). Its window opens; minimise it while you play.
 3. Play. The overlay finds the chat by itself the first time chat text is on screen: it looks for the column of `mm:ss` timestamps,
    or, right at the start of a game, the "Type /help for a list of commands" line (confirmed by the timestamps once they appear).
 
-Desktop shortcuts **Start LoL Chat** / **Stop LoL Chat** do the same without a console (`pythonw.exe lolchat.py`,
-`stop_lolchat.pyw`). **The app's window is the app**: it opens at start (languages, app language, translation
+**The app's window is the app**: it opens at start (languages, app language, translation
 keys with Test buttons and service order, overlay look, timers, hotkeys, performance, Report a problem). Minimise it
 while playing; **closing it quits the app and removes the overlay**. Saved settings apply at once, no restart. The
 **tray icon** (the logo) reopens the window; right-click it for show/hide, pause, move, find/mark the
@@ -53,7 +61,8 @@ goes to `REPORT_URL` in `app/version.py`, a Cloudflare Worker in `report_relay/`
 **Overlay only in games** (Settings → Overlay, on by default): the overlay hides while no League game window is
 open and comes back when one opens (also when Alt+Tabbed out of a running game). It always shows while being moved.
 
-First run on a new PC: `python -m venv .venv` then `.venv\Scripts\pip install -r requirements.txt`. Offline translation models (the all-language M2M-100, 468 MB, and/or single-language packs, 60–270 MB each) download from Settings → Translation.
+**Run from source (developers):** `python -m venv .venv`, `.venv\Scripts\pip install -r requirements.txt`, then
+`.venv\Scripts\pythonw.exe lolchat.py` (the same app and window as the exe). Offline translation models (the all-language M2M-100, 468 MB, and/or single-language packs, 60–270 MB each) download from Settings → Translation.
 
 ## Hotkeys (change them in Settings → Hotkeys)
 They don't work while League is the active window (the game keeps the keyboard): Alt+Tab out first.
@@ -178,7 +187,7 @@ Turn the per-frame OCR lines off with `"debug_log": false`.
 ## Files
 | Path | Purpose |
 |---|---|
-| `lolchat.py` | App entry point |
+| `lolchat.py` | App entry point (what `LanguageDiff.exe` runs) |
 | `app/capture.py` | Screen capture (`mss`), plus recording replay for testing |
 | `app/detect.py` | Chat auto-detection |
 | `app/ocr.py` | RapidOCR PP-OCRv5, Latin model, CPU |

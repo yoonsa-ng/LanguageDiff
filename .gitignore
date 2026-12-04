@@ -21,3 +21,6 @@ report_relay/node_modules/
 report_relay/.wrangler/
 # an example recap made from a real game (other players' chat)
 last_game_recap.png
+# your own developer shortcuts (users run LanguageDiff.exe from the release)
+run_lolchat.bat
+stop_lolchat.pyw

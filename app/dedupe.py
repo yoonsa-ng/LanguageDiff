@@ -123,6 +123,20 @@ class LineTracker:
             return not ma and not mb and fuzz.ratio(a, b) >= 90
         return fuzz.ratio(ma, mb) >= 70
 
+    _USED = re.compile(r"([^\s:|][^:|]*?)\s+used\s+(.+?)\W*$")
+
+    @classmethod
+    def _other_ping(cls, a, b):
+        """Two spell pings about a different champion or spell ("Kled used Flash", "Kled used Ignite": one
+        teammate often pings both in the same second). The rest of the line is the same, so it reads ~85%
+        alike, but these are two lines, never a re-read of one."""
+        ma, mb = cls._USED.search(a), cls._USED.search(b)
+        if not ma or not mb:
+            return False
+        champ = lambda m: m.group(1).split()[-1].lower()
+        return (fuzz.ratio(ma.group(2).lower(), mb.group(2).lower()) < 60
+                or fuzz.ratio(champ(ma), champ(mb)) < 50)
+
     def has_pending(self):
         return any(not e["emitted"] for e in self.seen)
 
@@ -134,7 +148,7 @@ class LineTracker:
     def _find(self, sec, body, used=(), y=None):
         best, best_r = None, 0
         for e in self.seen:
-            if id(e) in used:
+            if id(e) in used or self._other_ping(e["body"], body):
                 continue
             d = abs(e["sec"] - sec)
             r = fuzz.ratio(e["body"], body)

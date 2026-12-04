@@ -88,3 +88,12 @@ and Hugging Face), and to send a report when you press Send in Report a problem.
 ## For developers
 
 How it works, running from source, building, settings and tests: [docs/DEVELOPING.md](docs/DEVELOPING.md).
+
+## License
+
+LanguageDiff is free software under the [GNU General Public License v3.0](LICENSE): you can use, share and change
+it, and anything you build from it and share must stay under the same license, with its source.
+
+LanguageDiff isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone
+officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are
+trademarks or registered trademarks of Riot Games, Inc.

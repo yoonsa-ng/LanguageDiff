@@ -6,5 +6,5 @@ $py = "..\.venv-build\Scripts\python.exe"     # slim venv: see packaging\README.
 & $py -c "from app import ocr; ocr.get_ocr(2); [ocr.get_rec(s) for s in ocr.EXTRA_LANGS]"
 & $py packaging\make_icon.py
 & $py -m PyInstaller --noconfirm --clean --distpath release --workpath build packaging\lolchat.spec
-Copy-Item packaging\READ_ME_FIRST.txt release\LanguageDiff\
+Copy-Item packaging\READ_ME_FIRST.txt, LICENSE release\LanguageDiff\
 Compress-Archive -Force release\LanguageDiff release\LanguageDiff.zip

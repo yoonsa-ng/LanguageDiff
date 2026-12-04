@@ -30,3 +30,6 @@ Something wrong? Click "Report a problem..." in the window: it saves a zip on yo
 app's log and your settings (without your keys). Send it, with a few words on what happened.
 
 Cooldown timers need the English game client. Uses a little CPU (2 cores at low priority).
+
+License: GNU GPL v3.0 (the LICENSE file next to this one). Source code:
+https://github.com/yoonsa-ng/LanguageDiff

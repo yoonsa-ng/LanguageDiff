@@ -20,7 +20,6 @@ from pathlib import Path
 from rapidfuzz import fuzz
 
 from .langdetect import base
-from .tone import _flames
 from .paths import HOME
 
 DATA = Path(__file__).resolve().parent / "data"
@@ -201,10 +200,7 @@ class PhraseBook:
             if before >= MASTERED or terms.get(key, {}).get("known"):
                 continue                                       # learned in an earlier game, or marked known
             if g["entry"] is None and g["count"] < 2:
-                # seen once: only to fill a quiet game's recap, and not from a flaming message (insults and
-                # keyboard-mashed words are what a one-off word from one of those usually is)
-                if not _flames(g["example_tr"] or "", g["example"]):
-                    once.append((0, key, g, before))
+                once.append((0, key, g, before))               # seen once: only to fill a quiet game's recap
                 continue
             score = g["count"] * ((2 if g["entry"].get("auto") else 3) if g["entry"] else 1)
             ranked.append((score, key, g, before))

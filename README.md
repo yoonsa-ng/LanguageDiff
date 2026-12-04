@@ -1,7 +1,8 @@
 # LanguageDiff — League of Legends chat translator + enemy cooldown timers
 
 A small always-on-top overlay for League of Legends. It does two things:
-* It reads the in-game chat from the screen and shows Spanish player messages in English. English messages are shown as they are.
+* It reads the in-game chat from the screen and translates players' messages from whatever language they write in
+  into the language you choose. Messages already in your language are shown as they are.
 * It times enemy Flash, ultimates and other summoner spells when a teammate pings "X used Flash".
 * Before and after a game it reads the League client's chat the same way (champ select, party and post-game
   lobby: role-swap requests, dodge threats, one-tricks), while the client is the active window (`app/lobby.py`;
@@ -83,14 +84,15 @@ If a combination is already used by another program, the app writes a warning to
   * Ults under 20 s get no timer, because they are toggles, form swaps or ammo: Elise, Jayce, Nidalee, Udyr, Teemo, Corki and others. Shyvana's R also gets none.
   * A blurry enemy name is matched first against the enemy champions already read cleanly in this game, e.g. `Lax` → Lux.
   * Change a value under `timers.overrides`, e.g. `{"Teleport": 360}`. To time only some spells, set `timers.spells` to e.g. `["Flash", "R"]`.
-* **Chat**, newest at the bottom: `[All]` and `[Team]` player messages. Spanish is translated, and the original is shown small underneath (`translation.show_original`). Pings, kills and system lines are never shown. Lines fade after `overlay.line_seconds` seconds; `0` keeps them until newer lines push them out (`overlay.max_lines` are kept).
+* **Chat**, newest at the bottom: `[All]` and `[Team]` player messages, translated into your language, with the original shown small underneath (`translation.show_original`). Pings, kills and system lines are never shown. Lines fade after `overlay.line_seconds` seconds; `0` keeps them until newer lines push them out (`overlay.max_lines` are kept).
 * **Position.** The overlay sits just above the game's chat box until you move it (Ctrl+Shift+L). After that, your position is kept (`overlay.x/y`, the bottom-left corner).
 * The overlay is hidden from screen capture (`overlay.hide_from_capture`). This keeps the app from reading its own text, and also keeps the overlay out of Outplayed/OBS recordings. Set it to `false` if you want the overlay in your recordings.
 
 ## Languages
 * **Translate into:** English, Spanish, Portuguese, French, German, Italian, Polish, Turkish, Russian, Korean,
   Japanese, Chinese (simplified/traditional), Vietnamese (Settings → Languages). Messages already in that language
-  are shown as they are. Spanish into a non-English language goes through English (DeepL reads slangy Spanish best that way).
+  are shown as they are. Chat in any other language is translated; the chat languages the app can read are below.
+  (One detail: Spanish into a language other than English goes through English, as DeepL reads slangy Spanish best that way.)
 * **Chat languages to read:** Latin script is always on. Korean, Chinese + Japanese and Russian/Cyrillic each add
   a second reading model, used only on text the Latin model read poorly. The text detector often skips Korean words
   in the game's font, so with one of these on, each message after "Name (Champion):" is also read as one strip
@@ -133,7 +135,8 @@ Error handling:
 
 Keys can also come from environment variables: `DEEPL_API_KEY`, `AZURE_TRANSLATOR_KEY`, `AZURE_TRANSLATOR_REGION`, `GOOGLE_API_KEY`.
 
-Only Spanish typed chat is sent to an online service. Pings, system lines and English chat never leave the PC.
+Only typed player chat that is not already in your language is sent to an online service. Pings, system lines and
+chat the app recognises (on your PC) as already in your language never leave it.
 
 **Keep `config.json` private**: it contains your API keys.
 

@@ -15,8 +15,8 @@ Result: `release\LanguageDiff\LanguageDiff.exe` and `release\LanguageDiff.zip` t
 * The build never contains config.json, logs or API keys. The packaged app keeps each user's settings in
   `%APPDATA%\LanguageDiff`.
 * Bundled OCR models: detection, Latin, Korean, Chinese+Japanese, Cyrillic (~50 MB).
-* Offline translator: the engine (CTranslate2, ~30 MB zipped) is included; its 285 MB Spanish → English model is
-  downloaded from the Settings window on request (app/offline.py). argostranslate is installed without its
+* Offline translator: the engine (CTranslate2, ~30 MB zipped) is included; its language packs (one per language
+  pair, or the all-language M2M-100 model) are downloaded from the Settings window on request (app/offline.py). argostranslate is installed without its
   dependencies: torch/stanza are only for sentence splitting, not needed for one-line chat.
 * Left out: video decoding (`--replay` only), Qt UI translations.
 * The .exe is not code-signed, so Windows SmartScreen shows "Windows protected your PC" on first start:

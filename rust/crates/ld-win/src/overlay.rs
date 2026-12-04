@@ -749,14 +749,18 @@ fn split_wrapped(fs: &mut FontSystem, text: &str, size: f32, first_w: f32, rest_
             break;
         }
         let chars: Vec<(usize, char)> = rem.char_indices().collect();
-        let mut n = 1usize;
-        while n < chars.len() {
-            let byte_end = chars[n].0;
-            if measure_width(fs, &rem[..byte_end], size, false) > w {
-                break;
+        // n: the first character count that no longer fits (binary search: measuring every prefix one by
+        // one made long lines slow to draw)
+        let (mut lo, mut hi) = (0usize, chars.len().saturating_sub(1));
+        while lo < hi {
+            let mid = (lo + hi + 1) / 2;
+            if measure_width(fs, &rem[..chars[mid].0], size, false) <= w {
+                lo = mid;
+            } else {
+                hi = mid - 1;
             }
-            n += 1;
         }
+        let n = lo + 1;
         let byte_lim = if n < chars.len() { chars[n].0 } else { rem.len() };
         let cut = rem[..byte_lim].rfind(' ').filter(|&c| c > 0).unwrap_or_else(|| {
             if n > 0 && n < chars.len() {

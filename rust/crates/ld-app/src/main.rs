@@ -841,7 +841,12 @@ fn main() {
                         // open: nothing to bring back after the game (also when opened from the tray mid-game)
                         rt.closed_for_game = None;
                         rt.reopen_minimized = None;
+                        let t0 = std::time::Instant::now();
                         rt.drain(Some(app), Some(ctx));
+                        let ms = t0.elapsed().as_millis();
+                        if ms >= 1000 {
+                            logger::warn(&format!("slow update: {ms} ms"));
+                        }
                         if rt.should_quit {
                             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                         } else if std::mem::take(&mut rt.close_ui) && app.close_for_game() {
@@ -907,7 +912,12 @@ fn run_headless_until(runtime: &Rc<RefCell<AppRuntime>>, done: impl Fn(&AppRunti
             let mut stop = false;
             if msg.message == WM_TIMER {
                 let mut rt = runtime.borrow_mut();
+                let t0 = std::time::Instant::now();
                 rt.drain(None, None);
+                let ms = t0.elapsed().as_millis();
+                if ms >= 1000 {
+                    logger::warn(&format!("slow update without the window: {ms} ms"));
+                }
                 stop = done(&rt);
             }
             let _ = TranslateMessage(&msg);

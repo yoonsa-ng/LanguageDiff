@@ -87,6 +87,8 @@ class Engine:
         self._game_seen = False  # the game window was open: its closing ends the game
         self._game_gone = None   # when the game window was first missing
         self.stats = dict(frames=0, ocr=0, ocr_s=0.0)
+        self.perf = self._perf_zero()          # the last 30 s, written to the log as PERF while in a game
+        self._perf_at = time.monotonic()
         self.radar = tone.TiltRadar()   # players whose messages keep getting angrier
         try:
             self.phrases = PhraseBook()     # the foreign words and phrases of this game, for the recap after it
@@ -258,6 +260,7 @@ class Engine:
                     next_confirm = t0 + 4.0
                     self._confirm_guess()
                 self._step()
+                self._perf_log(t0)
                 if self._confirmed and t0 >= next_board and self.cfg["timers"].get("scoreboard_levels", True):
                     next_board = t0 + 1.0
                     self._read_scoreboard()
@@ -265,6 +268,24 @@ class Engine:
                 self.log.exception("engine step failed")
                 time.sleep(1)
             time.sleep(max(0.0, period - (time.monotonic() - t0)))
+
+    @staticmethod
+    def _perf_zero():
+        return dict(reads=0, ocr=0, full=0, ocr_s=0.0, ocr_max=0.0, tr=0, tr_s=0.0, tr_max=0.0)
+
+    def _perf_log(self, now):
+        """Every 30 s in a game: how much the app did, to match against frame drops in the game."""
+        self.perf["reads"] += 1
+        span = now - self._perf_at
+        if span < 30:
+            return
+        p = self.perf
+        if p["ocr"] or p["tr"]:
+            self.log.info("PERF %.0fs: %d reads, OCR %d times (%d whole box) %.1fs = %.0f%% of the time, "
+                          "longest %.0f ms; %d translations, avg %.0f ms, longest %.0f ms",
+                          span, p["reads"], p["ocr"], p["full"], p["ocr_s"], 100 * p["ocr_s"] / span,
+                          1000 * p["ocr_max"], p["tr"], 1000 * p["tr_s"] / max(1, p["tr"]), 1000 * p["tr_max"])
+        self.perf, self._perf_at = self._perf_zero(), now
 
     def _annotate(self, d, again=False):
         """Tone badge and the tilt radar for a chat line (again: a better read of a line already
@@ -466,6 +487,11 @@ class Engine:
                           roster=self.roster, det_min=det_min)
         self.stats["ocr"] += 1
         self.stats["ocr_s"] += time.monotonic() - t
+        took = time.monotonic() - t
+        self.perf["ocr"] += 1
+        self.perf["full"] += cut == 0
+        self.perf["ocr_s"] += took
+        self.perf["ocr_max"] = max(self.perf["ocr_max"], took)
         for ln in lines:
             self.log.debug("OCR raw=%r -> %s | %s", ln["raw"], ln["cls"], ln["text"])
         # a frame only counts as chat if some line is a real chat line, not just something with a time on it
@@ -500,7 +526,12 @@ class Engine:
     def _emit(self, ln):
         cls, info = ln["cls"], ln["info"]
         if cls == "player":
+            t_tr = time.monotonic()
             out, did = self.translator.translate(info["msg"])
+            t_tr = time.monotonic() - t_tr
+            self.perf["tr"] += 1
+            self.perf["tr_s"] += t_tr
+            self.perf["tr_max"] = max(self.perf["tr_max"], t_tr)
             d = dict(kind="chat", ts=ln["ts"], name=info["name"], champ=info["champ"], scope=info["scope"],
                      original=info["msg"], text=out, translated=did, backend=self.translator.used,
                      uid=ln.get("uid"), replaces=ln.get("replaces"))

@@ -40,6 +40,19 @@ _STOP = {
         were would could should into some like only also very much more here""",
 }
 _STOP = {k: set(v.split()) for k, v in _STOP.items()}
+
+# League words, not the language: lanes, roles and shorthand every region writes the same way, and champion names.
+# A card for them taught nothing ("mid" came out as Spanish for "from").
+_GAME_WORDS = set("""mid bot top adc jg jgl jungle sup supp support ff afk lag ult ulti flash main otp gank ganks
+    farm lane team op nerf buff ward wards drag dragon baron nash herald gg wp gj ez ggwp lol xd ok okay noob feed
+    feeder int inting tilt carry push tp ignite smite heal exhaust ghost barrier cleanse tower inhib nexus elder
+    soul grubs rift report lp elo mmr rank ranked solo duo flex""".split())
+
+
+def _game_word(w):
+    from .gamelex import GENERAL
+    from .translate import CHAMPS
+    return w in _GAME_WORDS or w in GENERAL or w in CHAMPS
 _SPACED = {"zh", "ja"}            # languages written without spaces: notes only, no word cards
 _HANGUL = re.compile(r"^[가-힣]{2,}$")
 _LATIN_WORD = re.compile(r"[^\W\d_]{3,}", re.U)
@@ -156,7 +169,7 @@ class PhraseBook:
                 if lang == "ko":
                     if not _HANGUL.match(w):
                         continue
-                elif w in _STOP.get(lang, ()) or len(set(w)) < 2:
+                elif w in _STOP.get(lang, ()) or len(set(w)) < 2 or _game_word(w):
                     continue
                 self._count(f"{lang}:w:{w}", lang, w, original, shown, translated)
 

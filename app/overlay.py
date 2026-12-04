@@ -172,8 +172,7 @@ class Overlay(QWidget):
                 if l.get("uid") == d["replaces"]:
                     d["t"] = l["t"]                  # a better read of a line already shown: swap it in place
                     self.lines[i] = d
-                    self._refresh()
-                    return
+                    return                           # drawn by the next tick (at most 250 ms)
         d["t"] = time.monotonic()
         if d.get("replaces") is not None and d.get("ts"):
             # a late, better read of a line that was never shown: put it in time order, not at the bottom
@@ -184,7 +183,8 @@ class Overlay(QWidget):
         else:
             self.lines.append(d)
         self.lines = self.lines[-self.ocfg["max_lines"]:]
-        self._refresh()
+        # no redraw here: the 250 ms tick draws all lines that came in since, so a burst of messages costs one
+        # redraw (and one resize) of the window over the game instead of one per line
 
     def game_over(self):
         """The game ended: its enemy timers no longer mean anything; messages go too unless the user keeps them."""
@@ -305,6 +305,7 @@ class Overlay(QWidget):
         p.drawText(rect, flags, text)
 
     def paintEvent(self, e):
+        self.paints = getattr(self, "paints", 0) + 1
         rows = self._rows()
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)

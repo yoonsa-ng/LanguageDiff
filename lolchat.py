@@ -228,7 +228,7 @@ def main():
         w.raise_()
         w.activateWindow()
 
-    def show_recap(recap=None):
+    def show_recap(recap=None, after_game=False):
         from app.recap_ui import RecapWindow
         if recap is None and engine.phrases is not None:
             recap = engine.phrases.last()          # from the tray: the last one (also from an earlier session)
@@ -244,10 +244,20 @@ def main():
                 ws.show_recap(recap)           # the Recap tab shows the new one too
             except RuntimeError:
                 pass
-        w = RecapWindow(recap, on_known=engine.phrases.set_known if engine.phrases is not None else None)
+        # after a game (not from the tray): on top, so the client coming back to the front doesn't cover it
+        w = RecapWindow(recap, on_known=engine.phrases.set_known if engine.phrases is not None else None,
+                        on_top=after_game)
         windows["recap"] = w
         w.show()
-    bridge.recap.connect(show_recap)
+    bridge.recap.connect(lambda r: show_recap(r, after_game=True))
+
+    def recap_off_top(state):
+        if state is True and windows.get("recap") is not None:
+            try:
+                windows["recap"].not_on_top()          # a new game: nothing over it
+            except RuntimeError:
+                pass                                   # already closed and deleted
+    bridge.game_state.connect(recap_off_top)
 
     actions = dict(settings=open_settings, recap=lambda: show_recap(), toggle_overlay=toggle_overlay, pause=toggle_pause,
                    move=overlay.toggle_move_mode, mark_chat=calibrate, redetect=lambda: engine.recalibrate(),

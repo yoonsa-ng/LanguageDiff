@@ -156,10 +156,11 @@ class RecapView(QWidget):
 
 
 class RecapWindow(QWidget):
-    """The recap, opened after each game (and from the tray)."""
+    """The recap, opened after each game (and from the tray). After a game it stays on top: the League client
+    comes to the front a moment after the game closes and would cover it. It never takes the keyboard."""
 
-    def __init__(self, recap, on_known=None):
-        super().__init__(None, Qt.Window)
+    def __init__(self, recap, on_known=None, on_top=False):
+        super().__init__(None, Qt.Window | (Qt.WindowStaysOnTopHint if on_top else Qt.Widget))
         self.setWindowTitle(t("Last game's phrases"))
         self.setAttribute(Qt.WA_ShowWithoutActivating)      # it does not take the keyboard from the client
         self.setAttribute(Qt.WA_DeleteOnClose)
@@ -173,3 +174,10 @@ class RecapWindow(QWidget):
         close.clicked.connect(self.close)
         row.addWidget(close)
         v.addLayout(row)
+
+    def not_on_top(self):
+        """A new game started: no window may sit over the game."""
+        if self.windowFlags() & Qt.WindowStaysOnTopHint:
+            self.setWindowFlag(Qt.WindowStaysOnTopHint, False)
+            self.show()                    # changing the flags hides the window (still without taking focus)
+            self.lower()

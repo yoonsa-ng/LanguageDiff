@@ -734,6 +734,15 @@ impl SettingsApp {
                         active.retain(|k| k != spec.key);
                     }
                 }
+                if spec.key == "korean" {
+                    ui.indent("korean_ts_note", |ui| {
+                        ui.label(
+                            egui::RichText::new(t("Keep chat timestamps on in League if you can: Korean chat is much harder to find without them."))
+                                .small()
+                                .weak(),
+                        );
+                    });
+                }
             }
             if active.is_empty() {
                 active.push("latin".to_string());

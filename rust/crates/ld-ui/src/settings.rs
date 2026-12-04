@@ -865,7 +865,7 @@ impl SettingsApp {
         ui.group(|ui| {
             ui.set_min_width(ui.available_width());
             ui.strong("Azure Translator");
-            egui::Grid::new("azure_cred_grid").num_columns(4).show(ui, |ui| {
+            ui.horizontal(|ui| {
                 ui.label(t("Key:"));
                 let mut akey = self.cfg["translation"]["azure_key"].as_str().unwrap_or("").to_string();
                 let resp = ui.add(
@@ -880,8 +880,8 @@ impl SettingsApp {
                 if ui.add_enabled(!self.azure_testing, egui::Button::new(t("Test"))).clicked() {
                     self.spawn_key_test("azure");
                 }
-                ui.end_row();
-
+            });
+            ui.horizontal(|ui| {
                 ui.label(t("Region:"));
                 let mut region = self.cfg["translation"]["azure_region"].as_str().unwrap_or("").to_string();
                 egui::ComboBox::from_id_salt("settings_azure_region")
@@ -894,11 +894,10 @@ impl SettingsApp {
                         }
                     });
                 self.cfg["translation"]["azure_region"] = Value::String(normalize_region(&region));
-                if !self.azure_test_msg.is_empty() {
-                    ui.label(&self.azure_test_msg);
-                }
-                ui.end_row();
             });
+            if !self.azure_test_msg.is_empty() {
+                ui.add(egui::Label::new(&self.azure_test_msg).wrap());
+            }
             ui.label(
                 egui::RichText::new(t("Free key: Azure portal → create a Translator resource, pricing tier F0 → Keys and Endpoint."))
                     .small()
@@ -930,10 +929,10 @@ impl SettingsApp {
                 if ui.add_enabled(!self.deepl_testing, egui::Button::new(t("Test"))).clicked() {
                     self.spawn_key_test("deepl");
                 }
-                if !self.deepl_test_msg.is_empty() {
-                    ui.label(&self.deepl_test_msg);
-                }
             });
+            if !self.deepl_test_msg.is_empty() {
+                ui.add(egui::Label::new(&self.deepl_test_msg).wrap());
+            }
             ui.label(
                 egui::RichText::new(t("Free key: deepl.com/pro-api → Developer plan (free). Free keys end in :fx."))
                     .small()
@@ -974,10 +973,10 @@ impl SettingsApp {
                 if ui.add_enabled(!self.google_testing, egui::Button::new(t("Test"))).clicked() {
                     self.spawn_key_test("google");
                 }
-                if !self.google_test_msg.is_empty() {
-                    ui.label(&self.google_test_msg);
-                }
             });
+            if !self.google_test_msg.is_empty() {
+                ui.add(egui::Label::new(&self.google_test_msg).wrap());
+            }
             ui.label(
                 egui::RichText::new(t("Free tier: 500,000 characters every month (billing account required; charges apply above 500,000)."))
                     .small()
@@ -1001,12 +1000,7 @@ impl SettingsApp {
                 ui.label(egui::RichText::new(t("The all-language model translates any chat language straight into the language chosen above. Packs for single languages are a little better for some. Tick what you want, then press Apply.")).small().weak());
 
                 let m2m_installed = installed.contains(offline::M2M);
-                let mut m2m_label = format!(
-                    "{} ({} MB — {})",
-                    t("All languages, direct (M2M-100)"),
-                    offline::M2M_MB,
-                    t("recommended: covers Korean and every language without its own pack"),
-                );
+                let mut m2m_label = format!("{} ({} MB)", t("All languages, direct (M2M-100)"), offline::M2M_MB);
                 if m2m_installed {
                     m2m_label.push_str(&format!(" — {}", t("installed")));
                 }
@@ -1014,6 +1008,14 @@ impl SettingsApp {
                     let m2m_checked = self.offline_checks.entry(offline::M2M.to_string()).or_insert(false);
                     ui.checkbox(m2m_checked, m2m_label);
                 });
+                ui.add(
+                    egui::Label::new(
+                        egui::RichText::new(t("recommended: covers Korean and every language without its own pack"))
+                            .small()
+                            .weak(),
+                    )
+                    .wrap(),
+                );
 
                 // direct translators, one language pair each (Opus-MT): used first for their pair
                 ui.add_space(4.0);

@@ -366,6 +366,8 @@ struct AppRuntime {
     close_ui: bool,
     /// the window was closed for a game: bring it back (minimized or not, as it was) when the game ends
     closed_for_game: Option<bool>,
+    /// chat picture whose overlay picture is still to be saved
+    pending_overlay_pic: Option<String>,
     reopen_minimized: Option<bool>,
     /// a recap that came while the window was closed
     pending_recap: Option<ld_core::phrases::Recap>,
@@ -446,6 +448,9 @@ impl AppRuntime {
                         self.pending_recap = Some(recap);
                     }
                 }
+                EngineEvent::OverlayPic(name) => {
+                    self.pending_overlay_pic = Some(name);
+                }
                 EngineEvent::VideoEnded => {
                     self.finish_before_quit();
                     self.should_quit = true;
@@ -455,6 +460,9 @@ impl AppRuntime {
         let latest_timers = latest_timers.unwrap_or_default();
         self.timer_box.refresh(latest_timers.clone());
         self.overlay.refresh(latest_timers);
+        if let Some(name) = self.pending_overlay_pic.take() {
+            let _ = self.overlay.save_snapshot(&chat_pics::overlay_path(&name));
+        }
 
         // 2. Tray & Hotkeys
         let mut actions: Vec<TrayAction> = Vec::new();
@@ -775,6 +783,7 @@ fn main() {
         ui_minimized: false,
         close_ui: false,
         closed_for_game: None,
+        pending_overlay_pic: None,
         reopen_minimized: None,
         pending_recap: None,
     }));

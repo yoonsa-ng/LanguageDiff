@@ -88,7 +88,7 @@ impl ReportState {
 
             ui.checkbox(&mut self.include_log, t("Include the app's log and settings (recommended)"));
             ui.label(
-                egui::RichText::new(t("The log contains chat lines the app read from your games, with pictures of the chat box if \"Save chat pictures for bug reports\" is on. Your API keys are never included. Your Windows version and screen size are always sent."))
+                egui::RichText::new(t("The log contains chat lines the app read from your games, with pictures of the chat box and the overlay if \"Save chat pictures for bug reports\" is on. Your API keys are never included. Your Windows version and screen size are always sent."))
                     .small()
                     .weak(),
             );

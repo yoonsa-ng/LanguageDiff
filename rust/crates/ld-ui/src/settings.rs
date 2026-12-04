@@ -1524,7 +1524,7 @@ impl SettingsApp {
         bool_checkbox(ui, &mut self.cfg["debug_log"], "Write debug log file (debug.log)".to_string());
         bool_checkbox(ui, &mut self.cfg["chat_pictures"], t("Save chat pictures for bug reports"));
         ui.label(
-            egui::RichText::new(t("Keeps pictures of the chat box only (the last 40, a few MB), so a bug report shows what was on screen next to what the app read. They stay on this PC unless you send a report."))
+            egui::RichText::new(t("Keeps pictures of the chat box and of this app's overlay (the last 40 of each, a few MB), so a bug report shows what was on screen next to what the app read and showed. They stay on this PC unless you send a report."))
                 .small()
                 .weak(),
         );

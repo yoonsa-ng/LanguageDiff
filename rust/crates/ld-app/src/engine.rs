@@ -64,6 +64,8 @@ pub enum EngineEvent {
     VideoEnded,
     /// where the timer box goes (under the game clock), in pixels of the captured monitor
     ClockSpot(ld_vision::clock::ClockSpot),
+    /// save a picture of the overlay next to this chat picture (file name of the chat picture)
+    OverlayPic(String),
 }
 
 pub struct EngineHandle {
@@ -815,12 +817,13 @@ fn run_loop(
                     logger::info(&format!("COMMIT {:?} {}", c.replaces, c.text));
                 }
             }
+            let mut pic_name: Option<String> = None;
             // a picture of the chat box for bug reports: when new lines show, else now and then (at most every 3 s)
             if cfg["chat_pictures"].as_bool().unwrap_or(true)
                 && now - last_pic >= 3.0
                 && (!committed.is_empty() || now - last_pic >= 20.0)
             {
-                crate::chat_pics::save(&full_crop);
+                pic_name = crate::chat_pics::save(&full_crop);
                 last_pic = now;
             }
             let target_base = base(cfg["languages"]["target"].as_str().unwrap_or("en"));
@@ -905,6 +908,10 @@ fn run_loop(
                     }
                     _ => {}
                 }
+            }
+            if let Some(name) = pic_name {
+                // and of the overlay once it shows these lines (drawn on the main thread)
+                let _ = event_tx.send(EngineEvent::OverlayPic(name));
             }
             prev_mask = if region.is_some() {
                 Some((cur_mask, full_crop.width, full_crop.height))

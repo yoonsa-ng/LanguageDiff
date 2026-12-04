@@ -82,8 +82,8 @@ Your keys and settings stay on your PC (`%APPDATA%\LanguageDiff`). Only typed pl
 your language is sent to the translation service you chose; pings, system lines and your-language chat never
 leave your PC. Otherwise the app only goes online to download the offline language packs you tick (from Argos
 and Hugging Face), and to send a report when you press Send in Report a problem. A report holds the app's log (the chat lines it
-read) and, unless you turn off "Save chat pictures for bug reports" in Settings, pictures of the chat box from
-your last games (only the chat box, never the rest of the screen).
+read) and, unless you turn off "Save chat pictures for bug reports" in Settings, pictures of the chat box and of
+LanguageDiff's overlay from your last games (only those two, never the rest of the screen).
 
 ## Limits
 

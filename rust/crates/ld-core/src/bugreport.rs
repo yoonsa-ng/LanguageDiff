@@ -110,7 +110,7 @@ pub fn zip_bytes(cfg: &Value, include_log: bool, log_limit: Option<usize>, info_
             if pdir.is_dir() {
                 let mut pics: Vec<PathBuf> = std::fs::read_dir(&pdir)?
                     .filter_map(|e| e.ok().map(|e| e.path()))
-                    .filter(|p| p.extension().map(|x| x == "jpg").unwrap_or(false))
+                    .filter(|p| p.extension().map(|x| x == "jpg" || x == "png").unwrap_or(false))
                     .collect();
                 pics.sort();
                 pics.reverse();

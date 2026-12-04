@@ -808,6 +808,7 @@ fn main() {
         let cfg = runtime.borrow().cfg.clone();
         let (book, info_text, ui_action_tx) = (book.clone(), info_text.clone(), ui_action_tx.clone());
         let mut first_frame = true;
+        let mut closing_for_game = false;
         let _ = eframe::run_native(
             "LanguageDiff",
             native_opts,
@@ -825,6 +826,12 @@ fn main() {
 
                 let tick = Box::new(move |ctx: &egui::Context, app: &mut SettingsApp| {
                     if let Ok(mut rt) = rt_ui.try_borrow_mut() {
+                        if closing_for_game {
+                            // frames still run until the window is gone: keep the "closed for the game" mark,
+                            // or the loop below takes the close for the player's and quits the app
+                            rt.drain(Some(app), Some(ctx));
+                            return;
+                        }
                         if std::mem::take(&mut first_frame) && start_minimized {
                             ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
                         }
@@ -838,6 +845,7 @@ fn main() {
                             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                         } else if std::mem::take(&mut rt.close_ui) && app.close_for_game() {
                             rt.closed_for_game = Some(rt.ui_minimized);
+                            closing_for_game = true;
                             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                         }
                     }

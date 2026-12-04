@@ -71,10 +71,11 @@ class Overlay(QWidget):
 
     def _fonts(self):
         size = self.ocfg["font_size"]
-        self.font = QFont("Segoe UI", size)
-        self.small = QFont("Segoe UI", max(8, size - 3))
-        self.bold = QFont("Segoe UI", size, QFont.Bold)
-        self.badge = QFont("Segoe UI", max(7, size - 4), QFont.Bold)
+        from .fonts import font                  # Segoe UI, Korean in Pretendard
+        self.font = font(size)
+        self.small = font(max(8, size - 3))
+        self.bold = font(size, QFont.Bold)
+        self.badge = font(max(7, size - 4), QFont.Bold)
 
     def apply_settings(self, cfg):
         """New settings from the settings window (cfg is the live config, already updated)."""
@@ -443,7 +444,8 @@ class CalibrationWindow(QWidget):
             p.setPen(QPen(QColor(255, 200, 60), 2))
             p.drawRect(r)
         p.setPen(QColor(255, 255, 255))
-        p.setFont(QFont("Segoe UI", 16, QFont.Bold))
+        from .fonts import font
+        p.setFont(font(16, QFont.Bold))
         p.drawText(self.rect().adjusted(0, 40, 0, 0), Qt.AlignHCenter | Qt.AlignTop,
                    t("Drag a rectangle around the chat box (all chat lines).  Esc = cancel"))
         p.end()

@@ -132,3 +132,9 @@ settings with every key removed to `REPORT_URL` in `app/version.py`: a Cloudflar
 - `tools/eval.py`: accuracy on hand-verified chat lines from recorded games (detection, OCR, classes, timers).
   The recordings are not in the repository (they are full of other players' names and chat).
 - `tools/sim_live.py <video> <start> <seconds>`: a recording through the whole pipeline.
+
+## Fonts
+
+Latin text is Segoe UI (Windows). Korean is drawn in [Pretendard](https://github.com/orioncactus/pretendard)
+v1.3.9 (Regular, SemiBold, Bold), bundled in `app/data/fonts` under the SIL Open Font License 1.1
+(`app/data/fonts/OFL-Pretendard.txt`); `app/fonts.py` registers it at start.

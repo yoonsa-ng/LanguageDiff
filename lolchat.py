@@ -57,6 +57,8 @@ def main():
     set_language(cfg["app"].get("ui_language", "auto"))
     app = QApplication(sys.argv)
     app.setQuitOnLastWindowClosed(False)
+    from app import fonts
+    fonts.load()                          # Korean text in Pretendard (bundled)
     from app.tray import make_icon
     app.setWindowIcon(make_icon())        # the settings window and the taskbar show the logo
     screen = app.screens()[min(cfg["capture"]["monitor"], len(app.screens())) - 1]

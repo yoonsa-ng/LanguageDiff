@@ -1,0 +1,362 @@
+use rapidfuzz::fuzz;
+use regex::Regex;
+use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
+use std::sync::OnceLock;
+
+use crate::capture::Frame;
+use crate::ocr::{ocr_fragments, Fragment};
+
+pub const SEARCH: (f64, f64, f64, f64) = (0.0, 0.28, 0.42, 0.985);
+pub const HELP_TEXT: &str = "type /help for a list of commands";
+pub const PITCH_PER_HEIGHT: f64 = 0.83;
+
+fn ts_rx() -> &'static Regex {
+    static RX: OnceLock<Regex> = OnceLock::new();
+    RX.get_or_init(|| {
+        Regex::new(r"^\[?[\dOoIl|]{1,2}[:.;,]\s?[\dOoIl|SZB]\s?[\dOoIl|SZB]").unwrap()
+    })
+}
+
+fn ampm_check(text: &str) -> bool {
+    static AMPM: OnceLock<Regex> = OnceLock::new();
+    static TRAIL_NUM: OnceLock<Regex> = OnceLock::new();
+    let ampm = AMPM.get_or_init(|| Regex::new(r"^[AaPp](?:\.?\s?[Mm])?\.?$|^[AaPp]\.?\s?[Mm]\b").unwrap());
+    let trail = TRAIL_NUM.get_or_init(|| Regex::new(r"^(?:\d|%|\s?[:.,/]\s?\d)").unwrap());
+    let _ = trail;
+    ampm.is_match(text.trim())
+}
+
+fn ts_matches_fragment(text: &str) -> bool {
+    let t = text.trim();
+    let Some(m) = ts_rx().find(t) else { return false };
+    let rest = &t[m.end()..];
+    if rest.chars().next().map(|c| c.is_ascii_digit() || c == '%').unwrap_or(false) {
+        return false;
+    }
+    static BAD_CONT: OnceLock<Regex> = OnceLock::new();
+    static AMPM_FOLLOW: OnceLock<Regex> = OnceLock::new();
+    let bad = BAD_CONT.get_or_init(|| Regex::new(r"^\s?[:.,/]\s?\d").unwrap());
+    let apm = AMPM_FOLLOW.get_or_init(|| Regex::new(r"^\s?[AaPp]\.?\s?[Mm]\b").unwrap());
+    if bad.is_match(rest) || apm.is_match(rest) {
+        return false;
+    }
+    true
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ChatRegion {
+    pub x: i32,
+    pub top: i32,
+    pub bottom: i32,
+    pub pitch: f64,
+    pub width: i32,
+    pub guessed: bool,
+}
+
+impl ChatRegion {
+    pub fn rect(&self, max_lines: usize) -> (usize, usize, usize, usize) {
+        let top = (self.top as f64)
+            .min(self.bottom as f64 - (max_lines as f64) * self.pitch)
+            as i32;
+        let rx = (self.x - 6).max(0) as usize;
+        let ry = top.max(0) as usize;
+        let rw = self.width.max(1) as usize;
+        let rh = ((self.bottom - top) as f64 + 1.2 * self.pitch).max(1.0) as usize;
+        (rx, ry, rw, rh)
+    }
+}
+
+pub fn find_column(ts: &[(f64, f64, f64)], min_pitch: f64, max_pitch: f64) -> Option<(Vec<(f64, f64, f64)>, f64)> {
+    let mut best: Option<(Vec<(f64, f64, f64)>, f64)> = None;
+    for &(x0, _, _) in ts {
+        let mut col: Vec<(f64, f64, f64)> = ts
+            .iter()
+            .copied()
+            .filter(|t| (t.0 - x0).abs() <= (0.4 * t.2).max(5.0))
+            .collect();
+        if col.len() < 3 {
+            continue;
+        }
+        col.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal));
+        let mut d: Vec<f64> = col
+            .windows(2)
+            .map(|w| w[1].1 - w[0].1)
+            .filter(|&gap| gap > 4.0)
+            .collect();
+        if d.len() < 2 {
+            continue;
+        }
+        d.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+        let pitch = if d.len() % 2 == 1 {
+            d[d.len() / 2]
+        } else {
+            (d[d.len() / 2 - 1] + d[d.len() / 2]) * 0.5
+        };
+        if pitch < min_pitch || pitch > max_pitch {
+            continue;
+        }
+        let mut chain = vec![col[0]];
+        for &c in &col[1..] {
+            let g = (c.1 - chain.last().unwrap().1) / pitch;
+            let rg = g.round();
+            if (g - rg).abs() < 0.3 && (1.0..=3.0).contains(&rg) {
+                chain.push(c);
+            } else if chain.len() < 3 {
+                chain = vec![c];
+            } else {
+                break;
+            }
+        }
+        if chain.len() >= 3 && best.as_ref().map(|b| chain.len() > b.0.len()).unwrap_or(true) {
+            best = Some((chain, pitch));
+        }
+    }
+    best
+}
+
+pub fn is_help(text: &str) -> bool {
+    let t = text.to_lowercase();
+    let t = t.trim();
+    t.chars().count() >= 18 && fuzz::ratio(t.chars(), HELP_TEXT.chars()) * 100.0 >= 72.0
+}
+
+fn clock_time(idx: usize, frags: &[Fragment]) -> bool {
+    static FIRST_WORD: OnceLock<Regex> = OnceLock::new();
+    let fw = FIRST_WORD.get_or_init(|| Regex::new(r"^\S+\s*").unwrap());
+    let d = &frags[idx];
+    let after_first = fw.replace(d.text.trim(), "");
+    if ampm_check(&after_first) {
+        return true;
+    }
+    let right = d.x + d.w;
+    let cy = d.y + d.h * 0.5;
+    frags.iter().enumerate().any(|(j, o)| {
+        if j == idx {
+            return false;
+        }
+        let ocy = o.y + o.h * 0.5;
+        ampm_check(&o.text)
+            && (ocy - cy).abs() < 0.5 * d.h
+            && -0.2 * d.h <= o.x - right
+            && o.x - right <= 1.5 * d.h
+    })
+}
+
+fn timestamps(
+    frame: &Frame,
+    box_rect: (usize, usize, usize, usize),
+    scale: f64,
+    threads: Option<usize>,
+    helps: &mut Vec<(f64, f64, f64)>,
+) -> Vec<(f64, f64, f64)> {
+    let (x0, y0, x1, y1) = box_rect;
+    let tile = (1500.0 / scale) as usize;
+    let step = ((tile as f64 * 0.85) as usize).max(1);
+    let end_x = (x1.saturating_sub(tile / 6)).max(x0 + 1);
+    let mut ts: Vec<(f64, f64, f64)> = Vec::new();
+
+    let mut tx = x0;
+    while tx < end_x {
+        let tw = x1.min(tx + tile).saturating_sub(tx);
+        let th = y1.saturating_sub(y0);
+        if tw < 40 || th == 0 {
+            tx += step;
+            continue;
+        }
+        let sub = frame.crop(tx, y0, tw, th);
+        let rw = ((sub.width as f64 * scale).round() as usize).max(1);
+        let rh = ((sub.height as f64 * scale).round() as usize).max(1);
+        let reg = sub.resize(rw, rh, scale >= 1.0);
+        let Ok(frags) = ocr_fragments(&reg, scale, threads, None, None) else {
+            tx += step;
+            continue;
+        };
+        for (idx, d) in frags.iter().enumerate() {
+            if is_help(&d.text) {
+                helps.push((d.x + tx as f64, d.y + y0 as f64 + d.h * 0.5, d.h));
+            }
+            if ts_matches_fragment(&d.text) && !clock_time(idx, &frags) {
+                let t = (d.x + tx as f64, d.y + y0 as f64 + d.h * 0.5, d.h);
+                if !ts
+                    .iter()
+                    .any(|u| (t.0 - u.0).abs() < 0.6 * t.2 && (t.1 - u.1).abs() < 0.5 * t.2)
+                {
+                    ts.push(t);
+                }
+            }
+        }
+        tx += step;
+    }
+    ts
+}
+
+pub fn pitch_range(screen_h: usize) -> (f64, f64) {
+    (7.0, 1.5 * 11.5 * screen_h as f64 / 1080.0)
+}
+
+pub fn game_search_box(game: (i32, i32, i32, i32)) -> (i32, i32, i32, i32) {
+    let (gx, gy, gw, gh) = game;
+    let x0 = gx + (gw as f64 * SEARCH.0) as i32;
+    let y0 = gy + (gh as f64 * SEARCH.1) as i32;
+    let x1 = gx + (gw as f64 * SEARCH.2) as i32;
+    let y1 = gy + (gh as f64 * SEARCH.3) as i32;
+    (x0, y0, x1 - x0, y1 - y0)
+}
+
+fn from_help(
+    helps: &[(f64, f64, f64)],
+    ts: &[(f64, f64, f64)],
+    screen_h: usize,
+    width_cap: f64,
+) -> Option<ChatRegion> {
+    let &(x, cy, h) = helps
+        .iter()
+        .max_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal))?;
+    let (lo, hi) = pitch_range(screen_h);
+    let pitch = (PITCH_PER_HEIGHT * h)
+        .max(11.0 * screen_h as f64 / 1080.0)
+        .max(lo)
+        .min(hi);
+    let mut bottom = cy;
+    for t in ts {
+        if (t.0 - x).abs() <= (0.6 * h).max(5.0) && cy < t.1 && t.1 < cy + 4.0 * pitch {
+            bottom = bottom.max(t.1);
+        }
+    }
+    Some(ChatRegion {
+        x: x.round() as i32,
+        top: (cy - pitch * 0.5) as i32,
+        bottom: (bottom + pitch * 0.5) as i32,
+        pitch,
+        width: width_cap as i32,
+        guessed: true,
+    })
+}
+
+pub fn detect_chat(
+    frame: &Frame,
+    scale: Option<f64>,
+    threads: Option<usize>,
+    search: Option<(i32, i32, i32, i32)>,
+    game: Option<(i32, i32, i32, i32)>,
+    use_help: bool,
+) -> Option<ChatRegion> {
+    let w = frame.width;
+    let mut h = frame.height;
+    let boxes: Vec<(usize, usize, usize, usize)> = if let Some(g) = game {
+        let (bx, by, bw, bh) = game_search_box(g);
+        h = g.3.max(1) as usize;
+        vec![(
+            bx.max(0) as usize,
+            by.max(0) as usize,
+            (bx + bw).max(0).min(w as i32) as usize,
+            (by + bh).max(0).min(frame.height as i32) as usize,
+        )]
+    } else if let Some(s) = search {
+        vec![(
+            (s.0 - 10).max(0) as usize,
+            (s.1 - 10).max(0) as usize,
+            ((s.0 + s.2 + 10) as usize).min(w),
+            ((s.1 + s.3 + 10) as usize).min(frame.height),
+        )]
+    } else {
+        let mut b = vec![(
+            (w as f64 * SEARCH.0) as usize,
+            (h as f64 * SEARCH.1) as usize,
+            (w as f64 * SEARCH.2) as usize,
+            (h as f64 * SEARCH.3) as usize,
+        )];
+        if w as f64 / h.max(1) as f64 > 2.0 {
+            b.push((
+                ((w as f64 * SEARCH.2) as usize).saturating_sub(200),
+                (h as f64 * SEARCH.1) as usize,
+                w,
+                (h as f64 * SEARCH.3) as usize,
+            ));
+        }
+        b
+    };
+
+    let target_s = ((1.5 * 1080.0 / h as f64) * 100.0).round() / 100.0;
+    let scales: Vec<f64> = if let Some(sc) = scale {
+        vec![sc]
+    } else if game.is_some() {
+        vec![target_s]
+    } else {
+        let mut set: HashSet<i64> = HashSet::new();
+        let mut v = Vec::new();
+        for s in [target_s, 1.5] {
+            let key = (s * 100.0).round() as i64;
+            if set.insert(key) {
+                v.push(s);
+            }
+        }
+        v.sort_by(|a, b| {
+            (a - target_s)
+                .abs()
+                .partial_cmp(&(b - target_s).abs())
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
+        v
+    };
+
+    let (min_p, max_p) = pitch_range(h);
+    let mut found: Option<(Vec<(f64, f64, f64)>, f64)> = None;
+    let mut helps = Vec::new();
+    let mut all_ts = Vec::new();
+
+    'outer: for &bx in &boxes {
+        for &s in &scales {
+            let ts = timestamps(frame, bx, s, threads, &mut helps);
+            all_ts.extend_from_slice(&ts);
+            if let Some(f) = find_column(&ts, min_p, max_p) {
+                found = Some(f);
+                break 'outer;
+            }
+        }
+    }
+
+    let base_w = game.map(|g| g.2 as f64).unwrap_or(w as f64);
+    if let Some((chain, pitch)) = found {
+        let mut xs: Vec<f64> = chain.iter().map(|c| c.0).collect();
+        xs.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+        let x = xs[xs.len() / 2].round() as i32;
+        let top = (chain[0].1 - pitch * 0.5) as i32;
+        let bottom = (chain.last().unwrap().1 + pitch * 0.5) as i32;
+        let mut width = ((base_w * 0.4).min(pitch * 56.0)) as i32;
+        if let Some(s) = search {
+            width = width.max(s.0 + s.2 - x + 6);
+        }
+        return Some(ChatRegion {
+            x,
+            top,
+            bottom,
+            pitch,
+            width,
+            guessed: false,
+        });
+    }
+
+    if !use_help {
+        return None;
+    }
+    let mut r = from_help(&helps, &all_ts, h, base_w * 0.4)?;
+    if let Some(s) = search {
+        r.width = r.width.max(s.0 + s.2 - r.x + 6);
+    }
+    Some(r)
+}
+
+pub fn region_from_rect(rect: (i32, i32, i32, i32), screen_h: usize) -> ChatRegion {
+    let (x, y, w, h) = rect;
+    let pitch = 11.0 * screen_h as f64 / 1080.0;
+    ChatRegion {
+        x: x + 4,
+        top: y,
+        bottom: y + h - (1.2 * pitch) as i32,
+        pitch,
+        width: w,
+        guessed: false,
+    }
+}

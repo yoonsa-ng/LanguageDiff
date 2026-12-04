@@ -1,0 +1,130 @@
+use serde_json::Value;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use zip::write::SimpleFileOptions;
+use zip::ZipWriter;
+
+use crate::paths::{is_packaged, logs_dir};
+use crate::version::{APP_ID, APP_NAME, VERSION};
+
+pub const SECRET_WORDS: &[&str] = &["key", "token", "secret", "password"];
+pub const SEND_LOG_BYTES: usize = 4 * 1024 * 1024;
+
+pub fn clean_config(cfg: &Value) -> Value {
+    match cfg {
+        Value::Object(map) => {
+            let mut out = serde_json::Map::new();
+            for (k, v) in map {
+                if v.is_object() {
+                    out.insert(k.clone(), clean_config(v));
+                } else {
+                    let low = k.to_lowercase();
+                    let is_secret = SECRET_WORDS.iter().any(|w| low.contains(w));
+                    let non_empty = match v {
+                        Value::String(s) => !s.is_empty(),
+                        Value::Null => false,
+                        Value::Bool(b) => *b,
+                        Value::Array(a) => !a.is_empty(),
+                        Value::Object(o) => !o.is_empty(),
+                        Value::Number(_) => true,
+                    };
+                    if is_secret && non_empty {
+                        out.insert(k.clone(), Value::String("(removed)".to_string()));
+                    } else {
+                        out.insert(k.clone(), v.clone());
+                    }
+                }
+            }
+            Value::Object(out)
+        }
+        _ => cfg.clone(),
+    }
+}
+
+pub fn file_name() -> String {
+    let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S");
+    format!("{APP_ID}-{VERSION}-report-{stamp}.zip")
+}
+
+pub fn desktop_dir() -> PathBuf {
+    dirs::desktop_dir().unwrap_or_else(|| PathBuf::from("."))
+}
+
+pub fn system_info(screen_info: &str, game_rect_info: &str) -> String {
+    let mode = if is_packaged() { "app" } else { "source" };
+    let created = chrono::Local::now().format("%Y-%m-%d %H:%M:%S");
+    format!(
+        "{APP_NAME} {VERSION} ({mode})\nOS: {}\nArch: {}\nScreens: {screen_info}\nCreated: {created}\nLeague window: {game_rect_info}\n",
+        std::env::consts::OS,
+        std::env::consts::ARCH,
+    )
+}
+
+pub fn zip_bytes(cfg: &Value, include_log: bool, log_limit: Option<usize>, info_text: &str) -> std::io::Result<Vec<u8>> {
+    let mut buf = std::io::Cursor::new(Vec::new());
+    {
+        let mut zw = ZipWriter::new(&mut buf);
+        let opts = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+        zw.start_file("info.txt", opts)?;
+        zw.write_all(info_text.as_bytes())?;
+
+        if include_log {
+            let cleaned = serde_json::to_string_pretty(&clean_config(cfg))?;
+            zw.start_file("settings (keys removed).json", opts)?;
+            zw.write_all(cleaned.as_bytes())?;
+
+            let ldir = logs_dir();
+            if ldir.is_dir() {
+                let mut logs: Vec<PathBuf> = std::fs::read_dir(&ldir)?
+                    .filter_map(|e| e.ok().map(|e| e.path()))
+                    .filter(|p| {
+                        p.file_name()
+                            .and_then(|n| n.to_str())
+                            .map(|n| n.contains(".log"))
+                            .unwrap_or(false)
+                    })
+                    .collect();
+                logs.sort();
+                if log_limit.is_some() {
+                    logs.retain(|p| p.file_name().and_then(|n| n.to_str()) == Some("debug.log"));
+                }
+                for f in logs {
+                    if let Ok(mut data) = std::fs::read(&f) {
+                        if let Some(lim) = log_limit {
+                            if data.len() > lim {
+                                data = data[data.len() - lim..].to_vec();
+                            }
+                        }
+                        if let Some(name) = f.file_name().and_then(|n| n.to_str()) {
+                            zw.start_file(format!("logs/{name}"), opts)?;
+                            zw.write_all(&data)?;
+                        }
+                    }
+                }
+            }
+        }
+        zw.finish()?;
+    }
+    Ok(buf.into_inner())
+}
+
+pub fn make_report_file(cfg: &Value, info_text: &str) -> std::io::Result<PathBuf> {
+    let out = desktop_dir().join(file_name());
+    let bytes = zip_bytes(cfg, true, None, info_text)?;
+    std::fs::write(&out, bytes)?;
+    Ok(out)
+}
+
+pub fn show_in_explorer(path: &Path) {
+    #[cfg(target_os = "windows")]
+    {
+        let _ = std::process::Command::new("explorer")
+            .arg("/select,")
+            .arg(path)
+            .spawn();
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = path;
+    }
+}

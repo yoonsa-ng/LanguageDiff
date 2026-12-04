@@ -1,0 +1,1382 @@
+use eframe::egui;
+use serde_json::{json, Map, Value};
+use std::collections::{HashMap, HashSet};
+use std::sync::{mpsc, Arc};
+use std::time::Instant;
+
+use crate::azure_regions::{display_label, normalize_region, REGIONS};
+use crate::fonts::install_fonts;
+use crate::key_guide::KeyGuideState;
+use crate::recap::RecapState;
+use crate::report::ReportState;
+use ld_core::config::save;
+use ld_core::i18n::{set_language, t, t_fmt, UI_LANGUAGES};
+use ld_core::languages::{target_name, READ, TARGETS};
+use ld_core::phrases::{PhraseBook, Recap, MASTERED};
+use ld_translate::offline;
+use ld_translate::Translator;
+use ld_vision::capture::{list_monitors, MonitorRect};
+
+#[derive(Debug, Clone)]
+pub enum UiAction {
+    Saved(Value),
+    ToggleMoveMode,
+    Recalibrate,
+    MarkChat,
+    OpenRecap,
+    Quit,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SettingsTab {
+    Languages,
+    Translation,
+    Overlay,
+    Timers,
+    Hotkeys,
+    Performance,
+    Recap,
+}
+
+#[derive(Debug, Clone)]
+struct KeyTestResult {
+    service: String,
+    ok: bool,
+    message: String,
+}
+
+pub struct SettingsApp {
+    pub cfg: Value,
+    pub saved_cfg: Value,
+    pub tab: SettingsTab,
+    pub status_text: String,
+    pub move_mode_active: bool,
+    pub info_text: String,
+    pub book: Arc<PhraseBook>,
+
+    // Sub-windows
+    pub recap: RecapState,
+    pub report: ReportState,
+    pub guide: KeyGuideState,
+
+    // Transient UI state
+    saved_flash_until: Option<Instant>,
+    confirm_quit: bool,
+    allow_close_now: bool,
+    show_deepl_key: bool,
+    show_azure_key: bool,
+    show_google_key: bool,
+    deepl_test_msg: String,
+    deepl_testing: bool,
+    azure_test_msg: String,
+    azure_testing: bool,
+    google_test_msg: String,
+    test_rx: mpsc::Receiver<KeyTestResult>,
+    test_tx: mpsc::Sender<KeyTestResult>,
+
+    // Offline packs UI state (even when ct2 feature disabled)
+    offline_checks: HashMap<String, bool>,
+    offline_status: String,
+
+    // Timers override input
+    new_ov_key: String,
+    new_ov_secs: String,
+
+    // Hotkeys capture state
+    listening_hotkey: Option<String>,
+    hotkey_error: String,
+
+    // Performance monitor list
+    monitors: Vec<MonitorRect>,
+
+    // Recap known words list cache
+    known_cache: Vec<(String, String)>,
+
+    // Callbacks / host channel
+    action_tx: mpsc::Sender<UiAction>,
+    on_tick: Option<Box<dyn FnMut(&egui::Context, &mut SettingsApp)>>,
+    fonts_installed: bool,
+}
+
+impl SettingsApp {
+    pub fn new(
+        cfg: Value,
+        book: Arc<PhraseBook>,
+        info_text: String,
+        action_tx: mpsc::Sender<UiAction>,
+        on_tick: Option<Box<dyn FnMut(&egui::Context, &mut SettingsApp)>>,
+    ) -> Self {
+        let (test_tx, test_rx) = mpsc::channel();
+        let monitors = list_monitors();
+        let installed = offline::installed_packs();
+        let mut offline_checks = HashMap::new();
+        for id in installed {
+            offline_checks.insert(id, true);
+        }
+        let known_cache: Vec<(String, String)> = book
+            .known()
+            .into_iter()
+            .collect();
+
+        Self {
+            saved_cfg: cfg.clone(),
+            cfg,
+            tab: SettingsTab::Languages,
+            status_text: t("starting"),
+            move_mode_active: false,
+            info_text,
+            book,
+            recap: RecapState::default(),
+            report: ReportState::default(),
+            guide: KeyGuideState::default(),
+            saved_flash_until: None,
+            confirm_quit: false,
+            allow_close_now: false,
+            show_deepl_key: false,
+            show_azure_key: false,
+            show_google_key: false,
+            deepl_test_msg: String::new(),
+            deepl_testing: false,
+            azure_test_msg: String::new(),
+            azure_testing: false,
+            google_test_msg: String::new(),
+            test_rx,
+            test_tx,
+            offline_checks,
+            offline_status: String::new(),
+            new_ov_key: String::new(),
+            new_ov_secs: "300".to_string(),
+            listening_hotkey: None,
+            hotkey_error: String::new(),
+            monitors,
+            known_cache,
+            action_tx,
+            on_tick,
+            fonts_installed: false,
+        }
+    }
+
+    pub fn is_dirty(&self) -> bool {
+        self.cfg != self.saved_cfg
+    }
+
+    pub fn refresh_known(&mut self) {
+        self.known_cache = self
+            .book
+            .known()
+            .into_iter()
+            .collect();
+    }
+
+    pub fn open_recap(&mut self, recap: Option<Recap>) {
+        self.recap.show_recap(recap);
+    }
+
+    fn save_config(&mut self) -> bool {
+        if let Some(err) = self.validate_hotkeys() {
+            self.hotkey_error = err;
+            self.tab = SettingsTab::Hotkeys;
+            return false;
+        }
+        self.hotkey_error.clear();
+        if let Some(app) = self.cfg.get_mut("app").and_then(|v| v.as_object_mut()) {
+            app.insert("setup_done".to_string(), Value::Bool(true));
+        }
+        let ui_lang = self.cfg["app"]["ui_language"].as_str().unwrap_or("auto");
+        set_language(ui_lang);
+        let _ = save(&self.cfg);
+        self.saved_cfg = self.cfg.clone();
+        self.saved_flash_until = Some(Instant::now() + std::time::Duration::from_secs(2));
+        let _ = self.action_tx.send(UiAction::Saved(self.cfg.clone()));
+        true
+    }
+
+    fn validate_hotkeys(&self) -> Option<String> {
+        let keys = [
+            "toggle_overlay",
+            "pause",
+            "move_mode",
+            "recalibrate",
+            "quit",
+        ];
+        let mut seen: HashSet<String> = HashSet::new();
+        for k in keys {
+            let combo = self.cfg["hotkeys"][k]
+                .as_str()
+                .unwrap_or("")
+                .trim()
+                .to_lowercase();
+            if combo.is_empty() {
+                continue;
+            }
+            if !seen.insert(combo.clone()) {
+                return Some(t_fmt("{combo} is used for two actions.", &[("combo", &combo)]));
+            }
+            if let Err(err) = ld_win::hotkeys::parse(&combo) {
+                return Some(t_fmt(
+                    "Hotkey for “{name}”: {err}",
+                    &[("name", k), ("err", &err)],
+                ));
+            }
+        }
+        None
+    }
+
+    fn spawn_key_test(&mut self, service: &str) {
+        let tx = self.test_tx.clone();
+        let cfg = self.cfg.clone();
+        let svc = service.to_string();
+        if svc == "deepl" {
+            let key = cfg["translation"]["deepl_api_key"].as_str().unwrap_or("").trim().to_string();
+            if key.is_empty() {
+                self.deepl_test_msg = t("no key entered");
+                return;
+            }
+            self.deepl_testing = true;
+            self.deepl_test_msg = t("testing…");
+            std::thread::spawn(move || {
+                let tr = Translator::new(
+                    vec!["deepl".to_string()],
+                    key,
+                    String::new(),
+                    String::new(),
+                    String::new(),
+                    "en".to_string(),
+                );
+                let msg = match tr.deepl_usage() {
+                    Ok((used, limit)) => (
+                        true,
+                        if limit > 0 {
+                            t_fmt(
+                                "✔ works — {used} of {limit} characters used",
+                                &[("used", &used.to_string()), ("limit", &limit.to_string())],
+                            )
+                        } else {
+                            t("✔ works")
+                        },
+                    ),
+                    Err(e) => {
+                        let m = if e.contains("403") || e.contains("401") {
+                            t("✘ key not accepted")
+                        } else if e.contains("456") {
+                            t("✘ free characters used up")
+                        } else {
+                            format!("✘ {e}")
+                        };
+                        (false, m)
+                    }
+                };
+                let _ = tx.send(KeyTestResult {
+                    service: "deepl".to_string(),
+                    ok: msg.0,
+                    message: msg.1,
+                });
+            });
+        } else if svc == "azure" {
+            let key = cfg["translation"]["azure_key"].as_str().unwrap_or("").trim().to_string();
+            let region = cfg["translation"]["azure_region"].as_str().unwrap_or("").trim().to_string();
+            if key.is_empty() {
+                self.azure_test_msg = t("no key entered");
+                return;
+            }
+            self.azure_testing = true;
+            self.azure_test_msg = t("testing…");
+            std::thread::spawn(move || {
+                let mut tr = Translator::new(
+                    vec!["azure".to_string()],
+                    String::new(),
+                    String::new(),
+                    key,
+                    region,
+                    "en".to_string(),
+                );
+                let (out, ok) = tr.translate("hola");
+                let last_err = tr.last_error.as_deref().unwrap_or("");
+                let message = if ok && !out.is_empty() {
+                    t("✔ works")
+                } else if last_err.contains("401") || last_err.contains("403") {
+                    t("✘ key not accepted (or wrong region)")
+                } else if last_err.contains("403001") {
+                    t("✘ free characters used up")
+                } else if !last_err.is_empty() {
+                    format!("✘ {last_err}")
+                } else {
+                    t("✘ key not accepted (or wrong region)")
+                };
+                let _ = tx.send(KeyTestResult {
+                    service: "azure".to_string(),
+                    ok: ok && !out.is_empty(),
+                    message,
+                });
+            });
+        } else if svc == "google" {
+            let key = cfg["translation"]["google_api_key"].as_str().unwrap_or("").trim().to_string();
+            if key.is_empty() {
+                self.google_test_msg = t("no key entered");
+                return;
+            }
+            self.google_test_msg = t("testing…");
+            std::thread::spawn(move || {
+                let mut tr = Translator::new(
+                    vec!["google".to_string()],
+                    String::new(),
+                    key,
+                    String::new(),
+                    String::new(),
+                    "en".to_string(),
+                );
+                let (out, ok) = tr.translate("hola");
+                let last_err = tr.last_error.as_deref().unwrap_or("");
+                let message = if ok && !out.is_empty() {
+                    t("✔ works")
+                } else if !last_err.is_empty() {
+                    format!("✘ {last_err}")
+                } else {
+                    t("✘ key not accepted")
+                };
+                let _ = tx.send(KeyTestResult {
+                    service: "google".to_string(),
+                    ok: ok && !out.is_empty(),
+                    message,
+                });
+            });
+        }
+    }
+
+    fn drain_key_tests(&mut self) {
+        while let Ok(res) = self.test_rx.try_recv() {
+            match res.service.as_str() {
+                "deepl" => {
+                    self.deepl_testing = false;
+                    self.deepl_test_msg = res.message;
+                }
+                "azure" => {
+                    self.azure_testing = false;
+                    self.azure_test_msg = res.message;
+                }
+                "google" => {
+                    self.google_test_msg = res.message;
+                }
+                _ => {}
+            }
+            let _ = res.ok;
+        }
+    }
+
+    fn draw_sub_viewports(&mut self, ctx: &egui::Context) {
+        if self.guide.open {
+            let title = t_fmt(
+                "Get a free {name} key",
+                &[(
+                    "name",
+                    if self.guide.service == "azure" {
+                        "Microsoft Azure Translator"
+                    } else {
+                        "DeepL"
+                    },
+                )],
+            );
+            let mut open = self.guide.open;
+            let mut applied = None;
+            ctx.show_viewport_immediate(
+                egui::ViewportId::from_hash_of("ld_key_guide"),
+                egui::ViewportBuilder::default()
+                    .with_title(title)
+                    .with_inner_size([640.0, 720.0]),
+                |vctx, _| {
+                    if vctx.input(|i| i.viewport().close_requested()) {
+                        open = false;
+                    }
+                    applied = self.guide.draw(vctx);
+                },
+            );
+            if !self.guide.open || !open {
+                self.guide.open = false;
+            }
+            if let Some((svc, key, region)) = applied {
+                if svc == "azure" {
+                    self.cfg["translation"]["azure_key"] = Value::String(key);
+                    self.cfg["translation"]["azure_region"] = Value::String(region);
+                    self.spawn_key_test("azure");
+                } else {
+                    self.cfg["translation"]["deepl_api_key"] = Value::String(key);
+                    self.spawn_key_test("deepl");
+                }
+            }
+        }
+
+        if self.recap.open {
+            let mut open = self.recap.open;
+            ctx.show_viewport_immediate(
+                egui::ViewportId::from_hash_of("ld_recap"),
+                egui::ViewportBuilder::default()
+                    .with_title(t("Last game's phrases"))
+                    .with_inner_size([560.0, 620.0])
+                    .with_always_on_top(),
+                |vctx, _| {
+                    if vctx.input(|i| i.viewport().close_requested()) {
+                        open = false;
+                    }
+                    self.recap.draw(vctx, &self.book);
+                },
+            );
+            if !self.recap.open || !open {
+                self.recap.open = false;
+                self.refresh_known();
+            }
+        }
+
+        if self.report.open {
+            let mut open = self.report.open;
+            let cfg_c = self.cfg.clone();
+            let info = self.info_text.clone();
+            ctx.show_viewport_immediate(
+                egui::ViewportId::from_hash_of("ld_report"),
+                egui::ViewportBuilder::default()
+                    .with_title(t("Report a problem"))
+                    .with_inner_size([540.0, 520.0]),
+                |vctx, _| {
+                    if vctx.input(|i| i.viewport().close_requested()) {
+                        open = false;
+                    }
+                    self.report.draw(vctx, &cfg_c, &info);
+                },
+            );
+            if !self.report.open || !open {
+                self.report.open = false;
+            }
+        }
+    }
+
+    fn draw_languages_tab(&mut self, ui: &mut egui::Ui) {
+        ui.heading(t("Languages"));
+        ui.add_space(6.0);
+
+        // UI language selector
+        let mut ui_lang = self.cfg["app"]["ui_language"]
+            .as_str()
+            .unwrap_or("auto")
+            .to_string();
+        let prev_ui = ui_lang.clone();
+        let ui_label = if ui_lang == "auto" {
+            t("Same as Windows")
+        } else {
+            UI_LANGUAGES
+                .iter()
+                .find(|(c, _)| *c == ui_lang)
+                .map(|(_, n)| (*n).to_string())
+                .unwrap_or_else(|| ui_lang.clone())
+        };
+        ui.horizontal(|ui| {
+            ui.label(t("App language:"));
+            egui::ComboBox::from_id_salt("ui_lang_combo")
+                .selected_text(ui_label)
+                .show_ui(ui, |ui| {
+                    ui.selectable_value(&mut ui_lang, "auto".to_string(), t("Same as Windows"));
+                    for &(code, name) in UI_LANGUAGES {
+                        ui.selectable_value(&mut ui_lang, code.to_string(), name);
+                    }
+                });
+        });
+        if ui_lang != prev_ui {
+            self.cfg["app"]["ui_language"] = Value::String(ui_lang.clone());
+            set_language(&ui_lang);
+        }
+
+        ui.add_space(6.0);
+        // Target translation language
+        let mut target = self.cfg["languages"]["target"]
+            .as_str()
+            .unwrap_or("en")
+            .to_string();
+        let tgt_label = target_name(&target).to_string();
+        ui.horizontal(|ui| {
+            ui.label(t("Translate chat into:"));
+            egui::ComboBox::from_id_salt("target_lang_combo")
+                .selected_text(t(&tgt_label))
+                .show_ui(ui, |ui| {
+                    for spec in TARGETS {
+                        ui.selectable_value(&mut target, spec.code.to_string(), t(spec.name));
+                    }
+                });
+        });
+        self.cfg["languages"]["target"] = Value::String(target);
+        ui.label(egui::RichText::new(t("Messages already in this language are shown as they are.")).small().weak());
+
+        ui.add_space(10.0);
+        ui.group(|ui| {
+            ui.set_min_width(ui.available_width());
+            ui.strong(t("Chat languages to read"));
+            ui.add_space(4.0);
+            let mut active: Vec<String> = self.cfg["languages"]["read"]
+                .as_array()
+                .map(|arr| {
+                    arr.iter()
+                        .filter_map(|v| v.as_str().map(|s| s.to_string()))
+                        .collect()
+                })
+                .unwrap_or_else(|| vec!["latin".to_string()]);
+
+            for spec in READ {
+                let mut checked = active.iter().any(|k| k == spec.key);
+                let label = if spec.available {
+                    t(spec.label)
+                } else {
+                    format!("{} {}", t(spec.label), t("(coming soon)"))
+                };
+                let resp = ui.add_enabled(spec.available, egui::Checkbox::new(&mut checked, label));
+                if resp.changed() {
+                    if checked && !active.iter().any(|k| k == spec.key) {
+                        active.push(spec.key.to_string());
+                    } else if !checked && active.len() > 1 {
+                        active.retain(|k| k != spec.key);
+                    }
+                }
+            }
+            if active.is_empty() {
+                active.push("latin".to_string());
+            }
+            self.cfg["languages"]["read"] = Value::Array(active.into_iter().map(Value::String).collect());
+
+            ui.add_space(4.0);
+            ui.label(
+                egui::RichText::new(t_fmt(
+                    "Each extra script adds a little reading work, so only tick what you see in your games. Chat timestamps must be on in League ({path}): the app finds chat lines by them. Cooldown timers need an English game client.",
+                    &[("path", "Esc -> Interface -> Chat -> Show Timestamps")],
+                ))
+                .small()
+                .weak(),
+            );
+        });
+    }
+
+    fn draw_translation_tab(&mut self, ui: &mut egui::Ui) {
+        ui.heading(t("Translation"));
+        ui.add_space(4.0);
+        ui.label(
+            egui::RichText::new(t("Online services translate much better than the offline one. Free plans: DeepL API Free gives a one-time 1,000,000 characters; Azure Translator F0 gives 2,000,000 characters every month."))
+                .small()
+                .weak(),
+        );
+        ui.add_space(8.0);
+
+        // Online services order & keys
+        ui.group(|ui| {
+            ui.set_min_width(ui.available_width());
+            ui.strong(t("Online services, tried from the top"));
+            ui.label(
+                egui::RichText::new(t("If the first service fails, runs out of free characters or leaves a message untranslated, the next one takes over. Untick a service to stop using it."))
+                    .small()
+                    .weak(),
+            );
+            ui.add_space(4.0);
+
+            let mut active: Vec<String> = self.cfg["translation"]["backend"]
+                .as_array()
+                .map(|a| a.iter().filter_map(|v| v.as_str().map(String::from)).collect())
+                .unwrap_or_else(|| vec!["azure".into(), "deepl".into(), "argos".into()]);
+            // Ensure google / known items appear in order selector cleanly
+            let all_known = ["azure", "deepl", "google", "argos"];
+            let mut order: Vec<String> = active.clone();
+            for k in all_known {
+                if !order.iter().any(|x| x == k) {
+                    order.push(k.to_string());
+                }
+            }
+
+            let mut swap_req: Option<(usize, usize)> = None;
+            for (i, svc) in order.iter().enumerate() {
+                let mut enabled = active.iter().any(|x| x == svc);
+                let label = match svc.as_str() {
+                    "azure" => "Azure Translator".to_string(),
+                    "deepl" => "DeepL".to_string(),
+                    "google" => "Google Translate".to_string(),
+                    "argos" => t("Offline translator"),
+                    other => other.to_string(),
+                };
+                ui.horizontal(|ui| {
+                    if ui.checkbox(&mut enabled, label).changed() {
+                        if enabled && !active.iter().any(|x| x == svc) {
+                            active.push(svc.clone());
+                        } else if !enabled {
+                            active.retain(|x| x != svc);
+                        }
+                    }
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if ui.add_enabled(i + 1 < order.len(), egui::Button::new(t("Move down"))).clicked() {
+                            swap_req = Some((i, i + 1));
+                        }
+                        if ui.add_enabled(i > 0, egui::Button::new(t("Move up"))).clicked() {
+                            swap_req = Some((i, i - 1));
+                        }
+                    });
+                });
+            }
+            if let Some((a, b)) = swap_req {
+                order.swap(a, b);
+                active = order
+                    .into_iter()
+                    .filter(|s| active.iter().any(|x| x == s))
+                    .collect();
+            }
+            self.cfg["translation"]["backend"] =
+                Value::Array(active.into_iter().map(Value::String).collect());
+        });
+
+        ui.add_space(6.0);
+        // Azure credentials
+        ui.group(|ui| {
+            ui.set_min_width(ui.available_width());
+            ui.strong("Azure Translator");
+            egui::Grid::new("azure_cred_grid").num_columns(4).show(ui, |ui| {
+                ui.label(t("Key:"));
+                let mut akey = self.cfg["translation"]["azure_key"].as_str().unwrap_or("").to_string();
+                let resp = ui.add(
+                    egui::TextEdit::singleline(&mut akey)
+                        .password(!self.show_azure_key)
+                        .desired_width(240.0),
+                );
+                if resp.changed() {
+                    self.cfg["translation"]["azure_key"] = Value::String(akey);
+                }
+                ui.checkbox(&mut self.show_azure_key, t("show"));
+                if ui.add_enabled(!self.azure_testing, egui::Button::new(t("Test"))).clicked() {
+                    self.spawn_key_test("azure");
+                }
+                ui.end_row();
+
+                ui.label(t("Region:"));
+                let mut region = self.cfg["translation"]["azure_region"].as_str().unwrap_or("").to_string();
+                egui::ComboBox::from_id_salt("settings_azure_region")
+                    .selected_text(display_label(&region))
+                    .width(240.0)
+                    .show_ui(ui, |ui| {
+                        ui.selectable_value(&mut region, String::new(), t("Global (no region)"));
+                        for &(code, label) in REGIONS {
+                            ui.selectable_value(&mut region, code.to_string(), format!("{label} ({code})"));
+                        }
+                    });
+                self.cfg["translation"]["azure_region"] = Value::String(normalize_region(&region));
+                if !self.azure_test_msg.is_empty() {
+                    ui.label(&self.azure_test_msg);
+                }
+                ui.end_row();
+            });
+            ui.label(
+                egui::RichText::new(t("Free key: Azure portal → create a Translator resource, pricing tier F0 → Keys and Endpoint."))
+                    .small()
+                    .weak(),
+            );
+            if ui.link(t("How to get a free Azure key (2,000,000 characters every month), step by step")).clicked() {
+                let reg = self.cfg["translation"]["azure_region"].as_str().unwrap_or("").to_string();
+                self.guide.open_for("azure", &reg);
+            }
+        });
+
+        ui.add_space(6.0);
+        // DeepL credentials
+        ui.group(|ui| {
+            ui.set_min_width(ui.available_width());
+            ui.strong("DeepL");
+            ui.horizontal(|ui| {
+                ui.label(t("API key:"));
+                let mut dkey = self.cfg["translation"]["deepl_api_key"].as_str().unwrap_or("").to_string();
+                let resp = ui.add(
+                    egui::TextEdit::singleline(&mut dkey)
+                        .password(!self.show_deepl_key)
+                        .desired_width(240.0),
+                );
+                if resp.changed() {
+                    self.cfg["translation"]["deepl_api_key"] = Value::String(dkey);
+                }
+                ui.checkbox(&mut self.show_deepl_key, t("show"));
+                if ui.add_enabled(!self.deepl_testing, egui::Button::new(t("Test"))).clicked() {
+                    self.spawn_key_test("deepl");
+                }
+                if !self.deepl_test_msg.is_empty() {
+                    ui.label(&self.deepl_test_msg);
+                }
+            });
+            ui.label(
+                egui::RichText::new(t("Free key: deepl.com/pro-api → Developer plan (free). Free keys end in :fx."))
+                    .small()
+                    .weak(),
+            );
+            if ui.link(t("How to get a free DeepL key (1,000,000 characters once), step by step")).clicked() {
+                self.guide.open_for("deepl", "");
+            }
+        });
+
+        ui.add_space(6.0);
+        // Google Cloud Translate credentials (explicitly requested in prompt)
+        ui.group(|ui| {
+            ui.set_min_width(ui.available_width());
+            ui.strong("Google Cloud Translate");
+            ui.horizontal(|ui| {
+                ui.label(t("API key:"));
+                let mut gkey = self.cfg["translation"]["google_api_key"].as_str().unwrap_or("").to_string();
+                let resp = ui.add(
+                    egui::TextEdit::singleline(&mut gkey)
+                        .password(!self.show_google_key)
+                        .desired_width(240.0),
+                );
+                if resp.changed() {
+                    self.cfg["translation"]["google_api_key"] = Value::String(gkey);
+                }
+                ui.checkbox(&mut self.show_google_key, t("show"));
+                if ui.button(t("Test")).clicked() {
+                    self.spawn_key_test("google");
+                }
+                if !self.google_test_msg.is_empty() {
+                    ui.label(&self.google_test_msg);
+                }
+            });
+        });
+
+        ui.add_space(6.0);
+        // Offline packs section
+        ui.group(|ui| {
+            ui.set_min_width(ui.available_width());
+            ui.strong(t("Offline translator"));
+            if !offline::libraries_ok() {
+                ui.label(egui::RichText::new(t("Not available in this version.")).weak());
+            } else {
+                let installed = offline::installed_packs();
+                ui.label(t_fmt("Installed packs: {n}", &[("n", &installed.len().to_string())]));
+                ui.label(egui::RichText::new(t("The all-language model translates any chat language straight into the language chosen above. Packs for single languages are a little better for some. Tick what you want, then press Apply.")).small().weak());
+                let m2m_checked = self.offline_checks.entry(offline::M2M.to_string()).or_insert(false);
+                ui.checkbox(
+                    m2m_checked,
+                    format!("{} ({} MB — {})", t("All languages, direct (M2M-100)"), offline::M2M_MB, t("recommended: covers Korean and every language without its own pack")),
+                );
+                if !self.offline_status.is_empty() {
+                    ui.label(&self.offline_status);
+                }
+            }
+        });
+
+        ui.add_space(6.0);
+        // Extras
+        ui.group(|ui| {
+            ui.set_min_width(ui.available_width());
+            ui.strong(t("Extras"));
+            bool_checkbox(ui, &mut self.cfg["translation"]["show_original"], t("Show the original message under each translation"));
+            bool_checkbox(ui, &mut self.cfg["translation"]["lobby_chat"], t("Translate the client's chat too (champ select, party and post-game lobby)"));
+            bool_checkbox(ui, &mut self.cfg["translation"]["tone_badges"], t("Show a badge for what each message is for: Shotcall, Question or Flame"));
+            bool_checkbox(ui, &mut self.cfg["translation"]["tilt_radar"], t("Mark players whose messages keep getting angrier as Tilted"));
+            bool_checkbox(ui, &mut self.cfg["translation"]["phrase_recap"], t("After each game, show the words and phrases to learn from its chat"));
+        });
+    }
+
+    fn draw_overlay_tab(&mut self, ui: &mut egui::Ui) {
+        ui.heading(t("Overlay"));
+        ui.add_space(6.0);
+
+        let mut auto_pos = self.cfg["overlay"]["auto_position"].as_bool().unwrap_or(true);
+        let mut auto_side = self.cfg["overlay"]["auto_side"]
+            .as_str()
+            .unwrap_or("above")
+            .to_string();
+        let mut mode = if !auto_pos {
+            "manual"
+        } else if auto_side == "below" {
+            "below"
+        } else {
+            "above"
+        };
+        ui.horizontal(|ui| {
+            ui.label(t("Overlay position:"));
+            ui.radio_value(&mut mode, "above", t("Above the game's chat box (automatic)"));
+            ui.radio_value(&mut mode, "below", t("Under the game's chat box (automatic)"));
+            ui.radio_value(&mut mode, "manual", t("Where I drag it"));
+        });
+        match mode {
+            "manual" => auto_pos = false,
+            "below" => {
+                auto_pos = true;
+                auto_side = "below".to_string();
+            }
+            _ => {
+                auto_pos = true;
+                auto_side = "above".to_string();
+            }
+        }
+        self.cfg["overlay"]["auto_position"] = Value::Bool(auto_pos);
+        self.cfg["overlay"]["auto_side"] = Value::String(auto_side);
+
+        ui.add_space(6.0);
+        egui::Grid::new("overlay_grid").num_columns(2).show(ui, |ui| {
+            ui.label(t("Text size:"));
+            let mut fs = self.cfg["overlay"]["font_size"].as_i64().unwrap_or(13).clamp(8, 28) as i32;
+            ui.add(egui::Slider::new(&mut fs, 8..=28).suffix(" px"));
+            self.cfg["overlay"]["font_size"] = json!(fs);
+            ui.end_row();
+
+            ui.label(t("Messages shown:"));
+            let mut ml = self.cfg["overlay"]["max_lines"].as_i64().unwrap_or(8).clamp(1, 20) as i32;
+            ui.add(egui::Slider::new(&mut ml, 1..=20).suffix(format!(" {}", t("lines"))));
+            self.cfg["overlay"]["max_lines"] = json!(ml);
+            ui.end_row();
+
+            ui.label(t("Width:"));
+            let mut w = self.cfg["overlay"]["width"].as_i64().unwrap_or(520).clamp(240, 1000) as i32;
+            ui.add(egui::Slider::new(&mut w, 240..=1000).suffix(" px"));
+            self.cfg["overlay"]["width"] = json!(w);
+            ui.end_row();
+
+            ui.label(t("Background darkness:"));
+            let mut op = (self.cfg["overlay"]["opacity"].as_f64().unwrap_or(0.45) * 100.0).round() as i32;
+            ui.add(egui::Slider::new(&mut op, 5..=95).suffix("%"));
+            self.cfg["overlay"]["opacity"] = json!((op as f64) / 100.0);
+            ui.end_row();
+
+            ui.label(t("Messages disappear after:"));
+            let mut ls = self.cfg["overlay"]["line_seconds"].as_i64().unwrap_or(25).clamp(0, 120) as i32;
+            ui.horizontal(|ui| {
+                ui.add(egui::Slider::new(&mut ls, 0..=120).suffix(" s"));
+                if ls == 0 {
+                    ui.label(egui::RichText::new(t("never (newer messages push old ones out)")).small().weak());
+                }
+            });
+            self.cfg["overlay"]["line_seconds"] = json!(ls);
+            ui.end_row();
+        });
+
+        ui.add_space(6.0);
+        bool_checkbox(ui, &mut self.cfg["overlay"]["only_in_game"], t("Only show the overlay while a game is open"));
+        bool_checkbox(ui, &mut self.cfg["overlay"]["clear_after_game"], t("Clear all messages when the game ends"));
+        bool_checkbox(ui, &mut self.cfg["overlay"]["hide_from_capture"], t("Hide the overlay from screenshots and recordings"));
+
+        ui.add_space(8.0);
+        ui.horizontal(|ui| {
+            let mv_lbl = if self.move_mode_active {
+                t("Moving: drag the overlay, then press the move hotkey (or this button) again to lock it.")
+            } else {
+                t("Move the overlay…")
+            };
+            if ui.button(mv_lbl).clicked() {
+                let _ = self.action_tx.send(UiAction::ToggleMoveMode);
+            }
+            if ui.button(t("Mark the chat box by hand…")).clicked() {
+                let _ = self.action_tx.send(UiAction::MarkChat);
+            }
+            if ui.button(t("Find the chat box again")).clicked() {
+                let _ = self.action_tx.send(UiAction::Recalibrate);
+            }
+        });
+    }
+
+    fn draw_timers_tab(&mut self, ui: &mut egui::Ui) {
+        ui.heading(t("Timers"));
+        ui.add_space(4.0);
+        bool_checkbox(ui, &mut self.cfg["timers"]["enabled"], t("Show enemy cooldown timers"));
+        ui.label(
+            egui::RichText::new(t("When a teammate pings an enemy summoner spell or ultimate (\"Ahri used Flash\"), a countdown appears above the chat. Uses base cooldowns (no ability haste). Works with the English game client for now."))
+                .small()
+                .weak(),
+        );
+        ui.add_space(6.0);
+        bool_checkbox(ui, &mut self.cfg["timers"]["scoreboard_levels"], t("Read enemy levels from the Tab scoreboard (for ultimate cooldowns)"));
+        ui.label(
+            egui::RichText::new(t("While you hold Tab, the app reads the enemies' levels so ultimate timers use the right rank. Only the middle of the game window is read."))
+                .small()
+                .weak(),
+        );
+
+        ui.add_space(10.0);
+        ui.group(|ui| {
+            ui.set_min_width(ui.available_width());
+            ui.strong("Tracked spells");
+            let current_val = self.cfg["timers"]["spells"].clone();
+            let mut mode = match &current_val {
+                Value::String(s) if s == "all" => "all",
+                Value::Array(_) => "custom",
+                _ => "all",
+            };
+            ui.horizontal(|ui| {
+                ui.radio_value(&mut mode, "all", "All summoners & Ultimates (all)");
+                ui.radio_value(&mut mode, "flash_r", "Flash + Ultimates only");
+                ui.radio_value(&mut mode, "flash_only", "Flash only");
+                ui.radio_value(&mut mode, "custom", "Custom list");
+            });
+            match mode {
+                "all" => self.cfg["timers"]["spells"] = Value::String("all".to_string()),
+                "flash_r" => {
+                    self.cfg["timers"]["spells"] = json!(["Flash", "R"]);
+                }
+                "flash_only" => {
+                    self.cfg["timers"]["spells"] = json!(["Flash"]);
+                }
+                _ => {
+                    let mut list: Vec<String> = self.cfg["timers"]["spells"]
+                        .as_array()
+                        .map(|a| a.iter().filter_map(|v| v.as_str().map(String::from)).collect())
+                        .unwrap_or_else(|| vec!["Flash".into(), "R".into()]);
+                    let candidates = ["Flash", "Teleport", "Ignite", "Exhaust", "Heal", "Barrier", "Ghost", "Cleanse", "Smite", "R"];
+                    ui.horizontal_wrapped(|ui| {
+                        for sp in candidates {
+                            let mut has = list.iter().any(|x| x == sp);
+                            if ui.checkbox(&mut has, sp).changed() {
+                                if has && !list.iter().any(|x| x == sp) {
+                                    list.push(sp.to_string());
+                                } else if !has {
+                                    list.retain(|x| x != sp);
+                                }
+                            }
+                        }
+                    });
+                    self.cfg["timers"]["spells"] = Value::Array(list.into_iter().map(Value::String).collect());
+                }
+            }
+        });
+
+        ui.add_space(8.0);
+        ui.group(|ui| {
+            ui.set_min_width(ui.available_width());
+            ui.strong("Cooldown overrides (seconds)");
+            let mut ov_map: Map<String, Value> = self.cfg["timers"]["overrides"]
+                .as_object()
+                .cloned()
+                .unwrap_or_default();
+            let mut to_remove = None;
+            let keys: Vec<String> = ov_map.keys().cloned().collect();
+            for k in keys {
+                let mut val = ov_map[&k].as_f64().unwrap_or(300.0);
+                ui.horizontal(|ui| {
+                    ui.label(&k);
+                    if ui.add(egui::DragValue::new(&mut val).range(1.0..=1000.0).suffix(" s")).changed() {
+                        ov_map.insert(k.clone(), json!(val));
+                    }
+                    if ui.small_button("×").clicked() {
+                        to_remove = Some(k.clone());
+                    }
+                });
+            }
+            if let Some(k) = to_remove {
+                ov_map.remove(&k);
+            }
+            ui.horizontal(|ui| {
+                ui.add(egui::TextEdit::singleline(&mut self.new_ov_key).hint_text("Spell (e.g. Flash or Ahri R)").desired_width(180.0));
+                ui.add(egui::TextEdit::singleline(&mut self.new_ov_secs).desired_width(70.0));
+                if ui.button("Add override").clicked() {
+                    let k = self.new_ov_key.trim().to_string();
+                    if let Ok(s) = self.new_ov_secs.trim().parse::<f64>() {
+                        if !k.is_empty() && s > 0.0 {
+                            ov_map.insert(k, json!(s));
+                            self.new_ov_key.clear();
+                        }
+                    }
+                }
+            });
+            self.cfg["timers"]["overrides"] = Value::Object(ov_map);
+        });
+    }
+
+    fn draw_hotkeys_tab(&mut self, ui: &mut egui::Ui) {
+        ui.heading(t("Hotkeys"));
+        ui.add_space(4.0);
+        ui.label(egui::RichText::new(t("Click a box and press the new key combination. Use Ctrl/Alt/Shift plus a key that League doesn't use.")).small().weak());
+        ui_rich_html(ui, &t("<b>Hotkeys don't work while League is the active window</b>: the game keeps the keyboard to itself. Alt+Tab out of the game first (or use the tray icon)."));
+        ui.add_space(8.0);
+
+        // Capture key event if listening
+        if let Some(ref action_key) = self.listening_hotkey.clone() {
+            if let Some(combo) = capture_key_combo(ui.ctx()) {
+                if combo == "__CANCEL__" {
+                    self.listening_hotkey = None;
+                } else {
+                    self.cfg["hotkeys"][action_key] = Value::String(combo);
+                    self.listening_hotkey = None;
+                    self.hotkey_error = self.validate_hotkeys().unwrap_or_default();
+                }
+            }
+        }
+
+        let rows = [
+            ("toggle_overlay", t("Show / hide the overlay")),
+            ("pause", t("Pause / resume reading chat")),
+            ("move_mode", t("Move the overlay (press again to lock)")),
+            ("recalibrate", t("Mark the chat box by hand")),
+            ("quit", t("Quit the app")),
+        ];
+
+        egui::Grid::new("hotkeys_grid").num_columns(3).show(ui, |ui| {
+            for (k, label) in rows {
+                ui.label(label);
+                let val = self.cfg["hotkeys"][k].as_str().unwrap_or("").to_string();
+                let is_listening = self.listening_hotkey.as_deref() == Some(k);
+                let btn_text = if is_listening {
+                    "Press keys… (Esc = cancel)".to_string()
+                } else if val.is_empty() {
+                    "(none)".to_string()
+                } else {
+                    val.clone()
+                };
+                if ui.add_sized([180.0, 24.0], egui::Button::new(btn_text)).clicked() {
+                    self.listening_hotkey = Some(k.to_string());
+                }
+                if ui.small_button("Clear").clicked() {
+                    self.cfg["hotkeys"][k] = Value::String(String::new());
+                    if is_listening {
+                        self.listening_hotkey = None;
+                    }
+                    self.hotkey_error = self.validate_hotkeys().unwrap_or_default();
+                }
+                ui.end_row();
+            }
+        });
+
+        if !self.hotkey_error.is_empty() {
+            ui.add_space(6.0);
+            ui.colored_label(egui::Color32::from_rgb(220, 90, 90), &self.hotkey_error);
+        }
+    }
+
+    fn draw_performance_tab(&mut self, ui: &mut egui::Ui) {
+        ui.heading(t("Performance"));
+        ui.add_space(6.0);
+        ui.label(
+            egui::RichText::new(t("The app runs at low priority on 2 CPU cores so the game always comes first. Lower these only if you notice slowdowns."))
+                .small()
+                .weak(),
+        );
+        ui.add_space(8.0);
+
+        egui::Grid::new("perf_grid").num_columns(2).show(ui, |ui| {
+            ui.label(t("Chat checks:"));
+            let fps_val = self.cfg["capture"]["fps"].as_f64().unwrap_or(2.0);
+            let mut fps_choice = if (fps_val - 0.5).abs() < 0.1 {
+                "0.5"
+            } else if (fps_val - 1.0).abs() < 0.1 {
+                "1"
+            } else {
+                "2"
+            };
+            let fps_lbl = match fps_choice {
+                "0.5" => t("1 every 2 seconds (lightest)"),
+                "1" => t("1 per second (lighter)"),
+                _ => t("2 per second (faster to show messages)"),
+            };
+            egui::ComboBox::from_id_salt("fps_combo")
+                .selected_text(fps_lbl)
+                .show_ui(ui, |ui| {
+                    ui.selectable_value(&mut fps_choice, "2", t("2 per second (faster to show messages)"));
+                    ui.selectable_value(&mut fps_choice, "1", t("1 per second (lighter)"));
+                    ui.selectable_value(&mut fps_choice, "0.5", t("1 every 2 seconds (lightest)"));
+                });
+            self.cfg["capture"]["fps"] = match fps_choice {
+                "0.5" => json!(0.5),
+                "1" => json!(1),
+                _ => json!(2),
+            };
+            ui.end_row();
+
+            ui.label(t("Reading uses:"));
+            let mut threads = self.cfg["capture"]["ocr_threads"].as_i64().unwrap_or(2).clamp(1, 8) as i32;
+            ui.add(egui::Slider::new(&mut threads, 1..=8).suffix(format!(" {}", t("threads"))));
+            self.cfg["capture"]["ocr_threads"] = json!(threads);
+            ui.end_row();
+
+            ui.label("Capture monitor:");
+            let mut mon = self.cfg["capture"]["monitor"].as_u64().unwrap_or(1) as usize;
+            let mon_desc = self
+                .monitors
+                .get(mon.saturating_sub(1))
+                .map(|m| format!("Monitor {mon} ({}x{})", m.width, m.height))
+                .unwrap_or_else(|| format!("Monitor {mon}"));
+            egui::ComboBox::from_id_salt("monitor_combo")
+                .selected_text(mon_desc)
+                .show_ui(ui, |ui| {
+                    for idx in 1..=self.monitors.len().max(1) {
+                        let lbl = self
+                            .monitors
+                            .get(idx - 1)
+                            .map(|m| format!("Monitor {idx} ({}x{})", m.width, m.height))
+                            .unwrap_or_else(|| format!("Monitor {idx}"));
+                        ui.selectable_value(&mut mon, idx, lbl);
+                    }
+                });
+            self.cfg["capture"]["monitor"] = json!(mon);
+            ui.end_row();
+        });
+
+        ui.add_space(6.0);
+        bool_checkbox(ui, &mut self.cfg["debug_log"], "Write debug log file (debug.log)".to_string());
+    }
+
+    fn draw_recap_tab(&mut self, ui: &mut egui::Ui) {
+        ui.heading(t("Recap"));
+        ui.add_space(6.0);
+        bool_checkbox(ui, &mut self.cfg["translation"]["phrase_recap"], t("After each game, show the words and phrases to learn from its chat"));
+        if ui.button(t("Last game's phrases")).clicked() {
+            let _ = self.action_tx.send(UiAction::OpenRecap);
+        }
+
+        ui.add_space(10.0);
+        ui.group(|ui| {
+            ui.set_min_width(ui.available_width());
+            ui.strong(t("Words and phrases you know"));
+            ui.label(egui::RichText::new(t("They don't come up in recaps. Pick one and press \"Show it again\" to learn it again.")).small().weak());
+            ui.add_space(6.0);
+            if self.known_cache.is_empty() {
+                ui.label(egui::RichText::new("—").weak());
+            } else {
+                let mut unmark = None;
+                egui::ScrollArea::vertical().max_height(220.0).show(ui, |ui| {
+                    for (k, term) in &self.known_cache {
+                        ui.horizontal(|ui| {
+                            ui.label(term);
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                if ui.small_button(t("Show it again")).clicked() {
+                                    unmark = Some(k.clone());
+                                }
+                            });
+                        });
+                    }
+                });
+                if let Some(k) = unmark {
+                    self.book.set_known(&k, false);
+                    self.refresh_known();
+                }
+            }
+        });
+    }
+}
+
+impl eframe::App for SettingsApp {
+    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        if !self.fonts_installed {
+            install_fonts(ctx);
+            self.fonts_installed = true;
+        }
+
+        if let Some(mut tick) = self.on_tick.take() {
+            tick(ctx, self);
+            self.on_tick = Some(tick);
+        }
+
+        self.drain_key_tests();
+        ctx.request_repaint_after(std::time::Duration::from_millis(200));
+
+        // Handle close confirmation if dirty
+        if ctx.input(|i| i.viewport().close_requested()) && !self.allow_close_now {
+            if self.is_dirty() {
+                ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+                self.confirm_quit = true;
+            } else {
+                let _ = self.action_tx.send(UiAction::Quit);
+            }
+        }
+
+        self.draw_sub_viewports(ctx);
+
+        if self.confirm_quit {
+            egui::Window::new(t("Quit"))
+                .collapsible(false)
+                .resizable(false)
+                .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+                .show(ctx, |ui| {
+                    ui.label(t("Save your changes before quitting?"));
+                    ui.add_space(8.0);
+                    ui.horizontal(|ui| {
+                        if ui.button(t("Save")).clicked() && self.save_config() {
+                            self.confirm_quit = false;
+                            self.allow_close_now = true;
+                            let _ = self.action_tx.send(UiAction::Quit);
+                            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                        }
+                        if ui.button(t("Quit")).clicked() {
+                            self.confirm_quit = false;
+                            self.allow_close_now = true;
+                            let _ = self.action_tx.send(UiAction::Quit);
+                            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                        }
+                        if ui.button(t("Cancel")).clicked() {
+                            self.confirm_quit = false;
+                        }
+                    });
+                });
+        }
+
+        egui::TopBottomPanel::bottom("settings_footer").show(ctx, |ui| {
+            ui.add_space(4.0);
+            ui.horizontal(|ui| {
+                ui.label(
+                    egui::RichText::new(t("Minimise this window while you play. Closing it quits the app and removes the overlay. The tray icon (bottom right) brings it back."))
+                        .small()
+                        .weak(),
+                );
+            });
+            ui.add_space(4.0);
+            ui.horizontal(|ui| {
+                if ui.button(t("Report a problem…")).clicked() {
+                    self.report.open_fresh();
+                }
+                ui.label(egui::RichText::new(t_fmt("Status: {s}", &[("s", &self.status_text)])).small().weak());
+
+                if let Some(until) = self.saved_flash_until {
+                    if Instant::now() < until {
+                        ui.colored_label(egui::Color32::from_rgb(80, 200, 120), t("Saved ✔"));
+                    } else {
+                        self.saved_flash_until = None;
+                    }
+                }
+
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui.button(t("Quit (closes the overlay)")).clicked() {
+                        if self.is_dirty() {
+                            self.confirm_quit = true;
+                        } else {
+                            self.allow_close_now = true;
+                            let _ = self.action_tx.send(UiAction::Quit);
+                            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                        }
+                    }
+                    if ui.button(t("Save")).clicked() {
+                        self.save_config();
+                    }
+                });
+            });
+            ui.add_space(4.0);
+        });
+
+        egui::TopBottomPanel::top("settings_tabs").show(ctx, |ui| {
+            ui.add_space(4.0);
+            ui.horizontal_wrapped(|ui| {
+                let tabs = [
+                    (SettingsTab::Languages, t("Languages")),
+                    (SettingsTab::Translation, t("Translation")),
+                    (SettingsTab::Overlay, t("Overlay")),
+                    (SettingsTab::Timers, t("Timers")),
+                    (SettingsTab::Hotkeys, t("Hotkeys")),
+                    (SettingsTab::Performance, t("Performance")),
+                    (SettingsTab::Recap, t("Recap")),
+                ];
+                for (tab, label) in tabs {
+                    ui.selectable_value(&mut self.tab, tab, label);
+                }
+            });
+            ui.add_space(2.0);
+        });
+
+        egui::CentralPanel::default().show(ctx, |ui| {
+            if !self.cfg["app"]["setup_done"].as_bool().unwrap_or(false) {
+                ui.group(|ui| {
+                    ui.set_min_width(ui.available_width());
+                    let welcome = t_fmt(
+                        "<b>Welcome!</b> This app reads League of Legends chat from your screen, translates it, and shows enemy cooldown timers from pings. It only looks at screen pixels: nothing touches the game. Run League in <b>borderless</b> mode and turn on <b>chat timestamps</b> (in game: {path}).<br><br>Pick your language and add a free translation key, then press Save. You can come back here from the tray icon at any time.",
+                        &[("path", "Esc -> Interface -> Chat -> Show Timestamps")],
+                    );
+                    ui_rich_html(ui, &welcome);
+                });
+                ui.add_space(6.0);
+            }
+
+            egui::ScrollArea::vertical().show(ui, |ui| match self.tab {
+                SettingsTab::Languages => self.draw_languages_tab(ui),
+                SettingsTab::Translation => self.draw_translation_tab(ui),
+                SettingsTab::Overlay => self.draw_overlay_tab(ui),
+                SettingsTab::Timers => self.draw_timers_tab(ui),
+                SettingsTab::Hotkeys => self.draw_hotkeys_tab(ui),
+                SettingsTab::Performance => self.draw_performance_tab(ui),
+                SettingsTab::Recap => self.draw_recap_tab(ui),
+            });
+        });
+
+        let _ = MASTERED;
+    }
+}
+
+fn bool_checkbox(ui: &mut egui::Ui, slot: &mut Value, label: String) {
+    let mut b = slot.as_bool().unwrap_or(false);
+    if ui.checkbox(&mut b, label).changed() {
+        *slot = Value::Bool(b);
+    }
+}
+
+fn ui_rich_html(ui: &mut egui::Ui, text: &str) {
+    for para in text.split("<br><br>") {
+        let mut job = egui::text::LayoutJob::default();
+        let mut rest = para;
+        let fmt_norm = egui::TextFormat::default();
+        let mut fmt_bold = egui::TextFormat::default();
+        fmt_bold.font_id = egui::FontId::proportional(13.5);
+        // Stronger bright foreground for bold segments
+        fmt_bold.color = ui.visuals().strong_text_color();
+
+        while let Some(start) = rest.find("<b>") {
+            let (before, after_open) = rest.split_at(start);
+            if !before.is_empty() {
+                job.append(&before.replace("<br>", "\n"), 0.0, fmt_norm.clone());
+            }
+            let after_tag = &after_open[3..];
+            if let Some(end) = after_tag.find("</b>") {
+                let (bold_txt, tail) = after_tag.split_at(end);
+                job.append(&bold_txt.replace("<br>", "\n"), 0.0, fmt_bold.clone());
+                rest = &tail[4..];
+            } else {
+                rest = after_tag;
+                break;
+            }
+        }
+        if !rest.is_empty() {
+            job.append(&rest.replace("<br>", "\n"), 0.0, fmt_norm);
+        }
+        ui.label(job);
+    }
+}
+
+fn capture_key_combo(ctx: &egui::Context) -> Option<String> {
+    ctx.input(|i| {
+        if i.key_pressed(egui::Key::Escape) {
+            return Some("__CANCEL__".to_string());
+        }
+        for ev in &i.events {
+            if let egui::Event::Key {
+                key,
+                pressed: true,
+                modifiers,
+                ..
+            } = ev
+            {
+                let mut parts: Vec<&str> = Vec::new();
+                if modifiers.ctrl {
+                    parts.push("ctrl");
+                }
+                if modifiers.alt {
+                    parts.push("alt");
+                }
+                if modifiers.shift {
+                    parts.push("shift");
+                }
+                if modifiers.command && !modifiers.ctrl {
+                    parts.push("win");
+                }
+                let kname = egui_key_name(*key)?;
+                parts.push(kname);
+                return Some(parts.join("+"));
+            }
+        }
+        None
+    })
+}
+
+fn egui_key_name(key: egui::Key) -> Option<&'static str> {
+    use egui::Key::*;
+    Some(match key {
+        A => "a", B => "b", C => "c", D => "d", E => "e", F => "f", G => "g",
+        H => "h", I => "i", J => "j", K => "k", L => "l", M => "m", N => "n",
+        O => "o", P => "p", Q => "q", R => "r", S => "s", T => "t", U => "u",
+        V => "v", W => "w", X => "x", Y => "y", Z => "z",
+        Num0 => "0", Num1 => "1", Num2 => "2", Num3 => "3", Num4 => "4",
+        Num5 => "5", Num6 => "6", Num7 => "7", Num8 => "8", Num9 => "9",
+        F1 => "f1", F2 => "f2", F3 => "f3", F4 => "f4", F5 => "f5", F6 => "f6",
+        F7 => "f7", F8 => "f8", F9 => "f9", F10 => "f10", F11 => "f11", F12 => "f12",
+        Space => "space", Enter => "enter", Tab => "tab", Backspace => "backspace",
+        Delete => "delete", Insert => "insert", Home => "home", End => "end",
+        PageUp => "pageup", PageDown => "pagedown",
+        ArrowUp => "up", ArrowDown => "down", ArrowLeft => "left", ArrowRight => "right",
+        Minus => "-", Plus => "=", Backtick => "`",
+        _ => return None,
+    })
+}

@@ -1,0 +1,23 @@
+[package]
+name = "ld-translate"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+default = []
+# Native CTranslate2 offline inference (requires MSVC + CMake + CTranslate2 C++ SDK)
+ct2 = []
+
+[dependencies]
+base64 = "0.22"
+dirs.workspace = true
+ld-core = { path = "../ld-core" }
+serde.workspace = true
+serde_json.workspace = true
+sha2 = "0.10"
+ureq = { version = "2.12", default-features = false, features = ["native-tls", "json"] }
+zip.workspace = true
+
+[dev-dependencies]
+tempfile = "3"

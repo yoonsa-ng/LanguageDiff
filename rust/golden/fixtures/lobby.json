@@ -1,0 +1,320 @@
+{
+  "read_lines_cases": [
+    {
+      "name": "test_lobby",
+      "crop_w": 500,
+      "frags": [
+        {
+          "text": "Krisplayer: 2 de idtas ese top y mid",
+          "x": 5.0,
+          "y": 0.0,
+          "w": 300.0,
+          "h": 20.0,
+          "score": 0.9
+        },
+        {
+          "text": "Krisplayer: jg",
+          "x": 5.0,
+          "y": 30.0,
+          "w": 300.0,
+          "h": 20.0,
+          "score": 0.9
+        },
+        {
+          "text": "Lau1212: y bot",
+          "x": 5.0,
+          "y": 60.0,
+          "w": 300.0,
+          "h": 20.0,
+          "score": 0.9
+        },
+        {
+          "text": "Lau1212: no se te olvide",
+          "x": 5.0,
+          "y": 90.0,
+          "w": 300.0,
+          "h": 20.0,
+          "score": 0.9
+        },
+        {
+          "text": "kelCa98 #7176 joined the lobby",
+          "x": 5.0,
+          "y": 120.0,
+          "w": 300.0,
+          "h": 20.0,
+          "score": 0.9
+        },
+        {
+          "text": "MaxitoPM #LAN joined the lobby",
+          "x": 5.0,
+          "y": 150.0,
+          "w": 300.0,
+          "h": 20.0,
+          "score": 0.9
+        },
+        {
+          "text": "Yeipi #BHM joined t the lobby",
+          "x": 5.0,
+          "y": 180.0,
+          "w": 300.0,
+          "h": 20.0,
+          "score": 0.9
+        },
+        {
+          "text": "PazMundialBro #LAN joined t the lobby",
+          "x": 5.0,
+          "y": 210.0,
+          "w": 300.0,
+          "h": 20.0,
+          "score": 0.9
+        },
+        {
+          "text": "USEC #LAN joined t the lobby",
+          "x": 5.0,
+          "y": 240.0,
+          "w": 300.0,
+          "h": 20.0,
+          "score": 0.9
+        },
+        {
+          "text": "Pepe #LAN left the lobby",
+          "x": 5.0,
+          "y": 270.0,
+          "w": 300.0,
+          "h": 20.0,
+          "score": 0.9
+        },
+        {
+          "text": "Lau1212: vamos",
+          "x": 5.0,
+          "y": 300.0,
+          "w": 300.0,
+          "h": 20.0,
+          "score": 0.9
+        }
+      ],
+      "out": [
+        [
+          "Krisplayer",
+          "2 de idtas ese top y mid",
+          10.0
+        ],
+        [
+          "Krisplayer",
+          "jg",
+          40.0
+        ],
+        [
+          "Lau1212",
+          "y bot",
+          70.0
+        ],
+        [
+          "Lau1212",
+          "no se te olvide",
+          100.0
+        ],
+        [
+          "Lau1212",
+          "vamos",
+          310.0
+        ]
+      ]
+    },
+    {
+      "name": "multi_frag_and_wrap",
+      "crop_w": 500,
+      "frags": [
+        {
+          "text": "Alamas58",
+          "x": 10.0,
+          "y": 10.0,
+          "w": 60.0,
+          "h": 18.0,
+          "score": 0.95
+        },
+        {
+          "text": "(Gromp) : hola equipo",
+          "x": 74.0,
+          "y": 11.0,
+          "w": 120.0,
+          "h": 18.0,
+          "score": 0.92
+        },
+        {
+          "text": "vamos por dragon rapido",
+          "x": 10.0,
+          "y": 34.0,
+          "w": 150.0,
+          "h": 18.0,
+          "score": 0.9
+        },
+        {
+          "text": "Random HUD",
+          "x": 100.0,
+          "y": 60.0,
+          "w": 80.0,
+          "h": 18.0,
+          "score": 0.95
+        },
+        {
+          "text": "Alamas58 (Gromp) dale bro",
+          "x": 10.0,
+          "y": 80.0,
+          "w": 160.0,
+          "h": 18.0,
+          "score": 0.9
+        },
+        {
+          "text": "[Lobby] LanguageDiff reading the client",
+          "x": 10.0,
+          "y": 105.0,
+          "w": 200.0,
+          "h": 18.0,
+          "score": 0.95
+        },
+        {
+          "text": "lowscore: ignored",
+          "x": 10.0,
+          "y": 130.0,
+          "w": 100.0,
+          "h": 18.0,
+          "score": 0.4
+        }
+      ],
+      "out": [
+        [
+          "Alamas58 (Gromp)",
+          "hola equipo vamos por dragon rapido",
+          19.0
+        ],
+        [
+          "Alamas58 (Gromp)",
+          "dale bro",
+          89.0
+        ]
+      ]
+    }
+  ],
+  "lobby_chat_sequence": [
+    {
+      "in": [
+        [
+          "Alice #NA1",
+          "d",
+          10.0
+        ],
+        [
+          "Bob (Krug)",
+          "hola",
+          30.0
+        ]
+      ],
+      "fresh": [
+        [
+          "Alice",
+          "d"
+        ],
+        [
+          "Bob (Krug)",
+          "hola"
+        ]
+      ]
+    },
+    {
+      "in": [
+        [
+          "Alice #NA1",
+          "d",
+          10.0
+        ],
+        [
+          "Bob (Krug)",
+          "hola",
+          30.0
+        ],
+        [
+          "Alice #NA1",
+          "d",
+          50.0
+        ]
+      ],
+      "fresh": [
+        [
+          "Alice",
+          "d"
+        ]
+      ]
+    },
+    {
+      "in": [
+        [
+          "Bob",
+          "hola",
+          10.0
+        ],
+        [
+          "Alice",
+          "d",
+          30.0
+        ],
+        [
+          "Alice",
+          "no hablo mexicano",
+          50.0
+        ]
+      ],
+      "fresh": [
+        [
+          "Alice",
+          "no hablo mexicano"
+        ]
+      ]
+    },
+    {
+      "in": [
+        [
+          "Alice",
+          "d",
+          10.0
+        ],
+        [
+          "Alice",
+          "no hablo mexicano",
+          30.0
+        ],
+        [
+          "Alice",
+          "no hablo mexicano putos",
+          50.0
+        ]
+      ],
+      "fresh": [
+        [
+          "Alice",
+          "no hablo mexicano putos"
+        ]
+      ]
+    },
+    {
+      "in": [
+        [
+          "Carl #EUW",
+          "fresh msg",
+          10.0
+        ],
+        [
+          "Alice",
+          "d",
+          30.0
+        ]
+      ],
+      "fresh": [
+        [
+          "Carl",
+          "fresh msg"
+        ]
+      ]
+    }
+  ]
+}

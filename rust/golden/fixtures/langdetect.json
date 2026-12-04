@@ -1,0 +1,272 @@
+[
+  {
+    "input": "정글 차이 ㅋㅋ",
+    "code": "ko",
+    "sure": true,
+    "base": "ko"
+  },
+  {
+    "input": "왜 이렇게 못해",
+    "code": "ko",
+    "sure": true,
+    "base": "ko"
+  },
+  {
+    "input": "ジャングル何してるの",
+    "code": "ja",
+    "sure": true,
+    "base": "ja"
+  },
+  {
+    "input": "ドラゴン行こう",
+    "code": "ja",
+    "sure": true,
+    "base": "ja"
+  },
+  {
+    "input": "ナイス",
+    "code": "ja",
+    "sure": true,
+    "base": "ja"
+  },
+  {
+    "input": "打野在干嘛",
+    "code": "zh",
+    "sure": true,
+    "base": "zh"
+  },
+  {
+    "input": "下路来人",
+    "code": "zh",
+    "sure": true,
+    "base": "zh"
+  },
+  {
+    "input": "你们太菜了",
+    "code": "zh",
+    "sure": true,
+    "base": "zh"
+  },
+  {
+    "input": "почему ты не помогаешь",
+    "code": "ru",
+    "sure": false,
+    "base": "ru"
+  },
+  {
+    "input": "идём на дракона",
+    "code": "ru",
+    "sure": false,
+    "base": "ru"
+  },
+  {
+    "input": "gg ахахаха",
+    "code": "ru",
+    "sure": false,
+    "base": "ru"
+  },
+  {
+    "input": "hello world привет",
+    "code": "ru",
+    "sure": false,
+    "base": "ru"
+  },
+  {
+    "input": "hello world 안녕",
+    "code": "en",
+    "sure": true,
+    "base": "en"
+  },
+  {
+    "input": "hello world 你好",
+    "code": "en",
+    "sure": true,
+    "base": "en"
+  },
+  {
+    "input": "vc e muito ruim",
+    "code": "pt",
+    "sure": true,
+    "base": "pt"
+  },
+  {
+    "input": "vlw tmj blz",
+    "code": "pt",
+    "sure": true,
+    "base": "pt"
+  },
+  {
+    "input": "kkkkk nao sei",
+    "code": "pt",
+    "sure": true,
+    "base": "pt"
+  },
+  {
+    "input": "obrigado mano",
+    "code": "pt",
+    "sure": true,
+    "base": "pt"
+  },
+  {
+    "input": "que haces amigo",
+    "code": "es",
+    "sure": true,
+    "base": "es"
+  },
+  {
+    "input": "vamos por baron rapido",
+    "code": "es",
+    "sure": true,
+    "base": "es"
+  },
+  {
+    "input": "no tengo flash",
+    "code": "es",
+    "sure": true,
+    "base": "es"
+  },
+  {
+    "input": "merci beaucoup les gars",
+    "code": "fr",
+    "sure": true,
+    "base": "fr"
+  },
+  {
+    "input": "je vais au top maintenant",
+    "code": "fr",
+    "sure": true,
+    "base": "fr"
+  },
+  {
+    "input": "warum machst du das immer",
+    "code": "de",
+    "sure": true,
+    "base": "de"
+  },
+  {
+    "input": "ich gehe jetzt nach hause",
+    "code": "de",
+    "sure": true,
+    "base": "de"
+  },
+  {
+    "input": "perche non aiuti mai nessuno",
+    "code": "it",
+    "sure": true,
+    "base": "it"
+  },
+  {
+    "input": "dlaczego nie pomagasz nam",
+    "code": "pl",
+    "sure": true,
+    "base": "pl"
+  },
+  {
+    "input": "neden yardim etmiyorsun",
+    "code": "tr",
+    "sure": true,
+    "base": "tr"
+  },
+  {
+    "input": "tai sao ban khong giup",
+    "code": "vi",
+    "sure": true,
+    "base": "vi"
+  },
+  {
+    "input": "gg",
+    "code": "en",
+    "sure": true,
+    "base": "en"
+  },
+  {
+    "input": "lol",
+    "code": "en",
+    "sure": true,
+    "base": "en"
+  },
+  {
+    "input": "ff 15",
+    "code": "en",
+    "sure": true,
+    "base": "en"
+  },
+  {
+    "input": "why u flash",
+    "code": "en",
+    "sure": true,
+    "base": "en"
+  },
+  {
+    "input": "jg diff",
+    "code": "en",
+    "sure": true,
+    "base": "en"
+  },
+  {
+    "input": "push mid now",
+    "code": "en",
+    "sure": true,
+    "base": "en"
+  },
+  {
+    "input": "help me",
+    "code": "en",
+    "sure": true,
+    "base": "en"
+  },
+  {
+    "input": "hola",
+    "code": "es",
+    "sure": true,
+    "base": "es"
+  },
+  {
+    "input": "obg",
+    "code": "pt",
+    "sure": true,
+    "base": "pt"
+  },
+  {
+    "input": "k",
+    "code": "en",
+    "sure": true,
+    "base": "en"
+  },
+  {
+    "input": "kkkk",
+    "code": "pt",
+    "sure": true,
+    "base": "pt"
+  },
+  {
+    "input": "abc 123",
+    "code": "en",
+    "sure": true,
+    "base": "en"
+  },
+  {
+    "input": "Ли Син gg wp bro",
+    "code": "ru",
+    "sure": false,
+    "base": "ru"
+  },
+  {
+    "input": "Lee Sin 안녕하세요 친구들",
+    "code": "ko",
+    "sure": true,
+    "base": "ko"
+  },
+  {
+    "input": "666",
+    "code": "en",
+    "sure": true,
+    "base": "en"
+  },
+  {
+    "input": "Senna bot",
+    "code": "en",
+    "sure": true,
+    "base": "en"
+  }
+]

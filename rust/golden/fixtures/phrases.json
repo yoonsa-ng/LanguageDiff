@@ -1,0 +1,739 @@
+{
+  "romanise_ko": [
+    {
+      "input": "정글 차이",
+      "out": "jeong-geul cha-i"
+    },
+    {
+      "input": "미드",
+      "out": "mi-deu"
+    },
+    {
+      "input": "서렌",
+      "out": "seo-ren"
+    },
+    {
+      "input": "안녕",
+      "out": "an-nyeong"
+    },
+    {
+      "input": "까마귀",
+      "out": "kka-ma-gwi"
+    },
+    {
+      "input": "화이팅",
+      "out": "hwa-i-ting"
+    },
+    {
+      "input": "리신 갱",
+      "out": "ri-sin gaeng"
+    },
+    {
+      "input": "ㅋㅋㅋ",
+      "out": "ㅋ-ㅋ-ㅋ"
+    },
+    {
+      "input": "hello 한국어",
+      "out": "h-e-l-l-o han-guk-eo"
+    }
+  ],
+  "g1_adds": [
+    [
+      "정글 차이 ㅋㅋ",
+      "jungle diff lol",
+      "ko",
+      true
+    ],
+    [
+      "정글 차이 ㄱㄱ",
+      "jungle diff let's go",
+      "ko",
+      true
+    ],
+    [
+      "왜 이렇게 못해",
+      "why are you so bad",
+      "ko",
+      true
+    ],
+    [
+      "왜 이렇게 못해?",
+      "why are you so bad?",
+      "ko",
+      true
+    ],
+    [
+      "왜 이렇게 못해!",
+      "why are you so bad!",
+      "ko",
+      true
+    ],
+    [
+      "리신 갱 좀",
+      "Lee Sin gank please",
+      "ko",
+      true
+    ],
+    [
+      "vamos equipo rapido",
+      "let's go team fast",
+      "es",
+      true
+    ],
+    [
+      "equipo malo rapido",
+      "bad team fast",
+      "es",
+      true
+    ],
+    [
+      "equipo juega bien",
+      "team plays well",
+      "es",
+      true
+    ],
+    [
+      "skipme skipme",
+      "skipme skipme",
+      "es",
+      true
+    ],
+    [
+      "mid bot adc",
+      "mid bot adc",
+      "es",
+      true
+    ],
+    [
+      "no mames wey",
+      "no way dude",
+      "es",
+      true
+    ],
+    [
+      "vlw mano tmj",
+      "thanks bro we're together",
+      "pt",
+      true
+    ],
+    [
+      "没闪现 666",
+      "no Flash well played",
+      "zh",
+      true
+    ]
+  ],
+  "g1_recap": {
+    "cards": [
+      {
+        "key": "ko:왜",
+        "lang": "ko",
+        "term": "왜",
+        "reading": "wae",
+        "literal": "왜 (why)",
+        "meaning": "why",
+        "note": "Goes at the start or before the verb: 왜 죽었어 'why did you die'.",
+        "kind": "everyday",
+        "count": 3,
+        "seen": 3,
+        "mastered": false,
+        "example": "왜 이렇게 못해",
+        "example_tr": "why are you so bad",
+        "known": true
+      },
+      {
+        "key": "ko:안 / 못",
+        "lang": "ko",
+        "term": "안 / 못",
+        "reading": "an / mot",
+        "literal": "안 (not) / 못 (cannot) + verb",
+        "meaning": "not / can't",
+        "note": "안 가 = I'm not going (choice); 못 가 = I can't go (unable).",
+        "kind": "grammar",
+        "count": 3,
+        "seen": 3,
+        "mastered": false,
+        "example": "왜 이렇게 못해",
+        "example_tr": "why are you so bad"
+      },
+      {
+        "key": "ko:정글 차이",
+        "lang": "ko",
+        "term": "정글 차이",
+        "reading": "jeong-geul cha-i",
+        "literal": "",
+        "meaning": "jungle diff",
+        "note": "",
+        "kind": "slang",
+        "count": 2,
+        "seen": 2,
+        "mastered": false,
+        "example": "정글 차이 ㅋㅋ",
+        "example_tr": "jungle diff lol"
+      },
+      {
+        "key": "ko:w:이렇게",
+        "lang": "ko",
+        "term": "이렇게",
+        "reading": "i-reot-ge",
+        "literal": "",
+        "meaning": "tr_ko_이렇게",
+        "note": "",
+        "kind": "word",
+        "count": 3,
+        "seen": 3,
+        "mastered": false,
+        "example": "왜 이렇게 못해",
+        "example_tr": "why are you so bad"
+      },
+      {
+        "key": "es:w:equipo",
+        "lang": "es",
+        "term": "equipo",
+        "reading": "",
+        "literal": "",
+        "meaning": "tr_es_equipo",
+        "note": "",
+        "kind": "word",
+        "count": 3,
+        "seen": 3,
+        "mastered": false,
+        "example": "vamos equipo rapido",
+        "example_tr": "let's go team fast"
+      },
+      {
+        "key": "ko:ㅋㅋ",
+        "lang": "ko",
+        "term": "ㅋㅋ",
+        "reading": "kk",
+        "literal": "크크 (keu-keu), a laugh",
+        "meaning": "lol",
+        "note": "More ㅋ = more laughing. ㅎㅎ (heh) is softer.",
+        "kind": "slang",
+        "count": 1,
+        "seen": 1,
+        "mastered": false,
+        "example": "정글 차이 ㅋㅋ",
+        "example_tr": "jungle diff lol"
+      },
+      {
+        "key": "ko:ㄱㄱ",
+        "lang": "ko",
+        "term": "ㄱㄱ",
+        "reading": "gg",
+        "literal": "고고 (go-go), only the consonants",
+        "meaning": "go go / let's go",
+        "note": "Not 'good game': that one is ㅈㅈ.",
+        "kind": "slang",
+        "count": 1,
+        "seen": 1,
+        "mastered": false,
+        "example": "정글 차이 ㄱㄱ",
+        "example_tr": "jungle diff let's go"
+      },
+      {
+        "key": "ko:좀",
+        "lang": "ko",
+        "term": "좀",
+        "reading": "jom",
+        "literal": "좀 (a little; from 조금)",
+        "meaning": "please / a bit",
+        "note": "Softens a request: 좀 와 'come, please'. Said with annoyance it means the opposite: 좀!",
+        "kind": "everyday",
+        "count": 1,
+        "seen": 1,
+        "mastered": false,
+        "example": "리신 갱 좀",
+        "example_tr": "Lee Sin gank please"
+      },
+      {
+        "key": "ko:갱",
+        "lang": "ko",
+        "term": "갱",
+        "reading": "gaeng",
+        "literal": "갱 (from English 'gank')",
+        "meaning": "gank",
+        "note": "갱 와 = come gank.",
+        "kind": "game",
+        "count": 1,
+        "seen": 1,
+        "mastered": false,
+        "example": "리신 갱 좀",
+        "example_tr": "Lee Sin gank please"
+      },
+      {
+        "key": "es:vamos",
+        "lang": "es",
+        "term": "vamos",
+        "reading": "BAH-mos",
+        "literal": "ir (to go), 'we go'",
+        "meaning": "let's go",
+        "note": "The 'we' form of ir doubles as 'let's'. vamos a + verb = 'let's ...': vamos a pelear.",
+        "kind": "everyday",
+        "count": 1,
+        "seen": 1,
+        "mastered": false,
+        "example": "vamos equipo rapido",
+        "example_tr": "let's go team fast"
+      },
+      {
+        "key": "es:wey",
+        "lang": "es",
+        "term": "wey",
+        "reading": "way",
+        "literal": "güey (from buey, ox)",
+        "meaning": "dude",
+        "note": "Mexican. Friendly between friends, rude with strangers.",
+        "kind": "slang",
+        "count": 1,
+        "seen": 1,
+        "mastered": false,
+        "example": "no mames wey",
+        "example_tr": "no way dude"
+      },
+      {
+        "key": "es:no mames",
+        "lang": "es",
+        "term": "no mames",
+        "reading": "no MAH-mes",
+        "literal": "no (don't) + mames (suck)",
+        "meaning": "no way!",
+        "note": "Mexican, vulgar but very common surprise.",
+        "kind": "slang",
+        "count": 1,
+        "seen": 1,
+        "mastered": false,
+        "example": "no mames wey",
+        "example_tr": "no way dude"
+      },
+      {
+        "key": "pt:vlw",
+        "lang": "pt",
+        "term": "vlw",
+        "reading": "vah-LEH-oo",
+        "literal": "valeu (it was worth it)",
+        "meaning": "thanks",
+        "note": "Casual thanks; also 'okay, bye'.",
+        "kind": "slang",
+        "count": 1,
+        "seen": 1,
+        "mastered": false,
+        "example": "vlw mano tmj",
+        "example_tr": "thanks bro we're together"
+      }
+    ],
+    "show": 5,
+    "retired": [],
+    "when": "2023-11-14 16:13"
+  },
+  "first_key": "ko:왜",
+  "known_after_1": [
+    [
+      "ko:왜",
+      "왜"
+    ]
+  ],
+  "g2_adds": [
+    [
+      "정글 차이",
+      "jungle diff",
+      "ko",
+      true
+    ],
+    [
+      "정글 차이",
+      "jungle diff",
+      "ko",
+      true
+    ],
+    [
+      "정글 차이",
+      "jungle diff",
+      "ko",
+      true
+    ],
+    [
+      "정글 차이",
+      "jungle diff",
+      "ko",
+      true
+    ],
+    [
+      "정글 차이",
+      "jungle diff",
+      "ko",
+      true
+    ],
+    [
+      "정글 차이",
+      "jungle diff",
+      "ko",
+      true
+    ],
+    [
+      "정글 차이",
+      "jungle diff",
+      "ko",
+      true
+    ],
+    [
+      "정글 차이",
+      "jungle diff",
+      "ko",
+      true
+    ],
+    [
+      "정글 차이",
+      "jungle diff",
+      "ko",
+      true
+    ],
+    [
+      "q paso amigo",
+      "what's up friend",
+      "es",
+      true
+    ],
+    [
+      "amigo donde vas",
+      "friend where are you going",
+      "es",
+      true
+    ],
+    [
+      "amigo ayuda",
+      "friend help",
+      "es",
+      true
+    ]
+  ],
+  "g2_recap": {
+    "cards": [
+      {
+        "key": "ko:정글 차이",
+        "lang": "ko",
+        "term": "정글 차이",
+        "reading": "jeong-geul cha-i",
+        "literal": "",
+        "meaning": "jungle diff",
+        "note": "",
+        "kind": "slang",
+        "count": 9,
+        "seen": 10,
+        "mastered": true,
+        "example": "정글 차이",
+        "example_tr": "jungle diff"
+      },
+      {
+        "key": "es:dónde",
+        "lang": "es",
+        "term": "dónde",
+        "reading": "DOHN-deh",
+        "literal": "dónde (where)",
+        "meaning": "where",
+        "note": "¿dónde estás? 'where are you?'",
+        "kind": "everyday",
+        "count": 1,
+        "seen": 1,
+        "mastered": false,
+        "example": "amigo donde vas",
+        "example_tr": "friend where are you going"
+      },
+      {
+        "key": "es:ayuda",
+        "lang": "es",
+        "term": "ayuda",
+        "reading": "ah-YOO-dah",
+        "literal": "ayudar (to help)",
+        "meaning": "help",
+        "note": "ayúdame: the 'me' is stuck onto the command (help-me).",
+        "kind": "everyday",
+        "count": 1,
+        "seen": 1,
+        "mastered": false,
+        "example": "amigo ayuda",
+        "example_tr": "friend help"
+      },
+      {
+        "key": "es:w:amigo",
+        "lang": "es",
+        "term": "amigo",
+        "reading": "",
+        "literal": "",
+        "meaning": "tr_es_amigo",
+        "note": "",
+        "kind": "word",
+        "count": 3,
+        "seen": 3,
+        "mastered": false,
+        "example": "q paso amigo",
+        "example_tr": "what's up friend"
+      },
+      {
+        "key": "es:w:paso",
+        "lang": "es",
+        "term": "paso",
+        "reading": "",
+        "literal": "",
+        "meaning": "tr_es_paso",
+        "note": "",
+        "kind": "word",
+        "count": 1,
+        "seen": 1,
+        "mastered": false,
+        "example": "q paso amigo",
+        "example_tr": "what's up friend"
+      },
+      {
+        "key": "es:w:vas",
+        "lang": "es",
+        "term": "vas",
+        "reading": "",
+        "literal": "",
+        "meaning": "tr_es_vas",
+        "note": "",
+        "kind": "word",
+        "count": 1,
+        "seen": 1,
+        "mastered": false,
+        "example": "amigo donde vas",
+        "example_tr": "friend where are you going"
+      }
+    ],
+    "show": 5,
+    "retired": [
+      "정글 차이"
+    ],
+    "when": "2023-11-14 17:13"
+  },
+  "g3_recap": null,
+  "known_after_undo": [],
+  "book_saved": {
+    "terms": {
+      "ko:ㅋㅋ": {
+        "seen": 1,
+        "games": 1
+      },
+      "ko:정글 차이": {
+        "seen": 11,
+        "games": 2,
+        "shown": true
+      },
+      "ko:ㄱㄱ": {
+        "seen": 1,
+        "games": 1
+      },
+      "ko:왜": {
+        "seen": 3,
+        "games": 1,
+        "shown": true
+      },
+      "ko:안 / 못": {
+        "seen": 3,
+        "games": 1,
+        "shown": true
+      },
+      "ko:w:이렇게": {
+        "seen": 3,
+        "games": 1,
+        "shown": true
+      },
+      "ko:좀": {
+        "seen": 1,
+        "games": 1
+      },
+      "ko:갱": {
+        "seen": 1,
+        "games": 1
+      },
+      "ko:리신": {
+        "seen": 1,
+        "games": 1
+      },
+      "es:vamos": {
+        "seen": 1,
+        "games": 1
+      },
+      "es:w:equipo": {
+        "seen": 3,
+        "games": 1,
+        "shown": true
+      },
+      "es:w:rapido": {
+        "seen": 2,
+        "games": 1
+      },
+      "es:w:malo": {
+        "seen": 1,
+        "games": 1
+      },
+      "es:w:juega": {
+        "seen": 1,
+        "games": 1
+      },
+      "es:w:bien": {
+        "seen": 1,
+        "games": 1
+      },
+      "es:w:skipme": {
+        "seen": 2,
+        "games": 1
+      },
+      "es:wey": {
+        "seen": 1,
+        "games": 1
+      },
+      "es:no mames": {
+        "seen": 1,
+        "games": 1
+      },
+      "pt:vlw": {
+        "seen": 1,
+        "games": 1
+      },
+      "pt:mano": {
+        "seen": 1,
+        "games": 1
+      },
+      "pt:tmj": {
+        "seen": 1,
+        "games": 1
+      },
+      "zh:没": {
+        "seen": 1,
+        "games": 1
+      },
+      "zh:666": {
+        "seen": 1,
+        "games": 1
+      },
+      "zh:闪现": {
+        "seen": 1,
+        "games": 1
+      },
+      "es:w:paso": {
+        "seen": 1,
+        "games": 1,
+        "shown": true
+      },
+      "es:w:amigo": {
+        "seen": 3,
+        "games": 1,
+        "shown": true
+      },
+      "es:dónde": {
+        "seen": 1,
+        "games": 1,
+        "shown": true
+      },
+      "es:w:vas": {
+        "seen": 1,
+        "games": 1
+      },
+      "es:ayuda": {
+        "seen": 1,
+        "games": 1,
+        "shown": true
+      }
+    },
+    "last": {
+      "cards": [
+        {
+          "key": "ko:정글 차이",
+          "lang": "ko",
+          "term": "정글 차이",
+          "reading": "jeong-geul cha-i",
+          "literal": "",
+          "meaning": "jungle diff",
+          "note": "",
+          "kind": "slang",
+          "count": 9,
+          "seen": 10,
+          "mastered": true,
+          "example": "정글 차이",
+          "example_tr": "jungle diff"
+        },
+        {
+          "key": "es:dónde",
+          "lang": "es",
+          "term": "dónde",
+          "reading": "DOHN-deh",
+          "literal": "dónde (where)",
+          "meaning": "where",
+          "note": "¿dónde estás? 'where are you?'",
+          "kind": "everyday",
+          "count": 1,
+          "seen": 1,
+          "mastered": false,
+          "example": "amigo donde vas",
+          "example_tr": "friend where are you going"
+        },
+        {
+          "key": "es:ayuda",
+          "lang": "es",
+          "term": "ayuda",
+          "reading": "ah-YOO-dah",
+          "literal": "ayudar (to help)",
+          "meaning": "help",
+          "note": "ayúdame: the 'me' is stuck onto the command (help-me).",
+          "kind": "everyday",
+          "count": 1,
+          "seen": 1,
+          "mastered": false,
+          "example": "amigo ayuda",
+          "example_tr": "friend help"
+        },
+        {
+          "key": "es:w:amigo",
+          "lang": "es",
+          "term": "amigo",
+          "reading": "",
+          "literal": "",
+          "meaning": "tr_es_amigo",
+          "note": "",
+          "kind": "word",
+          "count": 3,
+          "seen": 3,
+          "mastered": false,
+          "example": "q paso amigo",
+          "example_tr": "what's up friend"
+        },
+        {
+          "key": "es:w:paso",
+          "lang": "es",
+          "term": "paso",
+          "reading": "",
+          "literal": "",
+          "meaning": "tr_es_paso",
+          "note": "",
+          "kind": "word",
+          "count": 1,
+          "seen": 1,
+          "mastered": false,
+          "example": "q paso amigo",
+          "example_tr": "what's up friend"
+        },
+        {
+          "key": "es:w:vas",
+          "lang": "es",
+          "term": "vas",
+          "reading": "",
+          "literal": "",
+          "meaning": "tr_es_vas",
+          "note": "",
+          "kind": "word",
+          "count": 1,
+          "seen": 1,
+          "mastered": false,
+          "example": "amigo donde vas",
+          "example_tr": "friend where are you going"
+        }
+      ],
+      "show": 5,
+      "retired": [
+        "정글 차이"
+      ],
+      "when": "2023-11-14 17:13"
+    }
+  }
+}

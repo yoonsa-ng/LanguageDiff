@@ -1,0 +1,98 @@
+$ErrorActionPreference = "Stop"
+
+$RustRoot = Split-Path -Parent $PSScriptRoot
+$RepoRoot = Split-Path -Parent $RustRoot
+$ReleaseRoot = Join-Path $RustRoot "release"
+$StageDir = Join-Path $ReleaseRoot "LanguageDiff"
+$ZipPath = Join-Path $ReleaseRoot "LanguageDiff.zip"
+
+$dt = Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\Packages" -Filter "dlltool.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($dt) {
+    $env:PATH = "$env:USERPROFILE\.cargo\bin;$($dt.DirectoryName);$env:PATH"
+} else {
+    $env:PATH = "$env:USERPROFILE\.cargo\bin;$env:PATH"
+}
+
+Write-Host "Building LanguageDiff (release)..."
+cargo build --release --manifest-path (Join-Path $RustRoot "Cargo.toml")
+if ($LASTEXITCODE -ne 0) {
+    throw "cargo build --release failed with exit code $LASTEXITCODE"
+}
+
+if (Test-Path $ReleaseRoot) {
+    Remove-Item -Recurse -Force $ReleaseRoot
+}
+New-Item -ItemType Directory -Force -Path $StageDir | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $StageDir "models") | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $StageDir "app\data") | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $StageDir "rust\data") | Out-Null
+
+# Binary
+$ExeSrc = Join-Path $RustRoot "target\release\LanguageDiff.exe"
+if (!(Test-Path $ExeSrc)) { throw "Missing $ExeSrc" }
+Copy-Item $ExeSrc (Join-Path $StageDir "LanguageDiff.exe")
+
+# Locate .venv (either in repo root or parent directory)
+$VenvRoot = @((Join-Path $RepoRoot ".venv"), (Join-Path (Split-Path -Parent $RepoRoot) ".venv")) | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (!$VenvRoot) { throw "Could not find .venv in repo root or parent folder" }
+
+# ONNX Runtime DLLs from .venv
+$OrtDir = Join-Path $VenvRoot "Lib\site-packages\onnxruntime\capi"
+foreach ($dll in @("onnxruntime.dll", "onnxruntime_providers_shared.dll")) {
+    $src = Join-Path $OrtDir $dll
+    if (!(Test-Path $src)) { throw "Missing ONNX Runtime DLL: $src" }
+    Copy-Item $src (Join-Path $StageDir $dll)
+}
+
+# PP-OCRv5 models from .venv
+$ModelsSrc = Join-Path $VenvRoot "Lib\site-packages\rapidocr\models"
+$ModelFiles = @(
+    "ch_PP-OCRv5_det_mobile.onnx",
+    "latin_PP-OCRv5_rec_mobile.onnx",
+    "korean_PP-OCRv5_rec_mobile.onnx",
+    "ch_PP-OCRv5_rec_mobile.onnx",
+    "eslav_PP-OCRv5_rec_mobile.onnx"
+)
+foreach ($mf in $ModelFiles) {
+    $src = Join-Path $ModelsSrc $mf
+    if (!(Test-Path $src)) { throw "Missing OCR model: $src" }
+    Copy-Item $src (Join-Path $StageDir "models\$mf")
+}
+
+# Shared app/data and rust/data assets
+Copy-Item -Recurse -Force (Join-Path $RepoRoot "app\data\*") (Join-Path $StageDir "app\data")
+Copy-Item -Recurse -Force (Join-Path $RustRoot "data\*") (Join-Path $StageDir "rust\data")
+
+# Copy packaging\READ_ME_FIRST.txt and LICENSE into StageDir (matches packaging/build.ps1)
+$ReadmeSrc = Join-Path $RepoRoot "packaging\READ_ME_FIRST.txt"
+$LicenseSrc = Join-Path $RepoRoot "LICENSE"
+if (Test-Path $ReadmeSrc) { Copy-Item $ReadmeSrc (Join-Path $StageDir "READ_ME_FIRST.txt") }
+if (Test-Path $LicenseSrc) { Copy-Item $LicenseSrc (Join-Path $StageDir "LICENSE") }
+
+Write-Host "Compressing $ZipPath..."
+Compress-Archive -Path $StageDir -DestinationPath $ZipPath -CompressionLevel Optimal -Force
+
+$ZipInfo = Get-Item $ZipPath
+$ZipMB = [Math]::Round($ZipInfo.Length / 1MB, 2)
+Write-Host ("Packaged LanguageDiff.zip: {0} MB ({1} bytes)" -f $ZipMB, $ZipInfo.Length)
+if ($ZipMB -ge 185) {
+    throw "Zip size ${ZipMB} MB exceeds 185 MB budget!"
+}
+
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$zip = [System.IO.Compression.ZipFile]::OpenRead($ZipPath)
+try {
+    $forbidden = @()
+    foreach ($e in $zip.Entries) {
+        $n = $e.FullName
+        if ($n -match '\.py$' -or $n -match '(^|[\\/])(config\.json|phrasebook\.json|logs[\\/]|testset[\\/])') {
+            $forbidden += $n
+        }
+    }
+    if ($forbidden.Count -gt 0) {
+        throw ("Forbidden files found in release zip: " + ($forbidden -join ", "))
+    }
+    Write-Host ("Zip audit passed ({0} entries, 0 forbidden files)." -f $zip.Entries.Count)
+} finally {
+    $zip.Dispose()
+}

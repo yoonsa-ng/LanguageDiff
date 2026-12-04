@@ -1,0 +1,270 @@
+{
+  "defaults": {
+    "app": {
+      "setup_done": false,
+      "ui_language": "auto"
+    },
+    "languages": {
+      "target": "en",
+      "read": [
+        "latin"
+      ]
+    },
+    "translation": {
+      "backend": [
+        "azure",
+        "deepl",
+        "argos"
+      ],
+      "deepl_api_key": "",
+      "azure_key": "",
+      "azure_region": "",
+      "google_api_key": "",
+      "show_original": true,
+      "lobby_chat": true,
+      "tone_badges": true,
+      "tilt_radar": true,
+      "phrase_recap": true
+    },
+    "overlay": {
+      "x": null,
+      "y": null,
+      "auto_position": true,
+      "auto_side": "above",
+      "anchor": "bottom",
+      "width": 520,
+      "max_lines": 8,
+      "opacity": 0.45,
+      "font_size": 13,
+      "line_seconds": 25,
+      "hide_from_capture": true,
+      "clear_after_game": true,
+      "only_in_game": true
+    },
+    "hotkeys": {
+      "toggle_overlay": "ctrl+shift+o",
+      "recalibrate": "ctrl+shift+r",
+      "pause": "ctrl+shift+p",
+      "move_mode": "ctrl+shift+l",
+      "quit": "ctrl+shift+q"
+    },
+    "timers": {
+      "enabled": true,
+      "spells": "all",
+      "overrides": {},
+      "scoreboard_levels": true
+    },
+    "capture": {
+      "monitor": 1,
+      "fps": 2,
+      "ocr_threads": 2
+    },
+    "calibration": {},
+    "debug_log": true
+  },
+  "merge_cases": [
+    {
+      "name": "legacy_no_app",
+      "user": {
+        "languages": {
+          "target": "ko"
+        },
+        "overlay": {
+          "font_size": 16
+        }
+      },
+      "loaded": {
+        "app": {
+          "setup_done": true,
+          "ui_language": "auto"
+        },
+        "languages": {
+          "target": "ko",
+          "read": [
+            "latin"
+          ]
+        },
+        "translation": {
+          "backend": [
+            "azure",
+            "deepl",
+            "argos"
+          ],
+          "deepl_api_key": "",
+          "azure_key": "",
+          "azure_region": "",
+          "google_api_key": "",
+          "show_original": true,
+          "lobby_chat": true,
+          "tone_badges": true,
+          "tilt_radar": true,
+          "phrase_recap": true
+        },
+        "overlay": {
+          "x": null,
+          "y": null,
+          "auto_position": true,
+          "auto_side": "above",
+          "anchor": "bottom",
+          "width": 520,
+          "max_lines": 8,
+          "opacity": 0.45,
+          "font_size": 16,
+          "line_seconds": 25,
+          "hide_from_capture": true,
+          "clear_after_game": true,
+          "only_in_game": true
+        },
+        "hotkeys": {
+          "toggle_overlay": "ctrl+shift+o",
+          "recalibrate": "ctrl+shift+r",
+          "pause": "ctrl+shift+p",
+          "move_mode": "ctrl+shift+l",
+          "quit": "ctrl+shift+q"
+        },
+        "timers": {
+          "enabled": true,
+          "spells": "all",
+          "overrides": {},
+          "scoreboard_levels": true
+        },
+        "capture": {
+          "monitor": 1,
+          "fps": 2,
+          "ocr_threads": 2
+        },
+        "calibration": {},
+        "debug_log": true
+      }
+    },
+    {
+      "name": "with_app_and_override",
+      "user": {
+        "app": {
+          "setup_done": false,
+          "ui_language": "es"
+        },
+        "timers": {
+          "overrides": {
+            "Teleport": 360
+          }
+        }
+      },
+      "loaded": {
+        "app": {
+          "setup_done": false,
+          "ui_language": "es"
+        },
+        "languages": {
+          "target": "en",
+          "read": [
+            "latin"
+          ]
+        },
+        "translation": {
+          "backend": [
+            "azure",
+            "deepl",
+            "argos"
+          ],
+          "deepl_api_key": "",
+          "azure_key": "",
+          "azure_region": "",
+          "google_api_key": "",
+          "show_original": true,
+          "lobby_chat": true,
+          "tone_badges": true,
+          "tilt_radar": true,
+          "phrase_recap": true
+        },
+        "overlay": {
+          "x": null,
+          "y": null,
+          "auto_position": true,
+          "auto_side": "above",
+          "anchor": "bottom",
+          "width": 520,
+          "max_lines": 8,
+          "opacity": 0.45,
+          "font_size": 13,
+          "line_seconds": 25,
+          "hide_from_capture": true,
+          "clear_after_game": true,
+          "only_in_game": true
+        },
+        "hotkeys": {
+          "toggle_overlay": "ctrl+shift+o",
+          "recalibrate": "ctrl+shift+r",
+          "pause": "ctrl+shift+p",
+          "move_mode": "ctrl+shift+l",
+          "quit": "ctrl+shift+q"
+        },
+        "timers": {
+          "enabled": true,
+          "spells": "all",
+          "overrides": {
+            "Teleport": 360
+          },
+          "scoreboard_levels": true
+        },
+        "capture": {
+          "monitor": 1,
+          "fps": 2,
+          "ocr_threads": 2
+        },
+        "calibration": {},
+        "debug_log": true
+      }
+    }
+  ],
+  "clean_cases": [
+    {
+      "input": {
+        "app": {
+          "setup_done": true,
+          "ui_language": "en"
+        },
+        "translation": {
+          "backend": [
+            "azure",
+            "deepl",
+            "argos"
+          ],
+          "deepl_api_key": "fake-deepl-key:fx",
+          "azure_key": "fake-azure-key",
+          "azure_region": "eastus",
+          "google_api_key": "",
+          "custom_token": "secret-tok"
+        },
+        "nested": {
+          "secret": "top-secret",
+          "password": "pw",
+          "keep_me": "ok"
+        }
+      },
+      "out": {
+        "app": {
+          "setup_done": true,
+          "ui_language": "en"
+        },
+        "translation": {
+          "backend": [
+            "azure",
+            "deepl",
+            "argos"
+          ],
+          "deepl_api_key": "(removed)",
+          "azure_key": "(removed)",
+          "azure_region": "eastus",
+          "google_api_key": "",
+          "custom_token": "(removed)"
+        },
+        "nested": {
+          "secret": "(removed)",
+          "password": "(removed)",
+          "keep_me": "ok"
+        }
+      }
+    }
+  ]
+}

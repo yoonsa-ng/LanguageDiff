@@ -1,0 +1,4 @@
+/target
+/release
+/data/langid_latin.bin
+**/*.rs.bk

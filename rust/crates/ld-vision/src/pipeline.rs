@@ -1,0 +1,186 @@
+use ld_core::classify::{canon, classify, split_ts, LineInfo, Roster};
+
+use crate::capture::Frame;
+use crate::detect::ChatRegion;
+use crate::ocr::{assemble_lines, ocr_fragments, preprocess, AssembledRow};
+
+#[derive(Debug, Clone)]
+pub struct PipelineLine {
+    pub raw: String,
+    pub text: String,
+    pub score: f64,
+    pub y: i32,
+    pub ts: Option<String>,
+    pub info: LineInfo,
+}
+
+fn median_f64(mut vals: Vec<f64>) -> f64 {
+    vals.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    vals[vals.len() / 2]
+}
+
+pub fn text_color(img: &Frame, box_rect: (f64, f64, f64, f64)) -> Option<(bool, f64)> {
+    let x0 = (box_rect.0.max(0.0) as usize).min(img.width);
+    let y0 = (box_rect.1.max(0.0) as usize).min(img.height);
+    let x1 = (box_rect.2.max(0.0) as usize).min(img.width);
+    let y1 = (box_rect.3.max(0.0) as usize).min(img.height);
+    if x1 <= x0 || y1 <= y0 {
+        return None;
+    }
+    let patch = img.crop(x0, y0, x1 - x0, y1 - y0);
+    let hsv = patch.to_hsv();
+    let mut sats = Vec::new();
+    let mut hues = Vec::new();
+    for i in 0..patch.width * patch.height {
+        let v = hsv[i * 3 + 2];
+        if v > 150 {
+            hues.push(hsv[i * 3] as f64);
+            sats.push(hsv[i * 3 + 1] as f64);
+        }
+    }
+    if sats.len() < 5 {
+        return None;
+    }
+    Some((median_f64(sats) < 70.0, median_f64(hues)))
+}
+
+pub fn same_color(img: &Frame, box_a: (f64, f64, f64, f64), box_b: (f64, f64, f64, f64)) -> bool {
+    let (Some(a), Some(b)) = (text_color(img, box_a), text_color(img, box_b)) else {
+        return true;
+    };
+    if a.0 || b.0 {
+        a.0 == b.0
+    } else {
+        (a.1 - b.1).abs() < 15.0
+    }
+}
+
+pub fn read_chat(
+    frame: &Frame,
+    region: &ChatRegion,
+    scale: f64,
+    mode: &str,
+    max_lines: usize,
+    threads: Option<usize>,
+    roster: Option<&mut Roster>,
+) -> Vec<PipelineLine> {
+    let (x, y, w, h) = region.rect(max_lines);
+    let crop = frame.crop(x, y, w, h);
+    read_crop(&crop, region, x as i32, y as i32, scale, mode, threads, roster, None)
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn read_crop(
+    crop: &Frame,
+    region: &ChatRegion,
+    x: i32,
+    y: i32,
+    scale: f64,
+    mode: &str,
+    threads: Option<usize>,
+    roster: Option<&mut Roster>,
+    det_min: Option<usize>,
+) -> Vec<PipelineLine> {
+    if crop.is_empty() {
+        return Vec::new();
+    }
+    let img = preprocess(crop, scale, mode);
+    let Ok(frags) = ocr_fragments(&img, scale, threads, det_min, Some(region.pitch)) else {
+        return Vec::new();
+    };
+    let rows = assemble_lines(frags, (4.0 * region.pitch).max(25.0));
+    assemble_chat_lines(rows, crop, region, x, y, roster)
+}
+
+fn assemble_chat_lines(
+    rows: Vec<AssembledRow>,
+    crop: &Frame,
+    region: &ChatRegion,
+    x: i32,
+    y: i32,
+    mut roster: Option<&mut Roster>,
+) -> Vec<PipelineLine> {
+    let col = (region.x - x) as f64;
+    let rows: Vec<AssembledRow> = rows
+        .into_iter()
+        .filter(|r| col - 2.0 * region.pitch <= r.x && r.x <= col + 2.5 * region.pitch)
+        .collect();
+    let ts_rows: Vec<&AssembledRow> = rows
+        .iter()
+        .filter(|r| split_ts(&r.text).0.is_some())
+        .collect();
+    let wrap_w = if ts_rows.is_empty() {
+        rows.iter().map(|r| r.x + r.w).fold(0.0_f64, f64::max)
+    } else {
+        ts_rows.iter().map(|r| r.x + r.w).fold(0.0_f64, f64::max)
+    };
+
+    struct Draft {
+        raw: String,
+        score: f64,
+        y: i32,
+        cy: f64,
+        right: f64,
+    }
+    let mut drafts: Vec<Draft> = Vec::new();
+    for r in rows {
+        let (ts, _) = split_ts(&r.text);
+        if ts.is_none() {
+            if let Some(prev) = drafts.last_mut() {
+                if r.cy - prev.cy < 1.6 * region.pitch
+                    && prev.right >= wrap_w - 4.0 * region.pitch
+                    && same_color(
+                        crop,
+                        (
+                            prev.right - 4.0 * region.pitch,
+                            (prev.y - y) as f64,
+                            prev.right,
+                            (prev.y - y) as f64 + region.pitch,
+                        ),
+                        (r.x, r.y, r.x + r.w, r.y + r.h),
+                    )
+                {
+                    prev.raw.push(' ');
+                    prev.raw.push_str(&r.text);
+                    prev.cy = r.cy;
+                    prev.right = r.x + r.w;
+                    continue;
+                }
+            }
+        }
+        drafts.push(Draft {
+            raw: r.text,
+            score: r.score,
+            y: r.y as i32 + y,
+            cy: r.cy,
+            right: r.x + r.w,
+        });
+    }
+
+    let mut texts = Vec::with_capacity(drafts.len());
+    for d in &drafts {
+        let c = canon(&d.raw);
+        if let Some(ref mut rst) = roster {
+            rst.observe(&c);
+        }
+        texts.push(c);
+    }
+
+    let roster_ref = roster.as_deref();
+    drafts
+        .into_iter()
+        .zip(texts)
+        .map(|(d, text)| {
+            let (ts, _) = split_ts(&text);
+            let info = classify(&text, roster_ref);
+            PipelineLine {
+                raw: d.raw,
+                text,
+                score: d.score,
+                y: d.y,
+                ts,
+                info,
+            }
+        })
+        .collect()
+}

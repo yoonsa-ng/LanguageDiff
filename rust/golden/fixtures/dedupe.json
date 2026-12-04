@@ -1,0 +1,572 @@
+{
+  "seq1_default": {
+    "fast_cls": [],
+    "steps": [
+      {
+        "t": 0.0,
+        "in": [
+          {
+            "text": "10:00 [Team] A (Ahri): hola",
+            "ts": "10:00",
+            "cls": "player",
+            "score": 0.95
+          },
+          {
+            "text": "10:01 B (Zed) is on the way",
+            "ts": "10:01",
+            "cls": "ping",
+            "score": 0.95
+          }
+        ],
+        "out": []
+      },
+      {
+        "t": 1.0,
+        "in": [
+          {
+            "text": "10:00 [Team] A (Ahri): hola",
+            "ts": "10:00",
+            "cls": "player",
+            "score": 0.95
+          },
+          {
+            "text": "10:01 B (Zed) is on the way",
+            "ts": "10:01",
+            "cls": "ping",
+            "score": 0.95
+          }
+        ],
+        "out": [
+          {
+            "text": "10:00 [Team] A (Ahri): hola",
+            "ts": "10:00",
+            "cls": "player",
+            "score": 0.95,
+            "uid": 1
+          },
+          {
+            "text": "10:01 B (Zed) is on the way",
+            "ts": "10:01",
+            "cls": "ping",
+            "score": 0.95,
+            "uid": 2
+          }
+        ]
+      },
+      {
+        "t": 2.0,
+        "in": [
+          {
+            "text": "10:00 [Team] A (Ahri): hola",
+            "ts": "10:00",
+            "cls": "player",
+            "score": 0.95
+          },
+          {
+            "text": "10:01 B (Zed) is on the way",
+            "ts": "10:01",
+            "cls": "ping",
+            "score": 0.95
+          },
+          {
+            "text": "10:02 [Team] A (Ahri): q paso",
+            "ts": "10:02",
+            "cls": "player",
+            "score": 0.7
+          }
+        ],
+        "out": []
+      },
+      {
+        "t": 3.0,
+        "in": [
+          {
+            "text": "10:00 [Team] A (Ahri): hola",
+            "ts": "10:00",
+            "cls": "player",
+            "score": 0.95
+          },
+          {
+            "text": "10:01 B (Zed) is on the way",
+            "ts": "10:01",
+            "cls": "ping",
+            "score": 0.95
+          },
+          {
+            "text": "10:02 [Team] A (Ahri): q paso",
+            "ts": "10:02",
+            "cls": "player",
+            "score": 0.97
+          },
+          {
+            "text": "10:03 C (Lux): Garen used Flash",
+            "ts": "10:03",
+            "cls": "ping_spell",
+            "score": 0.95
+          },
+          {
+            "text": "10:03 C (Lux): Garen used Flash",
+            "ts": "10:03",
+            "cls": "ping_spell",
+            "score": 0.95
+          }
+        ],
+        "out": [
+          {
+            "text": "10:02 [Team] A (Ahri): q paso",
+            "ts": "10:02",
+            "cls": "player",
+            "score": 0.97,
+            "uid": 3
+          },
+          {
+            "text": "10:03 C (Lux): Garen used Flash",
+            "ts": "10:03",
+            "cls": "ping_spell",
+            "score": 0.95,
+            "uid": 4
+          },
+          {
+            "text": "10:03 C (Lux): Garen used Flash",
+            "ts": "10:03",
+            "cls": "ping_spell",
+            "score": 0.95,
+            "uid": 5
+          }
+        ]
+      },
+      {
+        "t": 4.0,
+        "in": [
+          {
+            "text": "10:00 [Team] A (Ahri): hola",
+            "ts": "10:00",
+            "cls": "player",
+            "score": 0.95
+          },
+          {
+            "text": "10:01 B (Zed) is on the way",
+            "ts": "10:01",
+            "cls": "ping",
+            "score": 0.95
+          },
+          {
+            "text": "10:02 [Team] A (Ahri): a paso",
+            "ts": "10:02",
+            "cls": "player",
+            "score": 0.8
+          },
+          {
+            "text": "10:03 C (Lux): Garen used Flash",
+            "ts": "10:03",
+            "cls": "ping_spell",
+            "score": 0.95
+          },
+          {
+            "text": "10:03 C (Lux): Garen used Flash",
+            "ts": "10:03",
+            "cls": "ping_spell",
+            "score": 0.95
+          }
+        ],
+        "out": []
+      },
+      {
+        "t": 45.0,
+        "in": [
+          {
+            "text": "10:00 [Team] A (Ahri): hoia",
+            "ts": "10:00",
+            "cls": "player",
+            "score": 0.5
+          }
+        ],
+        "out": []
+      }
+    ]
+  },
+  "seq2_same_second_pings": {
+    "fast_cls": [],
+    "steps": [
+      {
+        "t": 0.0,
+        "in": [
+          {
+            "text": "02:21 BloodKing (Trundle): | Kled used Flash",
+            "ts": "02:21",
+            "cls": "ping_spell",
+            "score": 0.95
+          },
+          {
+            "text": "02:21 BloodKing (Trundle): Kled used Ignite",
+            "ts": "02:21",
+            "cls": "ping_spell",
+            "score": 0.95
+          }
+        ],
+        "out": [
+          {
+            "text": "02:21 BloodKing (Trundle): | Kled used Flash",
+            "ts": "02:21",
+            "cls": "ping_spell",
+            "score": 0.95,
+            "uid": 1
+          },
+          {
+            "text": "02:21 BloodKing (Trundle): Kled used Ignite",
+            "ts": "02:21",
+            "cls": "ping_spell",
+            "score": 0.95,
+            "uid": 2
+          }
+        ]
+      },
+      {
+        "t": 1.0,
+        "in": [
+          {
+            "text": "02:21 BloodKing (Trundle): | Kled used Flash",
+            "ts": "02:21",
+            "cls": "ping_spell",
+            "score": 0.95
+          },
+          {
+            "text": "02:21 BloodKing (Trundle): Kled used Ignite",
+            "ts": "02:21",
+            "cls": "ping_spell",
+            "score": 0.95
+          }
+        ],
+        "out": []
+      },
+      {
+        "t": 2.0,
+        "in": [
+          {
+            "text": "02:21 BloodKing (Trundle): | Kled used Flash",
+            "ts": "02:21",
+            "cls": "ping_spell",
+            "score": 0.95
+          },
+          {
+            "text": "02:21 BloodKing (Trundle): Kled used Ignite",
+            "ts": "02:21",
+            "cls": "ping_spell",
+            "score": 0.95
+          },
+          {
+            "text": "02:21 Mo (Lux): Garen used Ignite",
+            "ts": "02:21",
+            "cls": "ping_spell",
+            "score": 0.95
+          }
+        ],
+        "out": [
+          {
+            "text": "02:21 Mo (Lux): Garen used Ignite",
+            "ts": "02:21",
+            "cls": "ping_spell",
+            "score": 0.95,
+            "uid": 3
+          }
+        ]
+      },
+      {
+        "t": 3.0,
+        "in": [
+          {
+            "text": "02:21 BloodKing (Trundle): | Kled used Flash",
+            "ts": "02:21",
+            "cls": "ping_spell",
+            "score": 0.95
+          },
+          {
+            "text": "02:21 BloodKing (Trundle): Kled used Ignite",
+            "ts": "02:21",
+            "cls": "ping_spell",
+            "score": 0.95
+          },
+          {
+            "text": "02:21 Mo (Lux): Garen used Ignite",
+            "ts": "02:21",
+            "cls": "ping_spell",
+            "score": 0.95
+          }
+        ],
+        "out": []
+      }
+    ]
+  },
+  "seq3_misread_ping": {
+    "fast_cls": [],
+    "steps": [
+      {
+        "t": 0.0,
+        "in": [
+          {
+            "text": "05:10 A (Ahri): Zed used Flash",
+            "ts": "05:10",
+            "cls": "ping_spell",
+            "score": 0.95
+          }
+        ],
+        "out": [
+          {
+            "text": "05:10 A (Ahri): Zed used Flash",
+            "ts": "05:10",
+            "cls": "ping_spell",
+            "score": 0.95,
+            "uid": 1
+          }
+        ]
+      },
+      {
+        "t": 1.0,
+        "in": [
+          {
+            "text": "05:10 A (Ahri): Zed used Fiash",
+            "ts": "05:10",
+            "cls": "ping_spell",
+            "score": 0.95
+          }
+        ],
+        "out": []
+      },
+      {
+        "t": 2.0,
+        "in": [
+          {
+            "text": "05:10 A (Ahri): Zcd used Flash",
+            "ts": "05:10",
+            "cls": "ping_spell",
+            "score": 0.95
+          }
+        ],
+        "out": []
+      }
+    ]
+  },
+  "seq4_fast_and_fixes": {
+    "fast_cls": [
+      "player"
+    ],
+    "steps": [
+      {
+        "t": 0.0,
+        "in": [
+          {
+            "text": "12:00 [Team] Foo (Ahri): h",
+            "ts": "12:00",
+            "cls": "player",
+            "score": 0.72,
+            "y": 100,
+            "info": {
+              "name": "Foo",
+              "champ": "Ahri",
+              "msg": "h"
+            }
+          },
+          {
+            "text": "12:01 [Team] Bar (Lux):",
+            "ts": "12:01",
+            "cls": "other",
+            "score": 0.85,
+            "y": 112
+          },
+          {
+            "text": "12:02 [Team] Kim (Zed): 0)2oljel7] 2",
+            "ts": "12:02",
+            "cls": "player",
+            "score": 0.65,
+            "y": 124,
+            "info": {
+              "name": "Kim",
+              "champ": "Zed",
+              "msg": "0)2oljel7] 2"
+            }
+          }
+        ],
+        "out": [
+          {
+            "text": "12:00 [Team] Foo (Ahri): h",
+            "ts": "12:00",
+            "cls": "player",
+            "score": 0.72,
+            "y": 100,
+            "info": {
+              "name": "Foo",
+              "champ": "Ahri",
+              "msg": "h"
+            },
+            "uid": 1
+          },
+          {
+            "text": "12:02 [Team] Kim (Zed): 0)2oljel7] 2",
+            "ts": "12:02",
+            "cls": "player",
+            "score": 0.65,
+            "y": 124,
+            "info": {
+              "name": "Kim",
+              "champ": "Zed",
+              "msg": "0)2oljel7] 2"
+            },
+            "uid": 2
+          }
+        ]
+      },
+      {
+        "t": 0.5,
+        "in": [
+          {
+            "text": "12:00 [Team] Foo (Ahri): hola amigos",
+            "ts": "12:00",
+            "cls": "player",
+            "score": 0.9,
+            "y": 89,
+            "info": {
+              "name": "Foo",
+              "champ": "Ahri",
+              "msg": "hola amigos"
+            }
+          },
+          {
+            "text": "12:01 [Team] Bar (Lux): vamos baron",
+            "ts": "12:01",
+            "cls": "player",
+            "score": 0.92,
+            "y": 101,
+            "info": {
+              "name": "Bar",
+              "champ": "Lux",
+              "msg": "vamos baron"
+            }
+          },
+          {
+            "text": "12:02 [Team] Kim (Zed): 정글 차이",
+            "ts": "12:02",
+            "cls": "player",
+            "score": 0.88,
+            "y": 113,
+            "info": {
+              "name": "Kim",
+              "champ": "Zed",
+              "msg": "정글 차이"
+            }
+          }
+        ],
+        "out": [
+          {
+            "text": "12:00 [Team] Foo (Ahri): hola amigos",
+            "ts": "12:00",
+            "cls": "player",
+            "score": 0.9,
+            "y": 89,
+            "info": {
+              "name": "Foo",
+              "champ": "Ahri",
+              "msg": "hola amigos"
+            },
+            "replaces": 1,
+            "uid": 1
+          },
+          {
+            "text": "12:01 [Team] Bar (Lux): vamos baron",
+            "ts": "12:01",
+            "cls": "player",
+            "score": 0.92,
+            "y": 101,
+            "info": {
+              "name": "Bar",
+              "champ": "Lux",
+              "msg": "vamos baron"
+            },
+            "uid": 3
+          },
+          {
+            "text": "12:02 [Team] Kim (Zed): 정글 차이",
+            "ts": "12:02",
+            "cls": "player",
+            "score": 0.88,
+            "y": 113,
+            "info": {
+              "name": "Kim",
+              "champ": "Zed",
+              "msg": "정글 차이"
+            },
+            "uid": 4
+          }
+        ]
+      },
+      {
+        "t": 1.0,
+        "in": [
+          {
+            "text": "12:00 [Team] Foo (Ahri): hola amigo",
+            "ts": "12:00",
+            "cls": "player",
+            "score": 0.97,
+            "y": 89,
+            "info": {
+              "name": "Foo",
+              "champ": "Ahri",
+              "msg": "hola amigo"
+            }
+          },
+          {
+            "text": "12:01 [Team] Bar (Lux): vamos",
+            "ts": "12:01",
+            "cls": "player",
+            "score": 0.99,
+            "y": 101,
+            "info": {
+              "name": "Bar",
+              "champ": "Lux",
+              "msg": "vamos"
+            }
+          },
+          {
+            "text": "12:01 [Team] Bar (Lux): vamos baron 12:02 Kim",
+            "ts": "12:01",
+            "cls": "player",
+            "score": 0.95,
+            "y": 101,
+            "info": {
+              "name": "Bar",
+              "champ": "Lux",
+              "msg": "vamos baron 12:02 Kim"
+            }
+          }
+        ],
+        "out": [
+          {
+            "text": "12:01 [Team] Bar (Lux):",
+            "ts": "12:01",
+            "cls": "other",
+            "score": 0.85,
+            "y": 112,
+            "uid": 5
+          }
+        ]
+      },
+      {
+        "t": 1.5,
+        "in": [
+          {
+            "text": "12:00 [Team] Foo (Ahri): hola amigo vamos baron",
+            "ts": "12:00",
+            "cls": "player",
+            "score": 0.95,
+            "y": 89,
+            "info": {
+              "name": "Foo",
+              "champ": "Ahri",
+              "msg": "hola amigo vamos baron"
+            }
+          }
+        ],
+        "out": []
+      }
+    ]
+  }
+}

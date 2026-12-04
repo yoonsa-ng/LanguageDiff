@@ -1,0 +1,558 @@
+use serde_json::{json, Value};
+use std::collections::HashMap;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use ld_core::gamelex;
+use ld_core::langdetect::{base, detect};
+use ld_core::languages::service_code;
+use ld_core::prepare::{jamo_message, keep_names, prepare, same_text, unmark};
+
+pub const DEEPL_CONTEXT: &str = "In-game chat from League of Legends between players from Latin America. Short, informal \
+messages with gaming slang, insults and abbreviations (jg = jungler, sup = support, \
+ff = surrender, q = que, xq = porque, alv = a la verga, wey = dude). Names of League of \
+Legends champions are proper nouns.";
+
+#[derive(Debug, Clone)]
+pub struct Endpoints {
+    pub azure_base: String,
+    pub deepl_free_base: String,
+    pub deepl_pro_base: String,
+    pub google_url: String,
+}
+
+impl Default for Endpoints {
+    fn default() -> Self {
+        Self {
+            azure_base: "https://api.cognitive.microsofttranslator.com".to_string(),
+            deepl_free_base: "https://api-free.deepl.com".to_string(),
+            deepl_pro_base: "https://api.deepl.com".to_string(),
+            google_url: "https://translation.googleapis.com/language/translate/v2".to_string(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum ChainOutcome {
+    Same,
+    Text(String),
+}
+
+#[derive(Debug)]
+enum BackendError {
+    HttpStatus(u16),
+    Other(String),
+}
+
+impl std::fmt::Display for BackendError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            BackendError::HttpStatus(code) => write!(f, "HTTP {code}"),
+            BackendError::Other(msg) => write!(f, "{msg}"),
+        }
+    }
+}
+
+pub struct Translator {
+    pub backends: Vec<String>,
+    pub target: String,
+    pub deepl_key: String,
+    pub google_key: String,
+    pub azure_key: String,
+    pub azure_region: String,
+    pub endpoints: Endpoints,
+    agent: ureq::Agent,
+    cache: HashMap<(String, String), String>,
+    word_cache: HashMap<(String, String, String), Option<String>>,
+    off_until: HashMap<String, f64>,
+    pub last_error: Option<String>,
+    pub used: Option<String>,
+    pub lang: Option<String>,
+    pub detected: Option<String>,
+    clock: Arc<dyn Fn() -> f64 + Send + Sync>,
+}
+
+impl Translator {
+    pub fn new(
+        backends: Vec<String>,
+        deepl_key: String,
+        google_key: String,
+        azure_key: String,
+        azure_region: String,
+        target: String,
+    ) -> Self {
+        let start = Instant::now();
+        Self::with_clock(
+            backends,
+            deepl_key,
+            google_key,
+            azure_key,
+            azure_region,
+            target,
+            Arc::new(move || start.elapsed().as_secs_f64()),
+        )
+    }
+
+    pub fn with_clock(
+        backends: Vec<String>,
+        deepl_key: String,
+        google_key: String,
+        azure_key: String,
+        azure_region: String,
+        target: String,
+        clock: Arc<dyn Fn() -> f64 + Send + Sync>,
+    ) -> Self {
+        let agent = ureq::AgentBuilder::new()
+            .timeout(Duration::from_secs(5))
+            .user_agent("LanguageDiff/1.0")
+            .build();
+        Self {
+            backends,
+            target,
+            deepl_key,
+            google_key,
+            azure_key,
+            azure_region,
+            endpoints: Endpoints::default(),
+            agent,
+            cache: HashMap::new(),
+            word_cache: HashMap::new(),
+            off_until: HashMap::new(),
+            last_error: None,
+            used: None,
+            lang: None,
+            detected: None,
+            clock,
+        }
+    }
+
+    pub fn from_config(cfg: &Value) -> Self {
+        let t = &cfg["translation"];
+        let backends: Vec<String> = t["backend"]
+            .as_array()
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(|v| v.as_str().map(|s| s.to_string()))
+                    .collect()
+            })
+            .unwrap_or_else(|| vec!["azure".into(), "deepl".into(), "argos".into()]);
+        Self::new(
+            backends,
+            t["deepl_api_key"].as_str().unwrap_or("").to_string(),
+            t["google_api_key"].as_str().unwrap_or("").to_string(),
+            t["azure_key"].as_str().unwrap_or("").to_string(),
+            t["azure_region"].as_str().unwrap_or("").to_string(),
+            cfg["languages"]["target"].as_str().unwrap_or("en").to_string(),
+        )
+    }
+
+    pub fn set_endpoints(&mut self, endpoints: Endpoints) {
+        self.endpoints = endpoints;
+    }
+
+    pub fn backend(&self) -> &str {
+        self.backends.first().map(|s| s.as_str()).unwrap_or("")
+    }
+
+    pub fn argos_available() -> bool {
+        crate::offline::installed()
+    }
+
+    pub fn is_backend_off(&self, name: &str) -> bool {
+        let now = (self.clock)();
+        self.off_until.get(name).map(|&t| now < t).unwrap_or(false)
+    }
+
+    fn deepl_base(&self) -> &str {
+        if self.deepl_key.ends_with(":fx") {
+            &self.endpoints.deepl_free_base
+        } else {
+            &self.endpoints.deepl_pro_base
+        }
+    }
+
+    fn request_json(
+        &self,
+        method: &str,
+        url: &str,
+        body: Option<&Value>,
+        headers: &[(&str, &str)],
+    ) -> Result<Value, BackendError> {
+        let mut req = self.agent.request(method, url).set("User-Agent", "LanguageDiff/1.0");
+        for (k, v) in headers {
+            req = req.set(k, v);
+        }
+        let resp = match body {
+            Some(b) => req.send_json(b.clone()),
+            None => req.call(),
+        };
+        match resp {
+            Ok(r) => r
+                .into_json::<Value>()
+                .map_err(|e| BackendError::Other(e.to_string())),
+            Err(ureq::Error::Status(code, _)) => Err(BackendError::HttpStatus(code)),
+            Err(ureq::Error::Transport(t)) => Err(BackendError::Other(t.to_string())),
+        }
+    }
+
+    pub fn deepl_usage(&self) -> Result<(u64, u64), String> {
+        let url = format!("{}/v2/usage", self.deepl_base());
+        let auth = format!("DeepL-Auth-Key {}", self.deepl_key);
+        let r = self
+            .request_json(
+                "GET",
+                &url,
+                None,
+                &[("Authorization", &auth), ("Content-Type", "application/json")],
+            )
+            .map_err(|e| e.to_string())?;
+        let count = r["character_count"].as_u64().ok_or("missing character_count")?;
+        let limit = r["character_limit"].as_u64().ok_or("missing character_limit")?;
+        Ok((count, limit))
+    }
+
+    pub fn keep_warm(&mut self) {
+        let now = (self.clock)();
+        for name in self.backends.clone() {
+            let off = self.off_until.get(&name).copied().unwrap_or(0.0);
+            if now < off {
+                continue;
+            }
+            if name == "deepl" && !self.deepl_key.is_empty() {
+                let _ = self.deepl_usage();
+                return;
+            }
+            if name == "azure" && !self.azure_key.is_empty() {
+                let url = format!(
+                    "{}/languages?api-version=3.0&scope=dictionary",
+                    self.endpoints.azure_base
+                );
+                let _ = self.request_json("GET", &url, None, &[]);
+                return;
+            }
+        }
+    }
+
+    fn call_deepl(&mut self, text: &str, src: Option<&str>, to: &str) -> Result<Option<ChainOutcome>, BackendError> {
+        let Some(code) = service_code(to, "deepl") else {
+            return Ok(None);
+        };
+        let marked = keep_names(text, |n| format!("<x>{n}</x>"), true);
+        let mut body = json!({
+            "text": [marked.as_deref().unwrap_or(text)],
+            "target_lang": code,
+        });
+        if marked.is_some() {
+            body["tag_handling"] = json!("xml");
+            body["ignore_tags"] = json!(["x"]);
+        }
+        if let Some(s) = src {
+            body["source_lang"] = json!(base(s).to_uppercase());
+            if s == "es" {
+                body["context"] = json!(DEEPL_CONTEXT);
+            }
+        }
+        let url = format!("{}/v2/translate", self.deepl_base());
+        let auth = format!("DeepL-Auth-Key {}", self.deepl_key);
+        let r = self.request_json(
+            "POST",
+            &url,
+            Some(&body),
+            &[("Authorization", &auth), ("Content-Type", "application/json")],
+        )?;
+        let item = &r["translations"][0];
+        let det_raw = item["detected_source_language"].as_str().unwrap_or("");
+        let det = base(det_raw);
+        self.detected = if det.is_empty() { None } else { Some(det.clone()) };
+        if src.is_none() && det == base(to) {
+            return Ok(Some(ChainOutcome::Same));
+        }
+        let raw_text = item["text"].as_str().unwrap_or("").to_string();
+        let out = if marked.is_some() {
+            unmark(&raw_text, "<x>", "</x>")
+        } else {
+            raw_text
+        };
+        Ok(Some(ChainOutcome::Text(out)))
+    }
+
+    fn call_azure(&mut self, text: &str, src: Option<&str>, to: &str) -> Result<Option<ChainOutcome>, BackendError> {
+        let Some(code) = service_code(to, "azure") else {
+            return Ok(None);
+        };
+        let marked = keep_names(
+            text,
+            |n| format!("<mstrans:dictionary translation=\"{n}\">{n}</mstrans:dictionary>"),
+            false,
+        );
+        let mut url = format!(
+            "{}/translate?api-version=3.0&to={code}&textType=plain",
+            self.endpoints.azure_base
+        );
+        if let Some(s) = src {
+            url.push_str(&format!("&from={}", base(s)));
+        }
+        let mut headers = vec![
+            ("Ocp-Apim-Subscription-Key", self.azure_key.as_str()),
+            ("Content-Type", "application/json"),
+        ];
+        if !self.azure_region.is_empty() {
+            headers.push(("Ocp-Apim-Subscription-Region", self.azure_region.as_str()));
+        }
+        let body = json!([{"Text": marked.as_deref().unwrap_or(text)}]);
+        let r = self.request_json("POST", &url, Some(&body), &headers)?;
+        let item = &r[0];
+        let det_raw = item["detectedLanguage"]["language"].as_str().unwrap_or("");
+        let det = base(det_raw);
+        self.detected = if det.is_empty() { None } else { Some(det.clone()) };
+        if src.is_none() && det == base(to) {
+            return Ok(Some(ChainOutcome::Same));
+        }
+        let out = item["translations"][0]["text"]
+            .as_str()
+            .unwrap_or("")
+            .to_string();
+        Ok(Some(ChainOutcome::Text(out)))
+    }
+
+    fn call_google(&mut self, text: &str, src: Option<&str>, to: &str) -> Result<Option<ChainOutcome>, BackendError> {
+        let Some(code) = service_code(to, "google") else {
+            return Ok(None);
+        };
+        let mut form: Vec<(&str, String)> = vec![
+            ("q", text.to_string()),
+            ("target", code.to_string()),
+            ("format", "text".to_string()),
+            ("key", self.google_key.clone()),
+        ];
+        if let Some(s) = src {
+            form.push(("source", base(s)));
+        }
+        let form_refs: Vec<(&str, &str)> = form.iter().map(|(k, v)| (*k, v.as_str())).collect();
+        let resp = self
+            .agent
+            .post(&self.endpoints.google_url)
+            .set("User-Agent", "LanguageDiff/1.0")
+            .send_form(&form_refs);
+        let r: Value = match resp {
+            Ok(res) => res
+                .into_json::<Value>()
+                .map_err(|e| BackendError::Other(e.to_string()))?,
+            Err(ureq::Error::Status(c, _)) => return Err(BackendError::HttpStatus(c)),
+            Err(ureq::Error::Transport(t)) => return Err(BackendError::Other(t.to_string())),
+        };
+        let item = &r["data"]["translations"][0];
+        let det_raw = item["detectedSourceLanguage"].as_str().unwrap_or("");
+        let det = base(det_raw);
+        self.detected = if det.is_empty() { None } else { Some(det.clone()) };
+        if src.is_none() && det == base(to) {
+            return Ok(Some(ChainOutcome::Same));
+        }
+        let out = item["translatedText"].as_str().unwrap_or("").to_string();
+        Ok(Some(ChainOutcome::Text(out)))
+    }
+
+    fn online(&mut self, name: &str, text: &str, mut src: Option<&str>, to: &str) -> Result<Option<ChainOutcome>, BackendError> {
+        let has_key = match name {
+            "deepl" => !self.deepl_key.is_empty(),
+            "azure" => !self.azure_key.is_empty(),
+            "google" => !self.google_key.is_empty(),
+            _ => false,
+        };
+        if !has_key {
+            return Ok(None);
+        }
+        let (prepared, laugh) = prepare(text, src.unwrap_or(""));
+        if prepared.trim().is_empty() {
+            return Ok(None);
+        }
+        if matches!(src, Some("ko" | "zh" | "ja")) && !gamelex::has_cjk(&prepared) {
+            if base(to) == "en" {
+                let s = if laugh.is_empty() {
+                    prepared.trim().to_string()
+                } else {
+                    format!("{} {laugh}", prepared.trim()).trim().to_string()
+                };
+                return Ok(Some(ChainOutcome::Text(s)));
+            }
+            src = Some("en");
+        }
+
+        let res = match name {
+            "deepl" => self.call_deepl(&prepared, src, to)?,
+            "azure" => self.call_azure(&prepared, src, to)?,
+            "google" => self.call_google(&prepared, src, to)?,
+            _ => None,
+        };
+        match res {
+            None => Ok(None),
+            Some(ChainOutcome::Same) => Ok(Some(ChainOutcome::Same)),
+            Some(ChainOutcome::Text(out)) => {
+                if same_text(&out, &prepared) {
+                    return Ok(None);
+                }
+                let final_out = if laugh.is_empty() {
+                    out
+                } else {
+                    format!("{} {laugh}", out.trim_end()).trim().to_string()
+                };
+                Ok(Some(ChainOutcome::Text(final_out)))
+            }
+        }
+    }
+
+    fn chain(&mut self, text: &str, src: Option<&str>, to: &str, guess: Option<&str>, allow_offline: bool) -> Option<ChainOutcome> {
+        let backends = self.backends.clone();
+        for name in &backends {
+            if name == "argos" {
+                continue;
+            }
+            let now = (self.clock)();
+            if now < self.off_until.get(name).copied().unwrap_or(0.0) {
+                continue;
+            }
+            match self.online(name, text, src, to) {
+                Ok(Some(out)) => {
+                    self.used = Some(name.clone());
+                    return Some(out);
+                }
+                Ok(None) => continue,
+                Err(BackendError::HttpStatus(code)) => {
+                    self.last_error = Some(format!("{name} HTTP {code}"));
+                    let until = if matches!(code, 401 | 403 | 456) {
+                        f64::INFINITY
+                    } else {
+                        (self.clock)() + 60.0
+                    };
+                    self.off_until.insert(name.clone(), until);
+                }
+                Err(BackendError::Other(e)) => {
+                    self.last_error = Some(format!("{name}: {e}"));
+                    self.off_until.insert(name.clone(), (self.clock)() + 60.0);
+                }
+            }
+        }
+
+        if allow_offline && backends.iter().any(|b| b == "argos") {
+            let eff_src = src.or(guess).unwrap_or("");
+            match crate::offline::translate_offline(text, eff_src, to) {
+                Ok(Some(out)) => {
+                    self.used = Some("argos".to_string());
+                    return Some(ChainOutcome::Text(out));
+                }
+                Ok(None) => {}
+                Err(e) => {
+                    self.last_error = Some(format!("offline: {e}"));
+                }
+            }
+        }
+        None
+    }
+
+    pub fn word(&mut self, text: &str, src: &str) -> Option<String> {
+        let key = (text.to_string(), src.to_string(), self.target.clone());
+        if let Some(cached) = self.word_cache.get(&key) {
+            return cached.clone();
+        }
+        let target = self.target.clone();
+        let val = match self.chain(text, Some(src), &target, None, true) {
+            Some(ChainOutcome::Text(s)) => Some(s),
+            _ => None,
+        };
+        self.word_cache.insert(key, val.clone());
+        val
+    }
+
+    pub fn translate(&mut self, text: &str) -> (String, bool) {
+        self.used = None;
+        self.detected = None;
+        self.lang = None;
+
+        if let Some(meaning) = gamelex::whole(text) {
+            if base(&self.target) == "en" {
+                let is_ja = text.chars().any(|c| "乙おつオツｵﾂ".contains(c));
+                self.lang = if is_ja {
+                    Some("ja".to_string())
+                } else if gamelex::has_cjk(text) || text.trim().chars().all(|c| c.is_ascii_digit()) {
+                    Some("zh".to_string())
+                } else {
+                    None
+                };
+                return (meaning.to_string(), true);
+            }
+        }
+
+        if text.chars().filter(|c| c.is_alphanumeric()).count() < 2 {
+            return (text.to_string(), false);
+        }
+
+        let (lang, sure) = if jamo_message(text).is_some() {
+            ("ko".to_string(), true)
+        } else {
+            detect(text)
+        };
+        self.lang = if sure || matches!(lang.as_str(), "ko" | "zh" | "zh-TW" | "ja") {
+            Some(lang.clone())
+        } else {
+            None
+        };
+        self.detected = None;
+
+        if base(&lang) == base(&self.target) {
+            return (text.to_string(), false);
+        }
+
+        let cache_key = (text.to_string(), self.target.clone());
+        if let Some(cached) = self.cache.get(&cache_key) {
+            return (cached.clone(), true);
+        }
+
+        let target = self.target.clone();
+        let outcome = if lang == "es" && base(&target) != "en" {
+            let mut out: Option<ChainOutcome> = None;
+            if let Some(ChainOutcome::Text(en)) = self.chain(text, Some("es"), "en", None, false) {
+                let used_first = self.used.clone();
+                if let Some(ChainOutcome::Text(t2)) = self.chain(&en, Some("en"), &target, None, false) {
+                    self.used = match (&used_first, &self.used) {
+                        (Some(u1), Some(u2)) => Some(format!("{u1}+{u2}")),
+                        _ => used_first,
+                    };
+                    out = Some(ChainOutcome::Text(t2));
+                } else {
+                    self.used = used_first;
+                }
+            }
+            if (out.is_none() || out == Some(ChainOutcome::Same))
+                && self.backends.iter().any(|b| b == "argos")
+            {
+                match crate::offline::translate_offline(text, "es", &target) {
+                    Ok(Some(off)) => {
+                        self.used = Some("argos".to_string());
+                        out = Some(ChainOutcome::Text(off));
+                    }
+                    Ok(None) => {}
+                    Err(e) => {
+                        self.last_error = Some(format!("offline: {e}"));
+                    }
+                }
+            }
+            out
+        } else {
+            self.chain(text, if sure { Some(lang.as_str()) } else { None }, &target, Some(lang.as_str()), true)
+        };
+
+        if self.lang.is_none() && !sure {
+            if let Some(ref d) = self.detected {
+                self.lang = Some(d.clone());
+            }
+        }
+
+        match outcome {
+            Some(ChainOutcome::Text(s)) => {
+                self.cache.insert(cache_key, s.clone());
+                (s, true)
+            }
+            _ => (text.to_string(), false),
+        }
+    }
+}

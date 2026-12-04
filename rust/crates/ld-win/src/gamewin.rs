@@ -1,0 +1,70 @@
+use windows::core::PCWSTR;
+use windows::Win32::Foundation::{HWND, RECT};
+use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_EXTENDED_FRAME_BOUNDS};
+use windows::Win32::UI::WindowsAndMessaging::{
+    FindWindowW, GetWindowRect, IsIconic, IsWindowVisible,
+};
+
+pub const GAME_CLASS: &str = "RiotWindowClass";
+pub const GAME_TITLE: &str = "League of Legends (TM) Client";
+
+fn wide(s: &str) -> Vec<u16> {
+    s.encode_utf16().chain(std::iter::once(0)).collect()
+}
+
+fn find_game_hwnd() -> Option<HWND> {
+    unsafe {
+        let cls = wide(GAME_CLASS);
+        let title = wide(GAME_TITLE);
+        FindWindowW(PCWSTR(cls.as_ptr()), PCWSTR::null())
+            .ok()
+            .filter(|h| !h.is_invalid() && h.0 != std::ptr::null_mut())
+            .or_else(|| {
+                FindWindowW(PCWSTR::null(), PCWSTR(title.as_ptr()))
+                    .ok()
+                    .filter(|h| !h.is_invalid() && h.0 != std::ptr::null_mut())
+            })
+    }
+}
+
+pub fn game_open() -> bool {
+    find_game_hwnd().is_some()
+}
+
+pub fn game_rect(
+    mon_left: i32,
+    mon_top: i32,
+    mon_size: Option<(usize, usize)>,
+) -> Option<(i32, i32, i32, i32)> {
+    unsafe {
+        let hwnd = find_game_hwnd()?;
+        if IsIconic(hwnd).as_bool() || !IsWindowVisible(hwnd).as_bool() {
+            return None;
+        }
+        let mut r = RECT::default();
+        if DwmGetWindowAttribute(
+            hwnd,
+            DWMWA_EXTENDED_FRAME_BOUNDS,
+            &mut r as *mut _ as *mut _,
+            std::mem::size_of::<RECT>() as u32,
+        )
+        .is_err()
+        {
+            GetWindowRect(hwnd, &mut r).ok()?;
+        }
+        let mut x0 = r.left - mon_left;
+        let mut y0 = r.top - mon_top;
+        let mut x1 = r.right - mon_left;
+        let mut y1 = r.bottom - mon_top;
+        if let Some((mw, mh)) = mon_size {
+            x0 = x0.max(0);
+            y0 = y0.max(0);
+            x1 = x1.min(mw as i32);
+            y1 = y1.min(mh as i32);
+        }
+        if x1 - x0 < 200 || y1 - y0 < 200 {
+            return None;
+        }
+        Some((x0, y0, x1 - x0, y1 - y0))
+    }
+}

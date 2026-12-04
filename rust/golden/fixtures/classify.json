@@ -1,0 +1,684 @@
+{
+  "split_ts": [
+    {
+      "input": "12:34 [Team] A (Ahri): hola",
+      "out": [
+        "12:34",
+        "[Team] A (Ahri): hola"
+      ]
+    },
+    {
+      "input": "00:5l [All] B (Zed): gg",
+      "out": [
+        "00:51",
+        "[All] B (Zed): gg"
+      ]
+    },
+    {
+      "input": "00:5 l [Team] C (Lux): mid",
+      "out": [
+        "00:51",
+        "[Team] C (Lux): mid"
+      ]
+    },
+    {
+      "input": "1l:04 D (Garen) signals",
+      "out": [
+        "11:04",
+        "D (Garen) signals"
+      ]
+    },
+    {
+      "input": "O2:15 E (Jinx) used Flash",
+      "out": [
+        "02:15",
+        "E (Jinx) used Flash"
+      ]
+    },
+    {
+      "input": "[05:09] F (Thresh): hi",
+      "out": [
+        "05:09",
+        "F (Thresh): hi"
+      ]
+    },
+    {
+      "input": "12:65 invalid sec",
+      "out": [
+        null,
+        "12:65 invalid sec"
+      ]
+    },
+    {
+      "input": "6:48 PM meeting",
+      "out": [
+        null,
+        "6:48 PM meeting"
+      ]
+    },
+    {
+      "input": "10:22 P.M. late",
+      "out": [
+        null,
+        "10:22 P.M. late"
+      ]
+    },
+    {
+      "input": "no timestamp here",
+      "out": [
+        null,
+        "no timestamp here"
+      ]
+    },
+    {
+      "input": "00:00 Type /help for a list of commands",
+      "out": [
+        "00:00",
+        "Type /help for a list of commands"
+      ]
+    },
+    {
+      "input": "59:59 end",
+      "out": [
+        "59:59",
+        "end"
+      ]
+    },
+    {
+      "input": "12:3B test",
+      "out": [
+        "12:38",
+        "test"
+      ]
+    },
+    {
+      "input": "12:3S test",
+      "out": [
+        "12:35",
+        "test"
+      ]
+    },
+    {
+      "input": "12:3Z test",
+      "out": [
+        "12:32",
+        "test"
+      ]
+    },
+    {
+      "input": "12:3O test",
+      "out": [
+        "12:30",
+        "test"
+      ]
+    }
+  ],
+  "canon": [
+    {
+      "input": "12:34 [Team] Player1 (Jarvan IM): hola",
+      "out": "12:34 [Team] Player1 (Jarvan IV): hola"
+    },
+    {
+      "input": "00:5l [All] (hordehampi321 (Akali) Report mid?",
+      "out": "00:51 [All] hordehampi321 (Akali): Report mid?"
+    },
+    {
+      "input": "01:22 [Team] Foo (Tahm) Kench): bar",
+      "out": "01:22 [Team] Foo (Tahm Kench): bar"
+    },
+    {
+      "input": "02:10 [All] Bar (Lее Sin)： привет！",
+      "out": "02:10 [All] Bar (Lee Sin): привет！"
+    },
+    {
+      "input": "03:15 [Team] Baz (Jarvan IV) IM: hi",
+      "out": "03:15 [Team] Baz (Jarvan IV): hi"
+    },
+    {
+      "input": "04:00 Pinger (Garen): is on a killing spree!",
+      "out": "04:00 Pinger (Garen) is on a killing spree!"
+    },
+    {
+      "input": "05:30 Pinger (Lux): Morgana usea l Flash",
+      "out": "05:30 Pinger (Lux): Morgana used Flash"
+    },
+    {
+      "input": "06:11 [Teami] Alamas58 (Ahri): vamos !",
+      "out": "06:11 [Teami] Alamas58 (Ahri): vamos!"
+    },
+    {
+      "input": "07:05 [All] Test (linx): hi ?",
+      "out": "07:05 [All] Test (Jinx): hi?"
+    },
+    {
+      "input": "08:19 Pinger (Janna) is on the way",
+      "out": "08:19 Pinger (Janna) is on the way"
+    },
+    {
+      "input": "09:00 Pinger (Nami): thar enemies missing",
+      "out": "09:00 Pinger (Nami): that enemies missing"
+    },
+    {
+      "input": "10:12 Pinger (Zed) signals to be careful",
+      "out": "10:12 Pinger (Zed) signals to be careful"
+    },
+    {
+      "input": "11:00 [Team] X (KaiSa: no flash",
+      "out": "11:00 [Team] X (Kai'Sa): no flash"
+    },
+    {
+      "input": "12:00 [Team] Y (Braum) ; ok",
+      "out": "12:00 [Team] Y (Braum): ok"
+    },
+    {
+      "input": "13:45 [Team] Z (Vayne)a report",
+      "out": "13:45 [Team] Z (Vayne): report"
+    },
+    {
+      "input": "14:00 Pinger (Sona) Fiash",
+      "out": "14:00 Pinger (Sona) Flash"
+    },
+    {
+      "input": "15:00 Pinger (Lux) shu[r] down",
+      "out": "15:00 Pinger (Lux) shu[r] down"
+    },
+    {
+      "input": "15:10 Pinger (Lux) shut down",
+      "out": "15:10 Pinger (Lux) shut down"
+    },
+    {
+      "input": "16:00 AII] Mazgs (Ahri): gg",
+      "out": "16:00 [All] Mazgs (Ahri): gg"
+    },
+    {
+      "input": "17:00 DAITj Samuray (Yasuo): ff",
+      "out": "17:00 DAITj Samuray (Yasuo): ff"
+    },
+    {
+      "input": "18:00 [Team] K (Lee Sin) （Test）",
+      "out": "18:00 [Team] K (Lee Sin): (Test)"
+    },
+    {
+      "input": "19:00 【Team「 X (Lux): ok",
+      "out": "19:00 (Team[ X (Lux): ok"
+    },
+    {
+      "input": "20:00 Pinger (Garen) u53d F1ash",
+      "out": "20:00 Pinger (Garen used Flash"
+    },
+    {
+      "input": "21:00 Pinger (Garen) targoted an enemy",
+      "out": "21:00 Pinger (Garen) targeted an enemy"
+    },
+    {
+      "input": "22:00 Pinger (Garen) retrest",
+      "out": "22:00 Pinger (Garen) retreat"
+    }
+  ],
+  "classify": [
+    {
+      "input": "00:10 [Team] Alamas58 (Ahri): hola equipo",
+      "cls": "player",
+      "info": {
+        "name": "Alamas58",
+        "champ": "Ahri",
+        "msg": "hola equipo",
+        "scope": "Team",
+        "ts": "00:10"
+      },
+      "cls3": "player"
+    },
+    {
+      "input": "00:15 [All] Chino1903 (Varus): jarvan = garbage",
+      "cls": "player",
+      "info": {
+        "name": "Chino1903",
+        "champ": "Varus",
+        "msg": "jarvan = garbage",
+        "scope": "All",
+        "ts": "00:15"
+      },
+      "cls3": "player"
+    },
+    {
+      "input": "00:20 [Party] Friend (Lux): nice",
+      "cls": "player",
+      "info": {
+        "name": "Friend",
+        "champ": "Lux",
+        "msg": "nice",
+        "scope": "Party",
+        "ts": "00:20"
+      },
+      "cls3": "player"
+    },
+    {
+      "input": "00:25 [Ál] Lluvia (Nami): ; go next please",
+      "cls": "player",
+      "info": {
+        "name": "Lluvia",
+        "champ": "Nami",
+        "msg": "go next please",
+        "scope": "All",
+        "ts": "00:25"
+      },
+      "cls3": "player"
+    },
+    {
+      "input": "00:30 AII] Mazgs (Zed): i pero aurelio ...",
+      "cls": "player",
+      "info": {
+        "name": "Mazgs",
+        "champ": "Zed",
+        "msg": "pero aurelio ...",
+        "scope": "All",
+        "ts": "00:30"
+      },
+      "cls3": "player"
+    },
+    {
+      "input": "00:35 DAITj Samuray (Yasuo): il jarvan = garbage",
+      "cls": "player",
+      "info": {
+        "name": "Samuray",
+        "champ": "Yasuo",
+        "msg": "jarvan = garbage",
+        "scope": "All",
+        "ts": "00:35"
+      },
+      "cls3": "player"
+    },
+    {
+      "input": "00:40 FJandres (Nami): W - Ready",
+      "cls": "ping",
+      "info": {},
+      "cls3": "dropped"
+    },
+    {
+      "input": "00:45 lale (Jayce): on the way",
+      "cls": "ping",
+      "info": {},
+      "cls3": "dropped"
+    },
+    {
+      "input": "00:50 Alamas58 (Ahri): 2327 Gold",
+      "cls": "ping",
+      "info": {},
+      "cls3": "dropped"
+    },
+    {
+      "input": "00:55 Pinger (Lux): Nasus Essence Reaver",
+      "cls": "ping",
+      "info": {},
+      "cls3": "dropped"
+    },
+    {
+      "input": "01:00 Pinger (Lux): Heal Ready",
+      "cls": "ping",
+      "info": {},
+      "cls3": "dropped"
+    },
+    {
+      "input": "01:05 Pinger (Lux): Garen used Flash",
+      "cls": "ping_spell",
+      "info": {
+        "champ": "Garen",
+        "spell": "Flash",
+        "pinger": "Pinger",
+        "ts": "01:05"
+      },
+      "cls3": "ping_spell"
+    },
+    {
+      "input": "01:10 Pinger (Lux): Ahri used R - Spirit Rush",
+      "cls": "ping_spell",
+      "info": {
+        "champ": "Ahri",
+        "spell": "R",
+        "pinger": "Pinger",
+        "ts": "01:10"
+      },
+      "cls3": "ping_spell"
+    },
+    {
+      "input": "01:15 Pinger (Lux): Sona used B. - Encore",
+      "cls": "ping_spell",
+      "info": {
+        "champ": "Sona",
+        "spell": "R",
+        "pinger": "Pinger",
+        "ts": "01:15"
+      },
+      "cls3": "ping_spell"
+    },
+    {
+      "input": "01:20 Pinger (Lux): Shen used Unleashed Teleport (Top Lane Quest)",
+      "cls": "ping_spell",
+      "info": {
+        "champ": "Shen",
+        "spell": "Teleport",
+        "pinger": "Pinger",
+        "ts": "01:20"
+      },
+      "cls3": "ping_spell"
+    },
+    {
+      "input": "01:25 Pinger (Lux): Ceición used R Ace in the Hole",
+      "cls": "ping_spell",
+      "info": {
+        "champ": "Caitlyn",
+        "spell": "R",
+        "pinger": "Pinger",
+        "ts": "01:25"
+      },
+      "cls3": "ping_spell"
+    },
+    {
+      "input": "01:30 Pinger (Lux): Garen used Demacian Justice",
+      "cls": "ping_spell",
+      "info": {
+        "champ": "Garen",
+        "spell": "R",
+        "pinger": "Pinger",
+        "ts": "01:30"
+      },
+      "cls3": "ping_spell"
+    },
+    {
+      "input": "01:35 Pinger (Lux): Vi used Unleashied Smite",
+      "cls": "ping_spell",
+      "info": {
+        "champ": "Vi",
+        "spell": "Smite",
+        "pinger": "Pinger",
+        "ts": "01:35"
+      },
+      "cls3": "ping_spell"
+    },
+    {
+      "input": "01:40 Pinger (Lux) signals that enemies are missing",
+      "cls": "ping",
+      "info": {},
+      "cls3": "dropped"
+    },
+    {
+      "input": "01:45 Pinger (Lux) is on the way",
+      "cls": "ping",
+      "info": {},
+      "cls3": "dropped"
+    },
+    {
+      "input": "01:50 Pinger (Lux) purchased Infinity Edge",
+      "cls": "ping",
+      "info": {},
+      "cls3": "dropped"
+    },
+    {
+      "input": "01:55 Pinger (Lux): Ping is 42 ms",
+      "cls": "ping",
+      "info": {},
+      "cls3": "dropped"
+    },
+    {
+      "input": "02:00 Pinger (Lux): Alive",
+      "cls": "ping",
+      "info": {},
+      "cls3": "dropped"
+    },
+    {
+      "input": "02:05 Pinger (Lux): Spawning",
+      "cls": "ping",
+      "info": {},
+      "cls3": "dropped"
+    },
+    {
+      "input": "02:10 Pinger (Lux): Baron Nashor (in 30s)",
+      "cls": "ping",
+      "info": {},
+      "cls3": "dropped"
+    },
+    {
+      "input": "02:15 Blue team has slain Baron Nashor!",
+      "cls": "system",
+      "info": {},
+      "cls3": "dropped"
+    },
+    {
+      "input": "02:20 Type /help for a list of commands",
+      "cls": "system",
+      "info": {},
+      "cls3": "dropped"
+    },
+    {
+      "input": "02:25 [Team] Bad (NotAChamp): hello",
+      "cls": "other",
+      "info": {},
+      "cls3": "dropped"
+    },
+    {
+      "input": "NoTs [Team] Player (Ahri): hello",
+      "cls": "other",
+      "info": {},
+      "cls3": "dropped"
+    },
+    {
+      "input": "02:30 [Team] Player (Ahri): te :mueras",
+      "cls": "player",
+      "info": {
+        "name": "Player",
+        "champ": "Ahri",
+        "msg": "te mueras",
+        "scope": "Team",
+        "ts": "02:30"
+      },
+      "cls3": "player"
+    },
+    {
+      "input": "02:35 [Team] Player (Ahri): haha :v",
+      "cls": "player",
+      "info": {
+        "name": "Player",
+        "champ": "Ahri",
+        "msg": "haha :v",
+        "scope": "Team",
+        "ts": "02:35"
+      },
+      "cls3": "player"
+    },
+    {
+      "input": "02:40 Pinger (Lux) has slain Zed",
+      "cls": "system",
+      "info": {},
+      "cls3": "dropped"
+    },
+    {
+      "input": "02:45 Pinger (Lux): Not learned yet",
+      "cls": "ping",
+      "info": {},
+      "cls3": "dropped"
+    },
+    {
+      "input": "02:50 Pinger (Lux): Mana 40%",
+      "cls": "ping",
+      "info": {},
+      "cls3": "dropped"
+    },
+    {
+      "input": "02:55 Pinger (Lux): Level 6",
+      "cls": "ping",
+      "info": {},
+      "cls3": "dropped"
+    },
+    {
+      "input": "03:00 Pinger (Lux) wants to push",
+      "cls": "ping",
+      "info": {},
+      "cls3": "dropped"
+    },
+    {
+      "input": "03:05 Pinger (Lux): Zed used Flash",
+      "cls": "ping_spell",
+      "info": {
+        "champ": "Zed",
+        "spell": "Flash",
+        "pinger": "Pinger",
+        "ts": "03:05"
+      },
+      "cls3": "ping_spell"
+    },
+    {
+      "input": "03:10 Unknown line garbage",
+      "cls": "other",
+      "info": {},
+      "cls3": "dropped"
+    },
+    {
+      "input": "03:15 Pinger (Lux): Morgana used R",
+      "cls": "ping_spell",
+      "info": {
+        "champ": "Morgana",
+        "spell": "R",
+        "pinger": "Pinger",
+        "ts": "03:15"
+      },
+      "cls3": "ping_spell"
+    },
+    {
+      "input": "03:20 [Team] Player (Ahri): Morgana used Flash",
+      "cls": "player",
+      "info": {
+        "name": "Player",
+        "champ": "Ahri",
+        "msg": "Morgana used Flash",
+        "scope": "Team",
+        "ts": "03:20"
+      },
+      "cls3": "player"
+    }
+  ],
+  "roster_sequence": [
+    {
+      "raw": "01:00 Pinger (Ahri): Lux used Flash",
+      "canon": "01:00 Pinger (Ahri): Lux used Flash",
+      "roster": [],
+      "cls": "ping_spell",
+      "info": {
+        "champ": "Lux",
+        "spell": "Flash",
+        "pinger": "Pinger",
+        "ts": "01:00"
+      }
+    },
+    {
+      "raw": "01:05 Pinger (Ahri): Lax used Ignite",
+      "canon": "01:05 Pinger (Ahri): Lax used Ignite",
+      "roster": [],
+      "cls": "ping_spell",
+      "info": {
+        "champ": "Jax",
+        "spell": "Ignite",
+        "pinger": "Pinger",
+        "ts": "01:05"
+      }
+    },
+    {
+      "raw": "01:10 Pinger (Ahri): Lux used Ignite",
+      "canon": "01:10 Pinger (Ahri): Lux used Ignite",
+      "roster": [
+        "Lux"
+      ],
+      "cls": "ping_spell",
+      "info": {
+        "champ": "Lux",
+        "spell": "Ignite",
+        "pinger": "Pinger",
+        "ts": "01:10"
+      }
+    },
+    {
+      "raw": "01:15 Pinger (Ahri): Lax used Flash",
+      "canon": "01:15 Pinger (Ahri): Lax used Flash",
+      "roster": [
+        "Lux"
+      ],
+      "cls": "ping_spell",
+      "info": {
+        "champ": "Lux",
+        "spell": "Flash",
+        "pinger": "Pinger",
+        "ts": "01:15"
+      }
+    },
+    {
+      "raw": "02:00 Pinger (Ahri): Zaahen used Flash",
+      "canon": "02:00 Pinger (Ahri): Zaahen used Flash",
+      "roster": [
+        "Lux"
+      ],
+      "cls": "ping_spell",
+      "info": {
+        "champ": "Zaahen",
+        "spell": "Flash",
+        "pinger": "Pinger",
+        "ts": "02:00"
+      }
+    },
+    {
+      "raw": "02:05 Pinger (Ahri): Zaahen used Ignite",
+      "canon": "02:05 Pinger (Ahri): Zaahen used Ignite",
+      "roster": [
+        "Lux",
+        "Zaahen"
+      ],
+      "cls": "ping_spell",
+      "info": {
+        "champ": "Zaahen",
+        "spell": "Ignite",
+        "pinger": "Pinger",
+        "ts": "02:05"
+      }
+    },
+    {
+      "raw": "02:10 Pinger (Ahri): Zafer used Flash",
+      "canon": "02:10 Pinger (Ahri): Zafer used Flash",
+      "roster": [
+        "Lux",
+        "Zaahen"
+      ],
+      "cls": "ping_spell",
+      "info": {
+        "champ": "Zaahen",
+        "spell": "Flash",
+        "pinger": "Pinger",
+        "ts": "02:10"
+      }
+    },
+    {
+      "raw": "10:00 Pinger (Ahri): Zed used Flash",
+      "canon": "10:00 Pinger (Ahri): Zed used Flash",
+      "roster": [
+        "Lux",
+        "Zaahen"
+      ],
+      "cls": "ping_spell",
+      "info": {
+        "champ": "Zed",
+        "spell": "Flash",
+        "pinger": "Pinger",
+        "ts": "10:00"
+      }
+    },
+    {
+      "raw": "01:00 Pinger (Ahri): Lax used Flash",
+      "canon": "01:00 Pinger (Ahri): Lax used Flash",
+      "roster": [],
+      "cls": "ping_spell",
+      "info": {
+        "champ": "Jax",
+        "spell": "Flash",
+        "pinger": "Pinger",
+        "ts": "01:00"
+      }
+    }
+  ]
+}

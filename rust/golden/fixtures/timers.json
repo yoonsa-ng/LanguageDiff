@@ -1,0 +1,591 @@
+{
+  "level_at": [
+    {
+      "game_secs": 0,
+      "level": 1
+    },
+    {
+      "game_secs": 60,
+      "level": 1
+    },
+    {
+      "game_secs": 120,
+      "level": 2
+    },
+    {
+      "game_secs": 210,
+      "level": 3
+    },
+    {
+      "game_secs": 390,
+      "level": 6
+    },
+    {
+      "game_secs": 660,
+      "level": 9
+    },
+    {
+      "game_secs": 930,
+      "level": 11
+    },
+    {
+      "game_secs": 1200,
+      "level": 13
+    },
+    {
+      "game_secs": 1680,
+      "level": 16
+    },
+    {
+      "game_secs": 2100,
+      "level": 18
+    },
+    {
+      "game_secs": 2400,
+      "level": 18
+    }
+  ],
+  "r_rank": [
+    {
+      "champ": "Garen",
+      "level": 1,
+      "rank": 1
+    },
+    {
+      "champ": "Garen",
+      "level": 5,
+      "rank": 1
+    },
+    {
+      "champ": "Garen",
+      "level": 6,
+      "rank": 1
+    },
+    {
+      "champ": "Garen",
+      "level": 10,
+      "rank": 1
+    },
+    {
+      "champ": "Garen",
+      "level": 11,
+      "rank": 2
+    },
+    {
+      "champ": "Garen",
+      "level": 15,
+      "rank": 2
+    },
+    {
+      "champ": "Garen",
+      "level": 16,
+      "rank": 3
+    },
+    {
+      "champ": "Garen",
+      "level": 18,
+      "rank": 3
+    },
+    {
+      "champ": "Ahri",
+      "level": 1,
+      "rank": 1
+    },
+    {
+      "champ": "Ahri",
+      "level": 5,
+      "rank": 1
+    },
+    {
+      "champ": "Ahri",
+      "level": 6,
+      "rank": 1
+    },
+    {
+      "champ": "Ahri",
+      "level": 10,
+      "rank": 1
+    },
+    {
+      "champ": "Ahri",
+      "level": 11,
+      "rank": 2
+    },
+    {
+      "champ": "Ahri",
+      "level": 15,
+      "rank": 2
+    },
+    {
+      "champ": "Ahri",
+      "level": 16,
+      "rank": 3
+    },
+    {
+      "champ": "Ahri",
+      "level": 18,
+      "rank": 3
+    },
+    {
+      "champ": "Karma",
+      "level": 1,
+      "rank": 1
+    },
+    {
+      "champ": "Karma",
+      "level": 5,
+      "rank": 1
+    },
+    {
+      "champ": "Karma",
+      "level": 6,
+      "rank": 2
+    },
+    {
+      "champ": "Karma",
+      "level": 10,
+      "rank": 2
+    },
+    {
+      "champ": "Karma",
+      "level": 11,
+      "rank": 3
+    },
+    {
+      "champ": "Karma",
+      "level": 15,
+      "rank": 3
+    },
+    {
+      "champ": "Karma",
+      "level": 16,
+      "rank": 4
+    },
+    {
+      "champ": "Karma",
+      "level": 18,
+      "rank": 4
+    },
+    {
+      "champ": "Lux",
+      "level": 1,
+      "rank": 1
+    },
+    {
+      "champ": "Lux",
+      "level": 5,
+      "rank": 1
+    },
+    {
+      "champ": "Lux",
+      "level": 6,
+      "rank": 1
+    },
+    {
+      "champ": "Lux",
+      "level": 10,
+      "rank": 1
+    },
+    {
+      "champ": "Lux",
+      "level": 11,
+      "rank": 2
+    },
+    {
+      "champ": "Lux",
+      "level": 15,
+      "rank": 2
+    },
+    {
+      "champ": "Lux",
+      "level": 16,
+      "rank": 3
+    },
+    {
+      "champ": "Lux",
+      "level": 18,
+      "rank": 3
+    }
+  ],
+  "cooldown_of": [
+    {
+      "champ": "Miss Fortune",
+      "spell": "Flash",
+      "overrides": null,
+      "game_secs": null,
+      "level": null,
+      "out": 300.0
+    },
+    {
+      "champ": "Shen",
+      "spell": "Teleport",
+      "overrides": {
+        "Teleport": 360
+      },
+      "game_secs": null,
+      "level": null,
+      "out": 360.0
+    },
+    {
+      "champ": "Garen",
+      "spell": "R",
+      "overrides": null,
+      "game_secs": null,
+      "level": null,
+      "out": 120.0
+    },
+    {
+      "champ": "Garen",
+      "spell": "R",
+      "overrides": null,
+      "game_secs": 700,
+      "level": null,
+      "out": 120.0
+    },
+    {
+      "champ": "Garen",
+      "spell": "R",
+      "overrides": null,
+      "game_secs": 700,
+      "level": 11,
+      "out": 100.0
+    },
+    {
+      "champ": "Karma",
+      "spell": "R",
+      "overrides": null,
+      "game_secs": null,
+      "level": 11,
+      "out": 36.0
+    }
+  ],
+  "spell_label": [
+    {
+      "champ": "Garen",
+      "spell": "R",
+      "rank": 2,
+      "seen": true,
+      "out": "R2 (Demacian Justice)"
+    },
+    {
+      "champ": "Garen",
+      "spell": "R",
+      "rank": 2,
+      "seen": false,
+      "out": "R2? (Demacian Justice)"
+    },
+    {
+      "champ": "Garen",
+      "spell": "R",
+      "rank": null,
+      "seen": true,
+      "out": "R (Demacian Justice)"
+    },
+    {
+      "champ": "Garen",
+      "spell": "Flash",
+      "rank": null,
+      "seen": true,
+      "out": "Flash"
+    }
+  ],
+  "fmt": [
+    {
+      "secs": 0.0,
+      "out": "0:00"
+    },
+    {
+      "secs": 0.4,
+      "out": "0:00"
+    },
+    {
+      "secs": 5.0,
+      "out": "0:05"
+    },
+    {
+      "secs": 59.6,
+      "out": "1:00"
+    },
+    {
+      "secs": 60.0,
+      "out": "1:00"
+    },
+    {
+      "secs": 90.0,
+      "out": "1:30"
+    },
+    {
+      "secs": 299.9,
+      "out": "5:00"
+    },
+    {
+      "secs": 300.0,
+      "out": "5:00"
+    }
+  ],
+  "timeline": [
+    {
+      "t": 0.0,
+      "op": "start",
+      "args": [
+        "Miss Fortune",
+        "Flash",
+        null,
+        null,
+        null
+      ],
+      "ret": true
+    },
+    {
+      "t": 0.0,
+      "op": "start",
+      "args": [
+        "Miss Fortune",
+        "Flash",
+        null,
+        null,
+        null
+      ],
+      "ret": false
+    },
+    {
+      "t": 0.0,
+      "op": "start",
+      "args": [
+        "Garen",
+        "R",
+        null,
+        null,
+        null
+      ],
+      "ret": true
+    },
+    {
+      "t": 0.0,
+      "op": "start",
+      "args": [
+        "Ahri",
+        "Ignite",
+        null,
+        null,
+        null
+      ],
+      "ret": true
+    },
+    {
+      "t": 0.0,
+      "op": "start",
+      "args": [
+        "Elise",
+        "R",
+        null,
+        null,
+        null
+      ],
+      "ret": false
+    },
+    {
+      "t": 0.0,
+      "op": "start",
+      "args": [
+        "Lux",
+        "R",
+        900.0,
+        910.0,
+        null
+      ],
+      "ret": true
+    },
+    {
+      "t": 0.0,
+      "op": "start",
+      "args": [
+        "Zed",
+        "Flash",
+        800.0,
+        910.0,
+        null
+      ],
+      "ret": true
+    },
+    {
+      "t": 0.0,
+      "op": "start",
+      "args": [
+        "Darius",
+        "R",
+        900.0,
+        900.0,
+        11
+      ],
+      "ret": true
+    },
+    {
+      "t": 0.0,
+      "op": "view",
+      "view": [
+        {
+          "champ": "Lux",
+          "spell": "R",
+          "label": "R1? (Final Spark)",
+          "rem": 50.0,
+          "state": "run"
+        },
+        {
+          "champ": "Darius",
+          "spell": "R",
+          "label": "R2 (Noxian Guillotine)",
+          "rem": 100.0,
+          "state": "run"
+        },
+        {
+          "champ": "Garen",
+          "spell": "R",
+          "label": "R1? (Demacian Justice)",
+          "rem": 120.0,
+          "state": "run"
+        },
+        {
+          "champ": "Ahri",
+          "spell": "Ignite",
+          "label": "Ignite",
+          "rem": 180.0,
+          "state": "run"
+        },
+        {
+          "champ": "Zed",
+          "spell": "Flash",
+          "label": "Flash",
+          "rem": 270.0,
+          "state": "run"
+        },
+        {
+          "champ": "Miss Fortune",
+          "spell": "Flash",
+          "label": "Flash",
+          "rem": 300.0,
+          "state": "run"
+        }
+      ]
+    },
+    {
+      "t": 180.5,
+      "op": "view",
+      "view": [
+        {
+          "champ": "Garen",
+          "spell": "R",
+          "label": "R1? (Demacian Justice)",
+          "rem": 0.0,
+          "state": "done"
+        },
+        {
+          "champ": "Ahri",
+          "spell": "Ignite",
+          "label": "Ignite",
+          "rem": 0.0,
+          "state": "done"
+        },
+        {
+          "champ": "Lux",
+          "spell": "R",
+          "label": "R1? (Final Spark)",
+          "rem": 0.0,
+          "state": "done"
+        },
+        {
+          "champ": "Darius",
+          "spell": "R",
+          "label": "R2 (Noxian Guillotine)",
+          "rem": 0.0,
+          "state": "done"
+        },
+        {
+          "champ": "Zed",
+          "spell": "Flash",
+          "label": "Flash",
+          "rem": 89.5,
+          "state": "run"
+        },
+        {
+          "champ": "Miss Fortune",
+          "spell": "Flash",
+          "label": "Flash",
+          "rem": 119.5,
+          "state": "run"
+        }
+      ]
+    },
+    {
+      "t": 183.0,
+      "op": "view",
+      "view": [
+        {
+          "champ": "Zed",
+          "spell": "Flash",
+          "label": "Flash",
+          "rem": 87.0,
+          "state": "run"
+        },
+        {
+          "champ": "Miss Fortune",
+          "spell": "Flash",
+          "label": "Flash",
+          "rem": 117.0,
+          "state": "run"
+        }
+      ]
+    },
+    {
+      "t": 183.0,
+      "op": "start",
+      "args": [
+        "Ahri",
+        "Ignite",
+        null,
+        null,
+        null
+      ],
+      "ret": true
+    }
+  ],
+  "filtered_timeline": [
+    {
+      "t": 100.0,
+      "op": "start",
+      "args": [
+        "Shen",
+        "Teleport",
+        null,
+        null,
+        null
+      ],
+      "ret": false
+    },
+    {
+      "t": 100.0,
+      "op": "start",
+      "args": [
+        "Shen",
+        "Flash",
+        null,
+        null,
+        null
+      ],
+      "ret": true
+    },
+    {
+      "t": 100.0,
+      "op": "view",
+      "view": [
+        {
+          "champ": "Shen",
+          "spell": "Flash",
+          "label": "Flash",
+          "rem": 300.0,
+          "state": "run"
+        }
+      ]
+    }
+  ]
+}

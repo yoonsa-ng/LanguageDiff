@@ -1,0 +1,288 @@
+{
+  "tag": [
+    {
+      "text": "you are an idiot",
+      "original": null,
+      "out": "Flame"
+    },
+    {
+      "text": "you are so bad uninstall",
+      "original": null,
+      "out": "Flame"
+    },
+    {
+      "text": "jungle diff",
+      "original": null,
+      "out": "Flame"
+    },
+    {
+      "text": "noob team ff",
+      "original": null,
+      "out": "Flame"
+    },
+    {
+      "text": "fuck off",
+      "original": null,
+      "out": "Flame"
+    },
+    {
+      "text": "ez",
+      "original": null,
+      "out": "Flame"
+    },
+    {
+      "text": "0 iq",
+      "original": null,
+      "out": "Flame"
+    },
+    {
+      "text": "wtf are you doing",
+      "original": null,
+      "out": "Flame"
+    },
+    {
+      "text": "nice job",
+      "original": "ㅅㅂ",
+      "out": "Flame"
+    },
+    {
+      "text": "what",
+      "original": "병신아",
+      "out": "Flame"
+    },
+    {
+      "text": "good",
+      "original": "傻逼",
+      "out": "Flame"
+    },
+    {
+      "text": "you play bad",
+      "original": "manco de mierda",
+      "out": "Flame"
+    },
+    {
+      "text": "bad",
+      "original": "lixo fdp",
+      "out": "Flame"
+    },
+    {
+      "text": "why",
+      "original": "сука блять",
+      "out": "Flame"
+    },
+    {
+      "text": "sbs is a clan",
+      "original": "sbs is a clan",
+      "out": null
+    },
+    {
+      "text": "sb",
+      "original": "sb",
+      "out": "Flame"
+    },
+    {
+      "text": "group mid?",
+      "original": null,
+      "out": "Question"
+    },
+    {
+      "text": "why did you flash?",
+      "original": null,
+      "out": "Question"
+    },
+    {
+      "text": "Where is their jungler",
+      "original": null,
+      "out": "Question"
+    },
+    {
+      "text": "Can we do baron",
+      "original": null,
+      "out": "Question"
+    },
+    {
+      "text": "뭐해?",
+      "original": "뭐해?",
+      "out": "Question"
+    },
+    {
+      "text": "왜 안와",
+      "original": "왜 안와",
+      "out": null
+    },
+    {
+      "text": "打野呢吗",
+      "original": "打野呢吗",
+      "out": "Question"
+    },
+    {
+      "text": "que haces",
+      "original": "qué haces",
+      "out": null
+    },
+    {
+      "text": "onde voce esta",
+      "original": "onde você está",
+      "out": null
+    },
+    {
+      "text": "group mid now",
+      "original": null,
+      "out": "Shotcall"
+    },
+    {
+      "text": "let's take baron",
+      "original": null,
+      "out": "Shotcall"
+    },
+    {
+      "text": "no flash on lux",
+      "original": null,
+      "out": "Shotcall"
+    },
+    {
+      "text": "play safe",
+      "original": null,
+      "out": "Shotcall"
+    },
+    {
+      "text": "don't fight",
+      "original": null,
+      "out": "Shotcall"
+    },
+    {
+      "text": "omw bot",
+      "original": null,
+      "out": "Shotcall"
+    },
+    {
+      "text": "thanks for the help",
+      "original": null,
+      "out": null
+    },
+    {
+      "text": "ty for coming",
+      "original": null,
+      "out": null
+    },
+    {
+      "text": "thank you very much for ganking",
+      "original": null,
+      "out": null
+    },
+    {
+      "text": "thanks",
+      "original": null,
+      "out": null
+    },
+    {
+      "text": "gg wp",
+      "original": null,
+      "out": null
+    },
+    {
+      "text": "hello everyone",
+      "original": null,
+      "out": null
+    },
+    {
+      "text": "",
+      "original": null,
+      "out": null
+    },
+    {
+      "text": "   ",
+      "original": null,
+      "out": null
+    },
+    {
+      "text": "wait for me",
+      "original": null,
+      "out": "Shotcall"
+    },
+    {
+      "text": "push top tower asap",
+      "original": null,
+      "out": "Shotcall"
+    }
+  ],
+  "tilt_radar": [
+    {
+      "name": "Alice",
+      "text": "hello",
+      "original": null,
+      "now": 10.0,
+      "tilted": false
+    },
+    {
+      "name": "Alice",
+      "text": "you idiot",
+      "original": null,
+      "now": 20.0,
+      "tilted": false
+    },
+    {
+      "name": "Alice",
+      "text": "moron",
+      "original": null,
+      "now": 50.0,
+      "tilted": false
+    },
+    {
+      "name": "Alice",
+      "text": "trash",
+      "original": null,
+      "now": 80.0,
+      "tilted": true
+    },
+    {
+      "name": "Alice",
+      "text": "nice",
+      "original": null,
+      "now": 200.0,
+      "tilted": false
+    },
+    {
+      "name": "Alice",
+      "text": "nice",
+      "original": null,
+      "now": 261.0,
+      "tilted": false
+    },
+    {
+      "name": "Bob",
+      "text": "noob",
+      "original": null,
+      "now": 10.0,
+      "tilted": false
+    },
+    {
+      "name": "Bob",
+      "text": "WHY ARE YOU SO DUMB?!?!",
+      "original": "WHY ARE YOU SO DUMB?!?!",
+      "now": 35.0,
+      "tilted": true
+    },
+    {
+      "name": "Carl",
+      "text": "idiot moron trash garbage clown",
+      "original": null,
+      "now": 10.0,
+      "tilted": true
+    },
+    {
+      "name": "Dave",
+      "text": "noob",
+      "original": null,
+      "now": 10.0,
+      "tilted": false
+    },
+    {
+      "name": "Dave",
+      "text": "trash",
+      "original": null,
+      "now": 60.0,
+      "tilted": false
+    }
+  ]
+}

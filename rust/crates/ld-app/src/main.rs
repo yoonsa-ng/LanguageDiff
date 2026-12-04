@@ -1,0 +1,774 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod engine;
+mod logger;
+
+use cosmic_text::{Attrs, Buffer, Family, Metrics, Shaping, SwashCache, Weight};
+use crossbeam_channel::{unbounded, Receiver, Sender};
+use eframe::egui;
+use serde_json::{json, Value};
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+use std::sync::{mpsc, Arc, Mutex};
+use std::time::{Duration, Instant};
+use tiny_skia::{Color, Pixmap, Rect, Transform};
+use windows::core::PCWSTR;
+use windows::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS, FILETIME, HWND};
+use windows::Win32::System::Threading::{CreateMutexW, GetCurrentProcess, GetProcessTimes};
+use windows::Win32::UI::WindowsAndMessaging::{
+    DispatchMessageW, GetMessageW, KillTimer, MessageBoxW, PostQuitMessage, SetTimer,
+    TranslateMessage, MB_ICONINFORMATION, MB_OK, MSG, WM_TIMER,
+};
+
+use engine::{EngineCommand, EngineEvent, EngineHandle, GamePos};
+use ld_core::bugreport::system_info;
+use ld_core::config::{load, save};
+use ld_core::i18n::{set_language, t};
+use ld_core::paths::phrasebook_path;
+use ld_core::phrases::PhraseBook;
+use ld_core::version::{APP_NAME, VERSION};
+use ld_ui::{load_app_icon_rgba, SettingsApp, UiAction};
+use ld_vision::capture::{list_monitors, Frame, FrameSource, ScreenSource, VideoSource};
+use ld_vision::detect::{detect_chat, region_from_rect};
+use ld_vision::ocr::get_ocr;
+use ld_vision::pipeline::read_crop;
+use ld_win::cpu::{keep_limited, limit, set_below_normal};
+use ld_win::fonts::make_font_system;
+use ld_win::hotkeys::Hotkeys;
+use ld_win::overlay::{start_calibration, Overlay};
+use ld_win::tray::{Tray, TrayAction};
+
+struct CliArgs {
+    replay: Option<String>,
+    start: f64,
+    quit_after: Option<f64>,
+    snapshot: Option<PathBuf>,
+    benchmark: bool,
+    save_bench_png: Option<PathBuf>,
+    help: bool,
+}
+
+fn parse_args() -> CliArgs {
+    let mut out = CliArgs {
+        replay: None,
+        start: 0.0,
+        quit_after: None,
+        snapshot: None,
+        benchmark: false,
+        save_bench_png: None,
+        help: false,
+    };
+    let args: Vec<String> = std::env::args().collect();
+    let mut i = 1;
+    while i < args.len() {
+        match args[i].as_str() {
+            "-h" | "--help" => out.help = true,
+            "--benchmark" => out.benchmark = true,
+            "--save-bench-png" => {
+                if i + 1 < args.len() {
+                    i += 1;
+                    out.save_bench_png = Some(PathBuf::from(&args[i]));
+                }
+            }
+            "--replay" => {
+                if i + 1 < args.len() {
+                    i += 1;
+                    out.replay = Some(args[i].clone());
+                }
+            }
+            "--start" => {
+                if i + 1 < args.len() {
+                    i += 1;
+                    out.start = args[i].parse().unwrap_or(0.0);
+                }
+            }
+            "--quit-after" => {
+                if i + 1 < args.len() {
+                    i += 1;
+                    out.quit_after = args[i].parse().ok();
+                }
+            }
+            "--snapshot" => {
+                if i + 1 < args.len() {
+                    i += 1;
+                    out.snapshot = Some(PathBuf::from(&args[i]));
+                }
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    out
+}
+
+fn wide(s: &str) -> Vec<u16> {
+    s.encode_utf16().chain(std::iter::once(0)).collect()
+}
+
+fn process_cpu_ms() -> f64 {
+    unsafe {
+        let mut creation = FILETIME::default();
+        let mut exit = FILETIME::default();
+        let mut kernel = FILETIME::default();
+        let mut user = FILETIME::default();
+        if GetProcessTimes(
+            GetCurrentProcess(),
+            &mut creation,
+            &mut exit,
+            &mut kernel,
+            &mut user,
+        )
+        .is_ok()
+        {
+            let k = ((kernel.dwHighDateTime as u64) << 32) | (kernel.dwLowDateTime as u64);
+            let u = ((user.dwHighDateTime as u64) << 32) | (user.dwLowDateTime as u64);
+            // 100-nanosecond intervals -> milliseconds
+            return ((k + u) as f64) / 10_000.0;
+        }
+        0.0
+    }
+}
+
+pub fn render_synthetic_chat_frame() -> Frame {
+    let w = 1920_u32;
+    let h = 1080_u32;
+    let mut pm = Pixmap::new(w, h).expect("pixmap");
+    pm.fill(Color::from_rgba8(16, 20, 28, 255));
+
+    // Chat background panel at bottom-left matching typical LoL chat position
+    let mut bg = tiny_skia::Paint::default();
+    bg.set_color(Color::from_rgba8(10, 14, 20, 235));
+    if let Some(r) = Rect::from_xywh(34.0, 760.0, 520.0, 150.0) {
+        pm.fill_rect(r, &bg, Transform::identity(), None);
+    }
+
+    let mut font_sys = make_font_system();
+    let mut swash = SwashCache::new();
+    let lines = [
+        ("04:12 [Team] Faker (Ahri): vamos baron ahora mismo", [220, 235, 255]),
+        ("04:18 [All] Caps (Sylas): nice play mid bro", [255, 195, 165]),
+        ("04:24 [Team] Keria (Thresh): care top jungle coming", [220, 235, 255]),
+        ("04:31 [Team] Zeus (Aatrox): Gnar used Flash", [255, 225, 130]),
+    ];
+
+    let data = pm.data_mut();
+    for (idx, (text, rgb)) in lines.iter().enumerate() {
+        let mut buf = Buffer::new(&mut font_sys, Metrics::new(12.0, 14.0));
+        buf.set_size(&mut font_sys, Some(500.0), None);
+        let attrs = Attrs::new().family(Family::SansSerif).weight(Weight::NORMAL);
+        buf.set_text(&mut font_sys, text, attrs, Shaping::Advanced);
+        buf.shape_until_scroll(&mut font_sys, false);
+        let base_x = 46_i32;
+        let base_y = 776_i32 + (idx as i32) * 14;
+        for run in buf.layout_runs() {
+            for glyph in run.glyphs.iter() {
+                let physical = glyph.physical((base_x as f32, base_y as f32 + run.line_y), 1.0);
+                if let Some(img) = swash.get_image(&mut font_sys, physical.cache_key) {
+                    let gx0 = physical.x + img.placement.left;
+                    let gy0 = physical.y - img.placement.top;
+                    let gw = img.placement.width as i32;
+                    let gh = img.placement.height as i32;
+                    for py in 0..gh {
+                        let dy = gy0 + py;
+                        if dy < 0 || dy >= h as i32 {
+                            continue;
+                        }
+                        for px in 0..gw {
+                            let dx = gx0 + px;
+                            if dx < 0 || dx >= w as i32 {
+                                continue;
+                            }
+                            let a = img.data[(py * gw + px) as usize];
+                            if a == 0 {
+                                continue;
+                            }
+                            let off = ((dy as u32 * w + dx as u32) * 4) as usize;
+                            let af = a as f32 / 255.0;
+                            data[off] = ((rgb[0] as f32) * af + (data[off] as f32) * (1.0 - af)) as u8;
+                            data[off + 1] = ((rgb[1] as f32) * af + (data[off + 1] as f32) * (1.0 - af)) as u8;
+                            data[off + 2] = ((rgb[2] as f32) * af + (data[off + 2] as f32) * (1.0 - af)) as u8;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    let mut bgr = vec![0u8; (w * h * 3) as usize];
+    for (i, px) in data.chunks_exact(4).enumerate() {
+        bgr[i * 3] = px[2];
+        bgr[i * 3 + 1] = px[1];
+        bgr[i * 3 + 2] = px[0];
+    }
+    Frame {
+        width: w as usize,
+        height: h as usize,
+        bgr,
+    }
+}
+
+fn save_frame_png(frame: &Frame, path: &Path) -> Result<(), String> {
+    let mut rgb = vec![0u8; frame.width * frame.height * 3];
+    for (dst, src) in rgb.chunks_exact_mut(3).zip(frame.bgr.chunks_exact(3)) {
+        dst[0] = src[2];
+        dst[1] = src[1];
+        dst[2] = src[0];
+    }
+    let img = image::RgbImage::from_raw(frame.width as u32, frame.height as u32, rgb)
+        .ok_or_else(|| "invalid frame dimensions".to_string())?;
+    img.save(path).map_err(|e| format!("save png: {e}"))
+}
+
+fn run_benchmark(save_png: Option<&Path>) -> Result<(), String> {
+    let frame = render_synthetic_chat_frame();
+    if let Some(p) = save_png {
+        save_frame_png(&frame, p)?;
+        println!("Saved benchmark frame to {}", p.display());
+    }
+
+    let cold_t0 = Instant::now();
+    let _ = get_ocr(Some(2))?;
+    let det_cold = detect_chat(&frame, None, Some(2), None, None, true)
+        .ok_or("detect_chat returned None on synthetic benchmark frame")?;
+    let cold_ms = cold_t0.elapsed().as_secs_f64() * 1000.0;
+
+    let (rx, ry, rw, rh) = det_cold.rect(6);
+    let crop = frame.crop(rx, ry, rw, rh);
+    // 1 warm-up read
+    let warm_lines = read_crop(&crop, &det_cold, rx as i32, ry as i32, 1.5, "bin", Some(2), None, None);
+
+    let iters = 5;
+    let mut wall_sum = 0.0_f64;
+    let cpu_start = process_cpu_ms();
+    for _ in 0..iters {
+        let t0 = Instant::now();
+        let _ = read_crop(&crop, &det_cold, rx as i32, ry as i32, 1.5, "bin", Some(2), None, None);
+        wall_sum += t0.elapsed().as_secs_f64() * 1000.0;
+    }
+    let cpu_ms = (process_cpu_ms() - cpu_start) / (iters as f64);
+    let wall_ms = wall_sum / (iters as f64);
+
+    println!("RUST_BENCHMARK cold_init_plus_detect_ms={cold_ms:.1} warm_ocr_wall_ms={wall_ms:.1} warm_ocr_cpu_ms={cpu_ms:.1} lines={}", warm_lines.len());
+    Ok(())
+}
+
+fn check_single_instance() -> bool {
+    unsafe {
+        let name = wide("Local\\lolchat-overlay");
+        let _h = CreateMutexW(None, false, PCWSTR(name.as_ptr()));
+        GetLastError() != ERROR_ALREADY_EXISTS
+    }
+}
+
+fn extract_hotkeys(cfg: &Value) -> HashMap<String, String> {
+    let mut out = HashMap::new();
+    if let Some(obj) = cfg["hotkeys"].as_object() {
+        for (k, v) in obj {
+            if let Some(s) = v.as_str() {
+                if !s.trim().is_empty() {
+                    out.insert(k.clone(), s.trim().to_string());
+                }
+            }
+        }
+    }
+    out
+}
+
+fn follow_chat(ov: &Overlay, cfg: &Value, gp: &GamePos) {
+    if !cfg["overlay"]["auto_position"].as_bool().unwrap_or(true) {
+        return;
+    }
+    let w = ov.width();
+    let mons = list_monitors();
+    let mon = cfg["capture"]["monitor"].as_u64().unwrap_or(1) as usize;
+    let m = mons[mon.saturating_sub(1).min(mons.len().saturating_sub(1))];
+    let ml = m.left;
+    let mt = m.top;
+    let mw = m.width as i32;
+    let mh = m.height as i32;
+    let gap = 16_i32;
+
+    if !gp.is_game {
+        if gp.bottom + 80 <= mh {
+            let y = (mh - gp.bottom - gap).max(8);
+            ov.place(ml + gp.x, mt + gp.bottom + gap, "top");
+            let _ = y;
+        } else if gp.top >= 80 {
+            ov.place(ml + gp.x, mt + gp.top - gap, "bottom");
+        } else if gp.x + gp.width + gap + w <= mw {
+            ov.place(ml + gp.x + gp.width + gap, mt + gp.bottom, "bottom");
+        } else {
+            ov.place(ml + gp.x, mt + gp.bottom, "bottom");
+        }
+        return;
+    }
+
+    let side = cfg["overlay"]["auto_side"].as_str().unwrap_or("above");
+    if side == "below" {
+        let gap_b = (gp.pitch * 0.5).round() as i32;
+        if gp.bottom + gap_b + 80 <= mh {
+            ov.place(ml + gp.x, mt + gp.bottom + gap_b, "top");
+        } else {
+            let y = gp.top - (gp.pitch * 4.2).round() as i32;
+            ov.place(ml + gp.x, mt + y, "bottom");
+        }
+    } else {
+        let y = gp.top - (gp.pitch * 4.2).round() as i32;
+        if y >= 120 {
+            ov.place(ml + gp.x, mt + y, "bottom");
+        } else {
+            let gap_b = (gp.pitch * 0.5).round() as i32;
+            ov.place(ml + gp.x, mt + gp.bottom + gap_b, "top");
+        }
+    }
+}
+
+struct AppRuntime {
+    cfg: Value,
+    source: Arc<dyn FrameSource>,
+    overlay: Overlay,
+    tray: Tray,
+    hotkeys: Option<Hotkeys>,
+    hotkey_tx: Sender<String>,
+    hotkey_rx: Receiver<String>,
+    tray_rx: Receiver<TrayAction>,
+    engine_rx: Receiver<EngineEvent>,
+    engine_handle: EngineHandle,
+    ui_action_rx: mpsc::Receiver<UiAction>,
+    book: Arc<PhraseBook>,
+    paused: bool,
+    status_key: String,
+    move_mode: bool,
+    last_game_pos: Option<GamePos>,
+    started_at: Instant,
+    quit_after: Option<f64>,
+    snapshot: Option<PathBuf>,
+    should_quit: bool,
+    pending_open_recap: bool,
+    pending_open_report: bool,
+    pending_show_settings: bool,
+}
+
+impl AppRuntime {
+    fn drain(&mut self, settings: Option<&mut SettingsApp>, ctx: Option<&egui::Context>) {
+        // 1. Engine events
+        let mut latest_timers = None;
+        while let Ok(ev) = self.engine_rx.try_recv() {
+            match ev {
+                EngineEvent::Line(line) => {
+                    self.overlay.add_line(line);
+                }
+                EngineEvent::Timers(ts) => {
+                    latest_timers = Some(ts);
+                }
+                EngineEvent::Status(s) => {
+                    self.status_key = s.clone();
+                    self.overlay.set_status(&s);
+                    let _ = self.tray.set_status(&s);
+                    if let Some(&mut ref mut app) = settings {
+                        app.status_text = t(&s);
+                    }
+                }
+                EngineEvent::InGame(gp) => {
+                    match gp {
+                        Some(pos) => {
+                            let is_g = pos.is_game;
+                            follow_chat(&self.overlay, &self.cfg, &pos);
+                            self.last_game_pos = Some(pos);
+                            self.overlay.set_in_game(Some(is_g), false);
+                        }
+                        None => {
+                            let was_lobby = self
+                                .last_game_pos
+                                .as_ref()
+                                .map(|p| !p.is_game)
+                                .unwrap_or(false);
+                            self.last_game_pos = None;
+                            self.overlay.set_in_game(None, was_lobby);
+                        }
+                    }
+                }
+                EngineEvent::GameOver => {
+                    self.overlay.game_over();
+                }
+                EngineEvent::Recap(recap) => {
+                    if let Some(&mut ref mut app) = settings {
+                        app.open_recap(Some(recap));
+                    }
+                }
+                EngineEvent::VideoEnded => {
+                    self.finish_before_quit();
+                    self.should_quit = true;
+                }
+            }
+        }
+        self.overlay.refresh(latest_timers.unwrap_or_default());
+
+        // 2. Tray & Hotkeys
+        let mut actions: Vec<TrayAction> = Vec::new();
+        while let Ok(a) = self.tray_rx.try_recv() {
+            actions.push(a);
+        }
+        while let Ok(hk) = self.hotkey_rx.try_recv() {
+            match hk.as_str() {
+                "toggle_overlay" => actions.push(TrayAction::ToggleOverlay),
+                "pause" => actions.push(TrayAction::Pause),
+                "move_mode" => actions.push(TrayAction::Move),
+                "recalibrate" => actions.push(TrayAction::MarkChat),
+                "quit" => actions.push(TrayAction::Quit),
+                _ => {}
+            }
+        }
+        while let Ok(ua) = self.ui_action_rx.try_recv() {
+            match ua {
+                UiAction::Saved(new_cfg) => {
+                    self.apply_new_config(new_cfg);
+                }
+                UiAction::ToggleMoveMode => actions.push(TrayAction::Move),
+                UiAction::Recalibrate => actions.push(TrayAction::Redetect),
+                UiAction::MarkChat => actions.push(TrayAction::MarkChat),
+                UiAction::OpenRecap => actions.push(TrayAction::Recap),
+                UiAction::Quit => actions.push(TrayAction::Quit),
+            }
+        }
+
+        for act in actions {
+            match act {
+                TrayAction::Settings => {
+                    self.pending_show_settings = true;
+                }
+                TrayAction::Recap => {
+                    self.pending_open_recap = true;
+                }
+                TrayAction::Report => {
+                    self.pending_open_report = true;
+                }
+                TrayAction::ToggleOverlay => {
+                    let vis = self.overlay.toggle_visible();
+                    let _ = self.tray.set_overlay_shown(vis);
+                }
+                TrayAction::Pause => {
+                    self.paused = !self.paused;
+                    let _ = self.engine_handle.cmd_tx.send(EngineCommand::TogglePause);
+                    let _ = self.tray.set_paused(self.paused);
+                }
+                TrayAction::Move => {
+                    let (mm, _) = self.overlay.toggle_move_mode();
+                    self.move_mode = mm;
+                    if let Some(&mut ref mut app) = settings {
+                        app.move_mode_active = mm;
+                    }
+                }
+                TrayAction::Redetect => {
+                    let _ = self.engine_handle.cmd_tx.send(EngineCommand::Redetect);
+                }
+                TrayAction::MarkChat => {
+                    let mons = list_monitors();
+                    let mon = self.cfg["capture"]["monitor"].as_u64().unwrap_or(1) as usize;
+                    let m = mons[mon.saturating_sub(1).min(mons.len().saturating_sub(1))];
+                    let frame = self.source.grab(None);
+                    let tx = self.engine_handle.cmd_tx.clone();
+                    let sh = frame.height;
+                    let _ = start_calibration(
+                        frame,
+                        (m.left, m.top, m.width as i32, m.height as i32),
+                        move |rect| {
+                            if let Some(r) = rect {
+                                let reg = region_from_rect(r, sh);
+                                let _ = tx.send(EngineCommand::SetRegion(reg));
+                            }
+                        },
+                    );
+                }
+                TrayAction::Quit => {
+                    self.finish_before_quit();
+                    self.should_quit = true;
+                }
+            }
+        }
+
+        if let Some(app) = settings {
+            if self.pending_open_recap {
+                self.pending_open_recap = false;
+                let last = self.book.last();
+                app.open_recap(last);
+            }
+            if self.pending_open_report {
+                self.pending_open_report = false;
+                app.report.open_fresh();
+            }
+            if self.pending_show_settings {
+                self.pending_show_settings = false;
+                if let Some(c) = ctx {
+                    c.send_viewport_cmd(egui::ViewportCommand::Visible(true));
+                    c.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+                    c.send_viewport_cmd(egui::ViewportCommand::Focus);
+                }
+            }
+        }
+
+        if let Some(qa) = self.quit_after {
+            if self.started_at.elapsed().as_secs_f64() >= qa {
+                self.finish_before_quit();
+                self.should_quit = true;
+            }
+        }
+    }
+
+    fn apply_new_config(&mut self, new_cfg: Value) {
+        self.cfg = new_cfg.clone();
+        self.overlay.apply_settings(&self.cfg);
+        if let Some(ref gp) = self.last_game_pos {
+            follow_chat(&self.overlay, &self.cfg, gp);
+        }
+        let hk_map = extract_hotkeys(&self.cfg);
+        let _ = self.tray.rebuild(&hk_map);
+        self.hotkeys.take();
+        self.hotkeys = Some(Hotkeys::start(hk_map, self.hotkey_tx.clone()));
+        let _ = self.engine_handle.cmd_tx.send(EngineCommand::UpdateConfig(new_cfg));
+    }
+
+    fn finish_before_quit(&self) {
+        if let Some(ref snap) = self.snapshot {
+            let _ = self.overlay.save_snapshot(snap);
+        }
+    }
+}
+
+fn main() {
+    let args = parse_args();
+    if args.help {
+        println!("{APP_NAME} {VERSION}");
+        println!("Usage: LanguageDiff.exe [--replay <video> --start <secs> --quit-after <secs> --snapshot <path>] [--benchmark] [--help]");
+        return;
+    }
+
+    if args.benchmark {
+        if let Err(e) = run_benchmark(args.save_bench_png.as_deref()) {
+            eprintln!("Benchmark failed: {e}");
+            std::process::exit(1);
+        }
+        return;
+    }
+
+    if args.replay.is_none() && !check_single_instance() {
+        let cfg = load();
+        set_language(cfg["app"]["ui_language"].as_str().unwrap_or("auto"));
+        let msg = wide(&t("LanguageDiff is already running: look for its icon in the tray (bottom right)."));
+        let title = wide(APP_NAME);
+        unsafe {
+            MessageBoxW(HWND::default(), PCWSTR(msg.as_ptr()), PCWSTR(title.as_ptr()), MB_OK | MB_ICONINFORMATION);
+        }
+        return;
+    }
+
+    let cfg = load();
+    set_language(cfg["app"]["ui_language"].as_str().unwrap_or("auto"));
+    logger::init(
+        cfg["debug_log"].as_bool().unwrap_or(true),
+        args.replay.is_some(),
+    );
+    logger::info(&format!("Starting {APP_NAME} {VERSION}"));
+
+    set_below_normal();
+    limit();
+    keep_limited(60.0);
+
+    let mons = list_monitors();
+    let screen_desc = mons
+        .iter()
+        .enumerate()
+        .map(|(i, m)| format!("#{}: {}x{}@{},{}", i + 1, m.width, m.height, m.left, m.top))
+        .collect::<Vec<_>>()
+        .join("; ");
+    let info_text = system_info(&screen_desc, "none");
+
+    let mon_idx = cfg["capture"]["monitor"].as_u64().unwrap_or(1) as usize;
+    let active_mon = mons[mon_idx.saturating_sub(1).min(mons.len().saturating_sub(1))];
+    let fps = cfg["capture"]["fps"].as_f64().unwrap_or(2.0).max(1.0) as u32;
+
+    let src: Arc<dyn FrameSource> = if let Some(ref vid) = args.replay {
+        Arc::new(
+            VideoSource::new(vid, args.start, fps).unwrap_or_else(|e| {
+                eprintln!("VideoSource error: {e}");
+                std::process::exit(1);
+            }),
+        )
+    } else {
+        Arc::new(ScreenSource::new(mon_idx))
+    };
+
+    struct SharedSource(Arc<dyn FrameSource>);
+    impl FrameSource for SharedSource {
+        fn size(&self) -> (usize, usize) {
+            self.0.size()
+        }
+        fn left_top(&self) -> (i32, i32) {
+            self.0.left_top()
+        }
+        fn grab(&self, rect: Option<(usize, usize, usize, usize)>) -> Frame {
+            self.0.grab(rect)
+        }
+        fn is_ended(&self) -> bool {
+            self.0.is_ended()
+        }
+        fn video_time(&self) -> Option<f64> {
+            self.0.video_time()
+        }
+    }
+
+    let cfg_for_drag = Arc::new(Mutex::new(cfg.clone()));
+    let cfg_drag_cb = cfg_for_drag.clone();
+    let overlay = Overlay::new(
+        &cfg,
+        (
+            active_mon.left,
+            active_mon.top,
+            active_mon.width as i32,
+            active_mon.height as i32,
+        ),
+        move |x, y| {
+            let mut c = cfg_drag_cb.lock().unwrap();
+            c["overlay"]["x"] = json!(x);
+            c["overlay"]["y"] = json!(y);
+            c["overlay"]["auto_position"] = Value::Bool(false);
+            let _ = save(&c);
+        },
+    )
+    .expect("create overlay");
+
+    let (tray_tx, tray_rx) = unbounded();
+    let hk_map = extract_hotkeys(&cfg);
+    let tray = Tray::new(&hk_map, tray_tx.clone()).expect("create tray");
+
+    let (hotkey_tx, hotkey_rx) = unbounded();
+    let hotkeys = if args.replay.is_none() {
+        Some(Hotkeys::start(hk_map, hotkey_tx.clone()))
+    } else {
+        None
+    };
+
+    let book = Arc::new(PhraseBook::open(phrasebook_path()));
+    let (engine_tx, engine_rx) = unbounded();
+    let engine_handle = EngineHandle::spawn(
+        cfg.clone(),
+        Box::new(SharedSource(src.clone())),
+        book.clone(),
+        engine_tx,
+        args.replay.is_some(),
+    );
+
+    let (ui_action_tx, ui_action_rx) = mpsc::channel();
+    let runtime = Rc::new(RefCell::new(AppRuntime {
+        cfg: cfg.clone(),
+        source: src,
+        overlay,
+        tray,
+        hotkeys,
+        hotkey_tx,
+        hotkey_rx,
+        tray_rx,
+        engine_rx,
+        engine_handle,
+        ui_action_rx,
+        book: book.clone(),
+        paused: false,
+        status_key: "starting".to_string(),
+        move_mode: false,
+        last_game_pos: None,
+        started_at: Instant::now(),
+        quit_after: args.quit_after,
+        snapshot: args.snapshot,
+        should_quit: false,
+        pending_open_recap: false,
+        pending_open_report: false,
+        pending_show_settings: false,
+    }));
+
+    if args.replay.is_some() {
+        run_headless_loop(&runtime);
+    } else {
+        let stop_bg = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let stop_bg_c = stop_bg.clone();
+
+        let mut viewport = egui::ViewportBuilder::default()
+            .with_title(t("LanguageDiff — Settings"))
+            .with_inner_size([740.0, 660.0])
+            .with_min_inner_size([620.0, 520.0]);
+        if let Some(icon) = load_app_icon_rgba() {
+            viewport = viewport.with_icon(Arc::new(icon));
+        }
+
+        let native_opts = eframe::NativeOptions {
+            viewport,
+            ..Default::default()
+        };
+
+        let rt_ui = runtime.clone();
+        let _ = eframe::run_native(
+            "LanguageDiff",
+            native_opts,
+            Box::new(move |cc| {
+                let wake_ctx = cc.egui_ctx.clone();
+                std::thread::Builder::new()
+                    .name("lolchat-wake".to_string())
+                    .spawn(move || {
+                        while !stop_bg_c.load(std::sync::atomic::Ordering::Relaxed) {
+                            std::thread::sleep(Duration::from_millis(160));
+                            wake_ctx.request_repaint();
+                        }
+                    })
+                    .ok();
+
+                let tick = Box::new(move |ctx: &egui::Context, app: &mut SettingsApp| {
+                    if let Ok(mut rt) = rt_ui.try_borrow_mut() {
+                        rt.drain(Some(app), Some(ctx));
+                        if rt.should_quit {
+                            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                        }
+                    }
+                });
+                Ok(Box::new(SettingsApp::new(
+                    cfg,
+                    book,
+                    info_text,
+                    ui_action_tx,
+                    Some(tick),
+                )))
+            }),
+        );
+        stop_bg.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    {
+        let mut rt = runtime.borrow_mut();
+        rt.finish_before_quit();
+        rt.engine_handle.stop();
+        rt.hotkeys.take();
+    }
+    logger::info("Exited cleanly");
+}
+
+fn run_headless_loop(runtime: &Rc<RefCell<AppRuntime>>) {
+    unsafe {
+        let hwnd = runtime.borrow().overlay.hwnd();
+        let timer_id = SetTimer(hwnd, 1, 120, None);
+        let mut msg = MSG::default();
+        while GetMessageW(&mut msg, HWND::default(), 0, 0).0 > 0 {
+            if msg.message == WM_TIMER {
+                let mut rt = runtime.borrow_mut();
+                rt.drain(None, None);
+                if rt.should_quit {
+                    PostQuitMessage(0);
+                }
+            }
+            let _ = TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+        if timer_id != 0 {
+            let _ = KillTimer(hwnd, timer_id);
+        }
+    }
+}

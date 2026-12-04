@@ -1,0 +1,794 @@
+{
+  "is_spanish": [
+    {
+      "input": "hola equipo",
+      "out": true
+    },
+    {
+      "input": "q paso jg",
+      "out": true
+    },
+    {
+      "input": "porque no gankeas mid?",
+      "out": true
+    },
+    {
+      "input": "queeee haces wey",
+      "out": true
+    },
+    {
+      "input": "NO MAMES CARREA",
+      "out": false
+    },
+    {
+      "input": "alv este yasuo",
+      "out": true
+    },
+    {
+      "input": "tengo miedo de perder",
+      "out": true
+    },
+    {
+      "input": "vamos por baron rapido",
+      "out": true
+    },
+    {
+      "input": "ayuden en dragon porfa",
+      "out": true
+    },
+    {
+      "input": "jajaja xd",
+      "out": false
+    },
+    {
+      "input": "jajajajaja",
+      "out": false
+    },
+    {
+      "input": "xd",
+      "out": false
+    },
+    {
+      "input": "Senna",
+      "out": false
+    },
+    {
+      "input": "Lee Sin",
+      "out": true
+    },
+    {
+      "input": "gg wp",
+      "out": false
+    },
+    {
+      "input": "why u flash bro",
+      "out": false
+    },
+    {
+      "input": "help me push mid",
+      "out": false
+    },
+    {
+      "input": "vc e muito ruim kkkk",
+      "out": false
+    },
+    {
+      "input": "vlw tmj blz",
+      "out": false
+    },
+    {
+      "input": "nao sei jogar isso",
+      "out": false
+    },
+    {
+      "input": "carreando esta partida",
+      "out": true
+    },
+    {
+      "input": "gankeo top al 3",
+      "out": true
+    },
+    {
+      "input": "feedeando mucho bot",
+      "out": true
+    },
+    {
+      "input": "tilteado por ese supp",
+      "out": true
+    },
+    {
+      "input": "corriendo rapido",
+      "out": true
+    },
+    {
+      "input": "camina hacia alla",
+      "out": true
+    },
+    {
+      "input": "solo queda esperar",
+      "out": true
+    },
+    {
+      "input": "no tengo mana",
+      "out": true
+    },
+    {
+      "input": "esta muy dificil ganar",
+      "out": true
+    },
+    {
+      "input": "mi equipo es malo",
+      "out": true
+    },
+    {
+      "input": "mid diff report",
+      "out": false
+    },
+    {
+      "input": "tp top ahora",
+      "out": true
+    },
+    {
+      "input": "no tengo ulti",
+      "out": true
+    },
+    {
+      "input": "a",
+      "out": false
+    }
+  ],
+  "normalise": [
+    {
+      "input": "q paso jg",
+      "out": "que paso jungler"
+    },
+    {
+      "input": "QUEEEE HACES WEY",
+      "out": "que haces güey"
+    },
+    {
+      "input": "NO MAMES CARREA",
+      "out": "no mames carry"
+    },
+    {
+      "input": "pta!",
+      "out": "puta madre"
+    },
+    {
+      "input": "ni yo",
+      "out": "yo tampoco"
+    },
+    {
+      "input": "yo tmb",
+      "out": "yo también"
+    },
+    {
+      "input": "alv",
+      "out": "a la verga"
+    },
+    {
+      "input": "lee sin gankea mid xfa",
+      "out": "Lee Sin gank mid por favor"
+    },
+    {
+      "input": "con la senna y kai'sa",
+      "out": "con la Senna y Kai'Sa"
+    },
+    {
+      "input": "toy kiteando y wardear",
+      "out": "estoy kiting y ward"
+    },
+    {
+      "input": "flasheo al 2 y backear",
+      "out": "flashed al 2 y recall"
+    },
+    {
+      "input": "pusheando bot con cait",
+      "out": "pushing bot con cait"
+    },
+    {
+      "input": "no tengo ulti ni flash",
+      "out": "no tengo ultimate ni Flash"
+    },
+    {
+      "input": "gankeame top plis",
+      "out": "gank for me top por favor"
+    },
+    {
+      "input": "q hago con este supp",
+      "out": "que hago con este support"
+    },
+    {
+      "input": "tanqueando todo weon",
+      "out": "tanqueando todo huevón"
+    },
+    {
+      "input": "baiteando en dragon y heraldo",
+      "out": "baiting en dragon y Herald"
+    },
+    {
+      "input": "dodgeo si me toca teemo",
+      "out": "me salgo si me toca Teemo"
+    },
+    {
+      "input": "xq no me ayudan",
+      "out": "porque no me ayudan"
+    },
+    {
+      "input": "mñn juego rank",
+      "out": "mañana juego rank"
+    },
+    {
+      "input": "porfa wardea nashor",
+      "out": "por favor wardea Baron"
+    },
+    {
+      "input": "carreame esta partida compa",
+      "out": "carry me esta partida amigo"
+    },
+    {
+      "input": "nose q paso",
+      "out": "no sé que paso"
+    },
+    {
+      "input": "webada de equipo",
+      "out": "tontería de equipo"
+    },
+    {
+      "input": "aver si ganamos",
+      "out": "a ver si ganamos"
+    },
+    {
+      "input": "¡¿VAMOS A GANAR?!",
+      "out": "¡¿vamos a ganar?!"
+    }
+  ],
+  "postfix": [
+    {
+      "src": "con Seraphine",
+      "out_in": "with Seraprine",
+      "out": "with Seraphine"
+    },
+    {
+      "src": "Yasuo es bueno",
+      "out_in": "Yasoo is good",
+      "out": "Yasuo is good"
+    },
+    {
+      "src": "vamos a ganar",
+      "out_in": "we are going to gain",
+      "out": "we are going to win"
+    },
+    {
+      "src": "ganamos la partida",
+      "out_in": "we gained the game",
+      "out": "we win the game"
+    },
+    {
+      "src": "ganando facil",
+      "out_in": "gaining easily",
+      "out": "winning easily"
+    },
+    {
+      "src": "ganen equipo",
+      "out_in": "gains team",
+      "out": "wins team"
+    },
+    {
+      "src": "Lee Sin gankea",
+      "out_in": "Lee Sin ganks",
+      "out": "Lee Sin ganks"
+    },
+    {
+      "src": "Caitlyn y Senna",
+      "out_in": "Caitlin and Sena",
+      "out": "Caitlyn and Senna"
+    },
+    {
+      "src": "no puedo ganar",
+      "out_in": "I can't gain",
+      "out": "I can't win"
+    },
+    {
+      "src": "Mordekaiser ulti",
+      "out_in": "Mordkaiser ult",
+      "out": "Mordekaiser ult"
+    },
+    {
+      "src": "sin cambios",
+      "out_in": "no changes",
+      "out": "no changes"
+    }
+  ],
+  "jamo_message": [
+    {
+      "input": "EO",
+      "out": "ㅌㅊㅇ"
+    },
+    {
+      "input": "o ㄷ 츠 o",
+      "out": "ㅇㄷㅊㅇ"
+    },
+    {
+      "input": "ㅈㄱㅊㅇ? ㅇㅈ?",
+      "out": null
+    },
+    {
+      "input": "구구",
+      "out": null
+    },
+    {
+      "input": "OO",
+      "out": null
+    },
+    {
+      "input": "20",
+      "out": null
+    },
+    {
+      "input": "주구츠",
+      "out": null
+    },
+    {
+      "input": "ㅈㄱㅊㅇ",
+      "out": null
+    },
+    {
+      "input": "ㅌㅇ",
+      "out": "ㅌㅊㅇ"
+    },
+    {
+      "input": "ㅇㄷㅇ",
+      "out": "ㅇㄷㅊㅇ"
+    },
+    {
+      "input": "7 7",
+      "out": "ㄱㄱㄱ"
+    },
+    {
+      "input": "ㅅㅂ",
+      "out": null
+    },
+    {
+      "input": "hello world",
+      "out": null
+    },
+    {
+      "input": "7 L C",
+      "out": null
+    },
+    {
+      "input": "ㅂㅅ!",
+      "out": null
+    },
+    {
+      "input": "ㅁㅇ?",
+      "out": null
+    }
+  ],
+  "gamelex_whole": [
+    {
+      "input": "666",
+      "out": "well played"
+    },
+    {
+      "input": "666!",
+      "out": "well played"
+    },
+    {
+      "input": "666.~",
+      "out": "well played"
+    },
+    {
+      "input": "g",
+      "out": "gg"
+    },
+    {
+      "input": "G",
+      "out": "gg"
+    },
+    {
+      "input": "乙",
+      "out": "good game"
+    },
+    {
+      "input": "おつ!!",
+      "out": "good game"
+    },
+    {
+      "input": "オツw",
+      "out": "good game"
+    },
+    {
+      "input": "hello",
+      "out": null
+    },
+    {
+      "input": "66",
+      "out": null
+    }
+  ],
+  "gamelex_entities": [
+    {
+      "text": "리신 갱 옴",
+      "lang": "ko",
+      "out": "Lee Sin 갱 옴"
+    },
+    {
+      "text": "존야 사야됨",
+      "lang": "ko",
+      "out": "Zhonya's Hourglass 사야됨"
+    },
+    {
+      "text": "미스포츈 잘하네",
+      "lang": "ko",
+      "out": "Miss Fortune 잘하네"
+    },
+    {
+      "text": "바이 오면 빼자",
+      "lang": "ko",
+      "out": "바이 오면 빼자"
+    },
+    {
+      "text": "에코 궁 빠짐",
+      "lang": "ko",
+      "out": "에코 궁 빠짐"
+    },
+    {
+      "text": "리 신이 미드 온다",
+      "lang": "ko",
+      "out": "Lee Sin이 미드 온다"
+    },
+    {
+      "text": "盲僧来了",
+      "lang": "zh",
+      "out": "Lee Sin 来了"
+    },
+    {
+      "text": "亚索中亚了",
+      "lang": "zh-TW",
+      "out": "亚索 Zhonya's Hourglass 了"
+    },
+    {
+      "text": "ゾーニャの砂時計買った",
+      "lang": "ja",
+      "out": "Zhonya's Hourglass 買った"
+    },
+    {
+      "text": "Ли Син ганкает",
+      "lang": "ru",
+      "out": "Lee Sin ганкает"
+    },
+    {
+      "text": "Ясуо без флеша",
+      "lang": "ru",
+      "out": "Yasuo без флеша"
+    }
+  ],
+  "gamelex_general": [
+    {
+      "text": "mid ss",
+      "src": "en",
+      "out": "mid missing"
+    },
+    {
+      "text": "mb jg",
+      "src": "es",
+      "out": "mb jg"
+    },
+    {
+      "text": "mb jg",
+      "src": "ko",
+      "out": "my bad jg"
+    },
+    {
+      "text": "Master Yi oom",
+      "src": "en",
+      "out": "Master Yi out of mana"
+    },
+    {
+      "text": "Xin Zhao omw",
+      "src": "en",
+      "out": "Xin Zhao on my way"
+    },
+    {
+      "text": "Zhonya's Hourglass rdy",
+      "src": "en",
+      "out": "Zhonya's Hourglass ready"
+    },
+    {
+      "text": "j4 ff15",
+      "src": "en",
+      "out": "Jarvan IV surrender at 15"
+    },
+    {
+      "text": "botrk on cait",
+      "src": "en",
+      "out": "Blade of the Ruined King on Caitlyn"
+    },
+    {
+      "text": "solo bolo top",
+      "src": "en",
+      "out": "one-on-one fight top"
+    },
+    {
+      "text": "hardstuck jgl",
+      "src": "en",
+      "out": "stuck at this rank jungler"
+    }
+  ],
+  "prepare": [
+    {
+      "text": "q paso jg",
+      "src": "es",
+      "out": [
+        "que paso jungler",
+        ""
+      ]
+    },
+    {
+      "text": "mb equipo, vamos baron",
+      "src": "es",
+      "out": [
+        "mb equipo, vamos baron",
+        ""
+      ]
+    },
+    {
+      "text": "lee sin gankea mid",
+      "src": "es",
+      "out": [
+        "Lee Sin gank mid",
+        ""
+      ]
+    },
+    {
+      "text": "서렌 치자 ㅋㅋㅋ",
+      "src": "ko",
+      "out": [
+        "let's surrender",
+        "lol"
+      ]
+    },
+    {
+      "text": "ㅈㄱㅊㅇ ㄹㅇ ㅠㅠ",
+      "src": "ko",
+      "out": [
+        "jungle diff for real",
+        "T_T"
+      ]
+    },
+    {
+      "text": "정글러새끼가 핑을 쳐안보네",
+      "src": "ko",
+      "out": [
+        "jungler bastard가 ignores the pings",
+        ""
+      ]
+    },
+    {
+      "text": "씨-벌 눈깔에 좆 박았나",
+      "src": "ko",
+      "out": [
+        "fuck are you fucking blind",
+        ""
+      ]
+    },
+    {
+      "text": "리신 존야 삼",
+      "src": "ko",
+      "out": [
+        "Lee Sin Zhonya's Hourglass 삼",
+        ""
+      ]
+    },
+    {
+      "text": "미드 ss ㅂㅂ",
+      "src": "ko",
+      "out": [
+        "mid lane missing bye",
+        ""
+      ]
+    },
+    {
+      "text": "노플 노궁 ㄱㄷ",
+      "src": "ko",
+      "out": [
+        "no Flash no ult wait",
+        ""
+      ]
+    },
+    {
+      "text": "바이 왔어 ㅌㅌ",
+      "src": "ko",
+      "out": [
+        "바이 왔어 run",
+        ""
+      ]
+    },
+    {
+      "text": "개쩌네 나이스",
+      "src": "ko",
+      "out": [
+        "insane nice",
+        ""
+      ]
+    },
+    {
+      "text": "盲僧没闪现 666",
+      "src": "zh",
+      "out": [
+        "Lee Sin no Flash well played",
+        ""
+      ]
+    },
+    {
+      "text": "推荐打野来抓",
+      "src": "zh",
+      "out": [
+        "推荐打野 come gank",
+        ""
+      ]
+    },
+    {
+      "text": "推塔 别送",
+      "src": "zh",
+      "out": [
+        "push the tower stop feeding",
+        ""
+      ]
+    },
+    {
+      "text": "寄了 挂机",
+      "src": "zh",
+      "out": [
+        "it's over (gg) AFK",
+        ""
+      ]
+    },
+    {
+      "text": "大龙开团 集合",
+      "src": "zh-TW",
+      "out": [
+        "Baron engage group up",
+        ""
+      ]
+    },
+    {
+      "text": "瞎子没大 控龙",
+      "src": "zh",
+      "out": [
+        "Lee Sin no ult take dragon",
+        ""
+      ]
+    },
+    {
+      "text": "vc e mto ruim vlw tmj",
+      "src": "pt",
+      "out": [
+        "você e muito ruim valeu tamo junto",
+        ""
+      ]
+    },
+    {
+      "text": "nao da pra carregar krl",
+      "src": "pt",
+      "out": [
+        "nao da pra carry caralho",
+        ""
+      ]
+    },
+    {
+      "text": "gankou top blz",
+      "src": "pt",
+      "out": [
+        "ganked top beleza",
+        ""
+      ]
+    },
+    {
+      "text": "j4 ss ff15",
+      "src": "pt",
+      "out": [
+        "Jarvan IV missing surrender at 15",
+        ""
+      ]
+    },
+    {
+      "text": "ドラゴン行こう www",
+      "src": "ja",
+      "out": [
+        "ドラゴン行こう",
+        "lol"
+      ]
+    },
+    {
+      "text": "ミッドフラなし 草",
+      "src": "ja",
+      "out": [
+        "ミッド no Flash",
+        "lol"
+      ]
+    },
+    {
+      "text": "砂時計買って 8888",
+      "src": "ja",
+      "out": [
+        "Zhonya's Hourglass 買って well played",
+        ""
+      ]
+    },
+    {
+      "text": "サポートがガンク来た",
+      "src": "ja",
+      "out": [
+        "サポートが gank 来た",
+        ""
+      ]
+    },
+    {
+      "text": "サポありがとう おつ",
+      "src": "ja",
+      "out": [
+        "support ありがとう good game",
+        ""
+      ]
+    },
+    {
+      "text": "Ли Син без флеша gg",
+      "src": "ru",
+      "out": [
+        "Lee Sin без флеша gg",
+        ""
+      ]
+    },
+    {
+      "text": "идём на дракона ff15",
+      "src": "ru",
+      "out": [
+        "идём на дракона surrender at 15",
+        ""
+      ]
+    },
+    {
+      "text": "oom brb cait",
+      "src": "en",
+      "out": [
+        "out of mana be right back Caitlyn",
+        ""
+      ]
+    },
+    {
+      "text": "merci beaucoup j4",
+      "src": "fr",
+      "out": [
+        "merci beaucoup Jarvan IV",
+        ""
+      ]
+    },
+    {
+      "text": "   ",
+      "src": "en",
+      "out": [
+        "   ",
+        ""
+      ]
+    },
+    {
+      "text": "ㅋㅋㅋ",
+      "src": "ko",
+      "out": [
+        "",
+        "lol"
+      ]
+    },
+    {
+      "text": "www",
+      "src": "ja",
+      "out": [
+        "",
+        "lol"
+      ]
+    }
+  ]
+}

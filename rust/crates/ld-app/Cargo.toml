@@ -1,0 +1,31 @@
+[package]
+name = "ld-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "LanguageDiff"
+path = "src/main.rs"
+
+[dependencies]
+chrono.workspace = true
+cosmic-text = "0.12"
+crossbeam-channel = "0.5"
+eframe = { version = "0.29", default-features = false, features = ["glow", "default_fonts"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+ld-core = { path = "../ld-core" }
+ld-translate = { path = "../ld-translate" }
+ld-ui = { path = "../ld-ui" }
+ld-vision = { path = "../ld-vision" }
+ld-win = { path = "../ld-win" }
+serde_json.workspace = true
+tiny-skia = "0.11"
+windows = { version = "0.58", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Threading",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+] }

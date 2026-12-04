@@ -743,7 +743,7 @@ impl SettingsApp {
             ui.add_space(4.0);
             ui.label(
                 egui::RichText::new(t_fmt(
-                    "Each extra script adds a little reading work, so only tick what you see in your games. Chat timestamps in League ({path}) make chat lines easiest to find, but chat without them is read too. Cooldown timers need an English game client.",
+                    "Each extra script adds a little reading work, so only tick what you see in your games. Chat timestamps in League ({path}) make chat lines easiest to find, but chat without them is read too. Cooldown timers work in every game client language; on a Korean, Japanese, Chinese or Russian client, tick that script too.",
                     &[("path", "Esc -> Interface -> Chat -> Show Timestamps")],
                 ))
                 .small()
@@ -1234,7 +1234,7 @@ impl SettingsApp {
         ui.add_space(4.0);
         bool_checkbox(ui, &mut self.cfg["timers"]["enabled"], t("Show enemy cooldown timers"));
         ui.label(
-            egui::RichText::new(t("When a teammate pings an enemy summoner spell or ultimate (\"Ahri used Flash\"), the time it is up again appears in the game time. Uses base cooldowns (no ability haste). Works with the English game client for now."))
+            egui::RichText::new(t("When a teammate pings an enemy summoner spell or ultimate (\"Ahri used Flash\"), the time it is up again appears in the game time. Uses base cooldowns (no ability haste). Works in every game client language."))
                 .small()
                 .weak(),
         );

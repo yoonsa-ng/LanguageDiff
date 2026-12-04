@@ -84,7 +84,7 @@ and Hugging Face), and to send a report when you press Send in Report a problem.
 ## Limits
 
 - Windows only. League in windowed or borderless mode (not full screen).
-- Cooldown timers need the English game client.
+- Cooldown timers work in every game client language. On a Korean, Japanese, Chinese or Russian client, tick that script in the settings too.
 - Chat without timestamps is found by its "Name (Champion):" lines. That works for clients in Latin-script
   languages; on Korean, Japanese and Chinese clients turn timestamps on, or mark the chat box by hand (Ctrl+Shift+R).
 

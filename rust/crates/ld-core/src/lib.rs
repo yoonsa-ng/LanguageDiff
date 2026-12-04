@@ -7,6 +7,7 @@ pub mod i18n;
 pub mod langdetect;
 pub mod languages;
 pub mod lobby;
+pub mod locale_ping;
 pub mod ort_env;
 pub mod paths;
 pub mod phrases;

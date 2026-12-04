@@ -603,6 +603,7 @@ impl Roster {
                 None => secs,
             });
         }
+        let t = if ping_spell_rx().is_match(&t) { t } else { crate::locale_ping::to_english(&t).unwrap_or(t) };
         if !t.starts_with('[') {
             if let Some(caps) = ping_spell_rx().captures(&t) {
                 let ch = caps.name("champ").unwrap().as_str().trim();
@@ -724,7 +725,12 @@ pub fn classify_with(line: &str, roster: Option<&Roster>, need_ts: bool) -> Line
     let ping_fallback_line = PING_FALLBACK_LINE.get_or_init(|| Regex::new(r"^.{1,30} \([^)]+\) ").unwrap());
 
     let (ts, t_raw) = split_ts(line);
-    let t = b_for_r.replace_all(&t_raw, " used R - ").into_owned();
+    let mut t = b_for_r.replace_all(&t_raw, " used R - ").into_owned();
+    if !ping_spell_rx().is_match(&t) {
+        if let Some(e) = crate::locale_ping::to_english(&t) {
+            t = e;
+        }
+    }
 
     if !t.starts_with('[') {
         if let Some(caps) = ping_spell_rx().captures(&t) {
@@ -768,7 +774,11 @@ pub fn classify_with(line: &str, roster: Option<&Roster>, need_ts: bool) -> Line
         if scope_opt.is_none() && system.is_match(&msg) && msg.split_whitespace().count() <= 6 {
             return LineInfo::System;
         }
-        let champ = caps.name("champ").unwrap().as_str().to_string();
+        let mut champ = caps.name("champ").unwrap().as_str().to_string();
+        if !data().champs_set.contains(&champ) {
+            // a client in another language writes the champion's name in that language
+            champ = crate::locale_ping::english_name(&champ);
+        }
         if !data().champs_set.contains(&champ) || (need_ts && ts.is_none()) {
             return LineInfo::Other;
         }

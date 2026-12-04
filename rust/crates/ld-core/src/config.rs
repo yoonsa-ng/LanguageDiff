@@ -54,7 +54,7 @@ pub fn defaults_value() -> Value {
         },
         "capture": {
             "monitor": 1,
-            "fps": 2,
+            "fps": "auto",
             "ocr_threads": "auto",
             "chat_search_secs": 45
         },

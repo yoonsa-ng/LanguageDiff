@@ -1428,15 +1428,15 @@ impl SettingsApp {
 
         egui::Grid::new("perf_grid").num_columns(2).show(ui, |ui| {
             ui.label(t("Chat checks:"));
-            let fps_val = self.cfg["capture"]["fps"].as_f64().unwrap_or(2.0);
-            let mut fps_choice = if (fps_val - 0.5).abs() < 0.1 {
-                "0.5"
-            } else if (fps_val - 1.0).abs() < 0.1 {
-                "1"
-            } else {
-                "2"
+            let mut fps_choice = match self.cfg["capture"]["fps"].as_f64() {
+                None => "auto",
+                Some(v) if (v - 0.5).abs() < 0.1 => "0.5",
+                Some(v) if (v - 1.0).abs() < 0.1 => "1",
+                Some(_) => "2",
             };
+            let auto_lbl = t("Automatic (as often as this PC reads quickly: 2 per second down to 1 every 2 seconds)");
             let fps_lbl = match fps_choice {
+                "auto" => auto_lbl.clone(),
                 "0.5" => t("1 every 2 seconds (lightest)"),
                 "1" => t("1 per second (lighter)"),
                 _ => t("2 per second (faster to show messages)"),
@@ -1444,11 +1444,13 @@ impl SettingsApp {
             egui::ComboBox::from_id_salt("fps_combo")
                 .selected_text(fps_lbl)
                 .show_ui(ui, |ui| {
+                    ui.selectable_value(&mut fps_choice, "auto", auto_lbl);
                     ui.selectable_value(&mut fps_choice, "2", t("2 per second (faster to show messages)"));
                     ui.selectable_value(&mut fps_choice, "1", t("1 per second (lighter)"));
                     ui.selectable_value(&mut fps_choice, "0.5", t("1 every 2 seconds (lightest)"));
                 });
             self.cfg["capture"]["fps"] = match fps_choice {
+                "auto" => json!("auto"),
                 "0.5" => json!(0.5),
                 "1" => json!(1),
                 _ => json!(2),

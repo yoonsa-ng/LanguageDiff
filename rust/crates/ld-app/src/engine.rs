@@ -364,6 +364,8 @@ fn run_loop(
         }
 
         let now = t0.elapsed().as_secs_f64();
+        // "auto": pace by how long a read takes (busy at most half the time), between 2 per second and 1 every 2 seconds
+        let auto_pace = !cfg["capture"]["fps"].is_number();
         let fps = cfg["capture"]["fps"].as_f64().unwrap_or(2.0).max(0.25);
         let period = Duration::from_secs_f64(1.0 / fps);
 
@@ -479,7 +481,7 @@ fn run_loop(
                             t_arrived: now,
                         }));
                     }
-                    std::thread::sleep(period.saturating_sub(iter_start.elapsed()));
+                    std::thread::sleep(pace(auto_pace, period, iter_start.elapsed()));
                     continue;
                 }
             }
@@ -602,7 +604,7 @@ fn run_loop(
                         pitch: 14.0,
                     })));
                 }
-                std::thread::sleep(period.saturating_sub(iter_start.elapsed()));
+                std::thread::sleep(pace(auto_pace, period, iter_start.elapsed()));
                 continue;
             }
         }
@@ -894,6 +896,15 @@ fn run_loop(
             last_perf = now;
         }
 
-        std::thread::sleep(period.saturating_sub(iter_start.elapsed()));
+        std::thread::sleep(pace(auto_pace, period, iter_start.elapsed()));
     }
+}
+
+/// How long to wait before the next chat check, given how long this one took.
+fn pace(auto: bool, period: Duration, work: Duration) -> Duration {
+    if !auto {
+        return period.saturating_sub(work);
+    }
+    let target = (work * 2).clamp(Duration::from_millis(500), Duration::from_millis(2000));
+    target.saturating_sub(work)
 }

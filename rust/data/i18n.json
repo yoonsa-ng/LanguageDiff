@@ -237,7 +237,8 @@
       "Single-language packs (used first for their language):": "단일 언어 팩 (해당 언어에 먼저 사용):",
       "{from} → English": "{from} → 영어",
       "Portuguese": "포르투갈어",
-      "Keep chat timestamps on in League if you can: Korean chat is much harder to find without them.": "가능하면 롤에서 채팅 시간 표시를 켜 두세요. 꺼져 있으면 한국어 채팅을 찾기가 훨씬 어렵습니다."
+      "Keep chat timestamps on in League if you can: Korean chat is much harder to find without them.": "가능하면 롤에서 채팅 시간 표시를 켜 두세요. 꺼져 있으면 한국어 채팅을 찾기가 훨씬 어렵습니다.",
+      "Keep chat timestamps on in League if you can: Chinese and Japanese chat is much harder to find without them.": "가능하면 롤에서 채팅 시간 표시를 켜 두세요. 꺼져 있으면 중국어와 일본어 채팅을 찾기가 훨씬 어렵습니다."
     },
     "es": {
       "Report a problem": "Reportar un problema",
@@ -468,7 +469,8 @@
       "Single-language packs (used first for their language):": "Paquetes de un solo idioma (se usan primero para su idioma):",
       "{from} → English": "{from} → inglés",
       "Portuguese": "Portugués",
-      "Keep chat timestamps on in League if you can: Korean chat is much harder to find without them.": "Si puedes, deja activadas las marcas de tiempo del chat en League: sin ellas, el chat en coreano es mucho más difícil de encontrar."
+      "Keep chat timestamps on in League if you can: Korean chat is much harder to find without them.": "Si puedes, deja activadas las marcas de tiempo del chat en League: sin ellas, el chat en coreano es mucho más difícil de encontrar.",
+      "Keep chat timestamps on in League if you can: Chinese and Japanese chat is much harder to find without them.": "Si puedes, deja activadas las marcas de tiempo del chat en League: sin ellas, el chat en chino y japonés es mucho más difícil de encontrar."
     },
     "pt": {
       "Report a problem": "Reportar um problema",
@@ -699,7 +701,8 @@
       "Single-language packs (used first for their language):": "Pacotes de um só idioma (usados primeiro para o seu idioma):",
       "{from} → English": "{from} → inglês",
       "Portuguese": "Português",
-      "Keep chat timestamps on in League if you can: Korean chat is much harder to find without them.": "Se puder, deixe os horários do chat ligados no League: sem eles, o chat em coreano é bem mais difícil de achar."
+      "Keep chat timestamps on in League if you can: Korean chat is much harder to find without them.": "Se puder, deixe os horários do chat ligados no League: sem eles, o chat em coreano é bem mais difícil de achar.",
+      "Keep chat timestamps on in League if you can: Chinese and Japanese chat is much harder to find without them.": "Se puder, deixe os horários do chat ligados no League: sem eles, o chat em chinês e japonês é bem mais difícil de achar."
     },
     "ja": {
       "Report a problem": "問題を報告",
@@ -930,7 +933,8 @@
       "Single-language packs (used first for their language):": "単一言語パック(その言語に優先して使用):",
       "{from} → English": "{from} → 英語",
       "Portuguese": "ポルトガル語",
-      "Keep chat timestamps on in League if you can: Korean chat is much harder to find without them.": "できればLoLでチャットのタイムスタンプをオンにしておいてください。オフだと韓国語のチャットを見つけるのがずっと難しくなります。"
+      "Keep chat timestamps on in League if you can: Korean chat is much harder to find without them.": "できればLoLでチャットのタイムスタンプをオンにしておいてください。オフだと韓国語のチャットを見つけるのがずっと難しくなります。",
+      "Keep chat timestamps on in League if you can: Chinese and Japanese chat is much harder to find without them.": "できればLoLでチャットのタイムスタンプをオンにしておいてください。オフだと中国語と日本語のチャットを見つけるのがずっと難しくなります。"
     },
     "zh": {
       "Report a problem": "报告问题",
@@ -1161,7 +1165,8 @@
       "Single-language packs (used first for their language):": "单语言包(优先用于其语言):",
       "{from} → English": "{from} → 英语",
       "Portuguese": "葡萄牙语",
-      "Keep chat timestamps on in League if you can: Korean chat is much harder to find without them.": "如果可以,请在英雄联盟里保持聊天时间戳开启:没有时间戳时,韩语聊天会难找得多。"
+      "Keep chat timestamps on in League if you can: Korean chat is much harder to find without them.": "如果可以,请在英雄联盟里保持聊天时间戳开启:没有时间戳时,韩语聊天会难找得多。",
+      "Keep chat timestamps on in League if you can: Chinese and Japanese chat is much harder to find without them.": "如果可以,请在英雄联盟里保持聊天时间戳开启:没有时间戳时,中文和日语聊天会难找得多。"
     }
   }
 }

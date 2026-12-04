@@ -56,7 +56,8 @@ The exe is not code-signed yet, so Windows may warn the first time: **More info 
 1. Set League to **Windowed** or **Borderless** (Settings → Video → Window Mode; both work, full screen does not)
    and, if you can, turn on **chat timestamps**
    (Esc → Interface → Chat → Show timestamps): the app finds the chat fastest by them. Chat without them is read too.
-   If you read **Korean** chat, keep timestamps on if you can: Korean chat is much harder to find without them.
+   If you read **Korean**, **Chinese** or **Japanese** chat, keep timestamps on if you can: that chat is much harder
+   to find without them.
 2. Start LanguageDiff. Its window opens: pick the language to translate into.
 3. Add a **free translation key**. The Translation tab has a step-by-step guide for each:
    - **Microsoft Azure Translator**: 2,000,000 characters free every month (the main one).

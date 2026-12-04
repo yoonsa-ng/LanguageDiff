@@ -726,22 +726,27 @@ impl SettingsApp {
                 } else {
                     format!("{} {}", t(spec.label), t("(coming soon)"))
                 };
-                let resp = ui.add_enabled(spec.available, egui::Checkbox::new(&mut checked, label));
+                let note = match spec.key {
+                    "korean" => Some("Keep chat timestamps on in League if you can: Korean chat is much harder to find without them."),
+                    "cjk" => Some("Keep chat timestamps on in League if you can: Chinese and Japanese chat is much harder to find without them."),
+                    _ => None,
+                };
+                let resp = ui
+                    .horizontal(|ui| {
+                        let resp = ui.add_enabled(spec.available, egui::Checkbox::new(&mut checked, label));
+                        if let Some(n) = note {
+                            ui.separator();
+                            ui.label(egui::RichText::new(t(n)).small().weak());
+                        }
+                        resp
+                    })
+                    .inner;
                 if resp.changed() {
                     if checked && !active.iter().any(|k| k == spec.key) {
                         active.push(spec.key.to_string());
                     } else if !checked && active.len() > 1 {
                         active.retain(|k| k != spec.key);
                     }
-                }
-                if spec.key == "korean" {
-                    ui.indent("korean_ts_note", |ui| {
-                        ui.label(
-                            egui::RichText::new(t("Keep chat timestamps on in League if you can: Korean chat is much harder to find without them."))
-                                .small()
-                                .weak(),
-                        );
-                    });
                 }
             }
             if active.is_empty() {

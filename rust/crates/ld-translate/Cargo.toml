@@ -12,11 +12,14 @@ ct2 = []
 [dependencies]
 base64 = "0.22"
 dirs.workspace = true
-ld-core = { path = "../ld-core" }
+ld-core = { path = "../ld-core", features = ["ort"] }
 native-tls = "0.2"
+ndarray = "0.17"
+ort = { version = "2.0.0-rc.10", default-features = false, features = ["load-dynamic", "ndarray"] }
 serde.workspace = true
 serde_json.workspace = true
 sha2 = "0.10"
+unicode-normalization.workspace = true
 ureq = { version = "2.12", default-features = false, features = ["native-tls", "json"] }
 zip.workspace = true
 

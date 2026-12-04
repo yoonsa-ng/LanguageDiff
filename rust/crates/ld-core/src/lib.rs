@@ -7,11 +7,13 @@ pub mod i18n;
 pub mod langdetect;
 pub mod languages;
 pub mod lobby;
+pub mod ort_env;
 pub mod paths;
 pub mod phrases;
 pub mod prepare;
 pub mod timers;
 pub mod tone;
+pub mod usage;
 pub mod version;
 
 use rapidfuzz::fuzz;

@@ -3,7 +3,29 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 use ld_core::i18n::{t, t_fmt};
+use ld_core::languages::TARGETS;
 use ld_core::phrases::{PhraseBook, Recap, MASTERED};
+
+pub fn recap_lang_options() -> Vec<(&'static str, &'static str)> {
+    let mut out: Vec<(&'static str, &'static str)> = Vec::new();
+    for tl in TARGETS {
+        let code = if tl.code.starts_with("zh") { "zh" } else { tl.code };
+        if out.iter().any(|(c, _)| *c == code) {
+            continue;
+        }
+        let name = if code == "zh" { "Chinese" } else { tl.name };
+        out.push((code, name));
+    }
+    out
+}
+
+pub fn recap_lang_label(code: &str) -> String {
+    recap_lang_options()
+        .into_iter()
+        .find(|(c, _)| *c == code)
+        .map(|(_, n)| t(n))
+        .unwrap_or_else(|| code.to_string())
+}
 
 #[derive(Default)]
 pub struct RecapState {
@@ -22,6 +44,43 @@ impl RecapState {
     }
 
     pub fn draw(&mut self, ctx: &egui::Context, book: &Arc<PhraseBook>) {
+        egui::TopBottomPanel::bottom("recap_footer").show(ctx, |ui| {
+            ui.add_space(4.0);
+            let ignored = book.ignored_langs();
+            ui.horizontal_wrapped(|ui| {
+                ui.label(egui::RichText::new(t("Don't include a language:")).small());
+                egui::ComboBox::from_id_salt("recap_exclude_lang")
+                    .selected_text(t("Choose a language…"))
+                    .show_ui(ui, |ui| {
+                        for (code, name) in recap_lang_options() {
+                            if ignored.iter().any(|x| x == code) {
+                                continue;
+                            }
+                            if ui.selectable_label(false, t(name)).clicked() {
+                                book.set_lang_ignored(code, true);
+                            }
+                        }
+                    });
+                for code in &ignored {
+                    if ui
+                        .small_button(format!("{} ✕", recap_lang_label(code)))
+                        .clicked()
+                    {
+                        book.set_lang_ignored(code, false);
+                    }
+                }
+            });
+            ui.add_space(4.0);
+            ui.horizontal(|ui| {
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui.button(t("Close")).clicked() {
+                        self.open = false;
+                    }
+                });
+            });
+            ui.add_space(2.0);
+        });
+
         egui::CentralPanel::default().show(ctx, |ui| {
             let title = match self.recap.as_ref().map(|r| r.when.as_str()).filter(|w| !w.is_empty()) {
                 Some(w) => format!("{} — {}", t("Last game's phrases"), w),
@@ -38,21 +97,24 @@ impl RecapState {
             );
             ui.add_space(8.0);
 
-            egui::ScrollArea::vertical().max_height(ui.available_height() - 42.0).show(ui, |ui| {
+            egui::ScrollArea::vertical().show(ui, |ui| {
                 let Some(recap) = self.recap.clone() else {
                     ui.label(t("No foreign phrases were seen in the last game."));
                     return;
                 };
 
-                if recap.cards.is_empty() && recap.retired.is_empty() {
+                let visible_cards: Vec<_> = recap
+                    .cards
+                    .iter()
+                    .filter(|c| !self.marked_known.contains(&c.key) && !book.is_lang_ignored(&c.lang))
+                    .collect();
+
+                if visible_cards.is_empty() && recap.retired.is_empty() {
                     ui.label(t("No foreign phrases were seen in the last game."));
                     return;
                 }
 
-                for card in &recap.cards {
-                    if self.marked_known.contains(&card.key) {
-                        continue;
-                    }
+                for card in visible_cards {
                     ui.group(|ui| {
                         ui.set_min_width(ui.available_width());
                         ui.horizontal_wrapped(|ui| {
@@ -145,15 +207,6 @@ impl RecapState {
                         .weak(),
                     );
                 }
-            });
-
-            ui.add_space(6.0);
-            ui.horizontal(|ui| {
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.button(t("Close")).clicked() {
-                        self.open = false;
-                    }
-                });
             });
         });
     }

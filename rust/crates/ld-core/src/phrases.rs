@@ -270,6 +270,8 @@ struct BookFile {
     terms: HashMap<String, TermRecord>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     last: Option<Recap>,
+    #[serde(default, skip_serializing_if = "HashSet::is_empty")]
+    ignored_langs: HashSet<String>,
 }
 
 #[derive(Clone)]
@@ -329,6 +331,9 @@ impl PhraseBook {
             return;
         }
         let mut inner = self.inner.lock().unwrap();
+        if inner.book.ignored_langs.contains(&lang) {
+            return;
+        }
         let mut spans: Vec<(usize, usize)> = Vec::new();
         if let Some(notes) = self.notes.get(&lang) {
             for cn in notes {
@@ -607,6 +612,34 @@ impl PhraseBook {
             .collect()
     }
 
+    pub fn ignored_langs(&self) -> Vec<String> {
+        let inner = self.inner.lock().unwrap();
+        let mut list: Vec<String> = inner.book.ignored_langs.iter().cloned().collect();
+        list.sort();
+        list
+    }
+
+    pub fn is_lang_ignored(&self, lang: &str) -> bool {
+        let code = lang_code(lang);
+        let inner = self.inner.lock().unwrap();
+        inner.book.ignored_langs.contains(&code)
+    }
+
+    pub fn set_lang_ignored(&self, lang: &str, ignored: bool) {
+        let code = lang_code(lang);
+        if code.is_empty() {
+            return;
+        }
+        let mut inner = self.inner.lock().unwrap();
+        if ignored {
+            inner.book.ignored_langs.insert(code);
+        } else {
+            inner.book.ignored_langs.remove(&code);
+        }
+        let path = inner.path.clone();
+        Self::save_inner(&path, &inner.book);
+    }
+
     fn save_inner(path: &PathBuf, book: &BookFile) {
         let Ok(json) = serde_json::to_string_pretty(book) else {
             return;
@@ -618,5 +651,33 @@ impl PhraseBook {
                 let _ = std::fs::remove_file(&tmp);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ignored_language_persists_and_skips_collection() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("phrasebook.json");
+
+        {
+            let pb = PhraseBook::open(path.clone());
+            assert!(!pb.is_lang_ignored("es"));
+            pb.set_lang_ignored("es", true);
+            assert!(pb.is_lang_ignored("es"));
+            pb.add("ojala te mueras", "I hope you die", "es", true);
+            pb.add("잘했어", "well played", "ko", true);
+            assert!(!pb.inner.lock().unwrap().game.keys().any(|k| k.starts_with("es:")));
+            assert!(pb.inner.lock().unwrap().game.keys().any(|k| k.starts_with("ko:")));
+        }
+
+        let pb2 = PhraseBook::open(path);
+        assert!(pb2.is_lang_ignored("es"));
+        assert_eq!(pb2.ignored_langs(), vec!["es".to_string()]);
+        pb2.set_lang_ignored("es", false);
+        assert!(!pb2.is_lang_ignored("es"));
     }
 }

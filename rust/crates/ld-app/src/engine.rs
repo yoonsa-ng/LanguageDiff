@@ -381,7 +381,7 @@ fn run_loop(
                         is_game: false,
                         x: cr.0,
                         width: cr.2,
-                        bottom: cr.1 + cr.3,
+                        bottom: cl_rect.1 + cl_rect.3,
                         top: cr.1,
                         rect_top: cr.1,
                         pitch: 14.0,

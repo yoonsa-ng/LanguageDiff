@@ -215,7 +215,15 @@
       "Create and copy an API key": "API 키 만들기 및 복사",
       "Press \"+ Create Credentials\" at the top and choose \"API key\". Copy the key (starts with AIza). Recommended: click the key and restrict it to \"Cloud Translation API\" only.": "상단의 \"+ 사용자 인증 정보 만들기\"를 눌러 \"API 키\"를 선택하세요. 생성된 키(AIza로 시작)를 복사합니다. 권장: 키를 클릭해 \"Cloud Translation API\"에만 사용하도록 제한하세요.",
       "Free tier: 500,000 characters every month (billing account required; charges apply above 500,000).": "무료 한도: 매달 500,000자 (결제 계정 필요, 500,000자 초과 시 과금).",
-      "How to get a free Google Cloud Translate key (500,000 characters every month), step by step": "무료 Google Cloud Translate 키 발급 방법 (매달 500,000자), 단계별 안내"
+      "How to get a free Google Cloud Translate key (500,000 characters every month), step by step": "무료 Google Cloud Translate 키 발급 방법 (매달 500,000자), 단계별 안내",
+      "✔ works — {used} of {limit} characters used this month (this PC)": "✔ 작동함 — 이번 달 {limit}자 중 {used}자 사용 (이 PC)",
+      "Don't include a language:": "제외할 언어:",
+      "Choose a language…": "언어 선택…",
+      "Chinese": "중국어",
+      "recommended for Korean, Japanese, Chinese": "한국어, 일본어, 중국어 번역에 추천",
+      "Tip: Google Cloud Translate is recommended for Korean, Japanese, and Chinese translation.": "팁: 한국어, 일본어, 중국어 번역에는 Google Cloud Translate를 추천합니다.",
+      "Go to Translation settings": "번역 설정으로 이동",
+      "Move Google to top": "Google을 맨 위로 올리기"
     },
     "es": {
       "Report a problem": "Reportar un problema",
@@ -424,7 +432,15 @@
       "Create and copy an API key": "Crea y copia una clave de API",
       "Press \"+ Create Credentials\" at the top and choose \"API key\". Copy the key (starts with AIza). Recommended: click the key and restrict it to \"Cloud Translation API\" only.": "Pulsa \"+ Crear credenciales\" arriba y elige \"Clave de API\". Copia la clave (empieza por AIza). Recomendado: haz clic en la clave y restríngela solo a \"Cloud Translation API\".",
       "Free tier: 500,000 characters every month (billing account required; charges apply above 500,000).": "Plan gratuito: 500,000 caracteres cada mes (requiere facturación; se cobra al superar 500,000).",
-      "How to get a free Google Cloud Translate key (500,000 characters every month), step by step": "Cómo conseguir una clave gratuita de Google Cloud Translate (500,000 caracteres cada mes), paso a paso"
+      "How to get a free Google Cloud Translate key (500,000 characters every month), step by step": "Cómo conseguir una clave gratuita de Google Cloud Translate (500,000 caracteres cada mes), paso a paso",
+      "✔ works — {used} of {limit} characters used this month (this PC)": "✔ funciona — {used} de {limit} caracteres usados este mes (este PC)",
+      "Don't include a language:": "No incluir un idioma:",
+      "Choose a language…": "Elige un idioma…",
+      "Chinese": "Chino",
+      "recommended for Korean, Japanese, Chinese": "recomendado para coreano, japonés y chino",
+      "Tip: Google Cloud Translate is recommended for Korean, Japanese, and Chinese translation.": "Consejo: se recomienda Google Cloud Translate para traducir coreano, japonés y chino.",
+      "Go to Translation settings": "Ir a Traducción",
+      "Move Google to top": "Subir Google arriba del todo"
     },
     "pt": {
       "Report a problem": "Reportar um problema",
@@ -633,7 +649,15 @@
       "Create and copy an API key": "Crie e copie uma chave de API",
       "Press \"+ Create Credentials\" at the top and choose \"API key\". Copy the key (starts with AIza). Recommended: click the key and restrict it to \"Cloud Translation API\" only.": "Clique em \"+ Criar credenciais\" no topo e escolha \"Chave de API\". Copie a chave (começa com AIza). Recomendado: clique na chave e restrinja o uso apenas à \"Cloud Translation API\".",
       "Free tier: 500,000 characters every month (billing account required; charges apply above 500,000).": "Cota gratuita: 500.000 caracteres por mês (exige faturamento; há cobrança acima de 500.000).",
-      "How to get a free Google Cloud Translate key (500,000 characters every month), step by step": "Como conseguir uma chave gratuita do Google Cloud Translate (500.000 caracteres por mês), passo a passo"
+      "How to get a free Google Cloud Translate key (500,000 characters every month), step by step": "Como conseguir uma chave gratuita do Google Cloud Translate (500.000 caracteres por mês), passo a passo",
+      "✔ works — {used} of {limit} characters used this month (this PC)": "✔ funciona — {used} de {limit} caracteres usados este mês (este PC)",
+      "Don't include a language:": "Não incluir um idioma:",
+      "Choose a language…": "Escolha um idioma…",
+      "Chinese": "Chinês",
+      "recommended for Korean, Japanese, Chinese": "recomendado para coreano, japonês e chinês",
+      "Tip: Google Cloud Translate is recommended for Korean, Japanese, and Chinese translation.": "Dica: o Google Cloud Translate é recomendado para traduzir coreano, japonês e chinês.",
+      "Go to Translation settings": "Ir para Tradução",
+      "Move Google to top": "Mover Google para o topo"
     },
     "ja": {
       "Report a problem": "問題を報告",
@@ -842,7 +866,15 @@
       "Create and copy an API key": "API キーを作成してコピーする",
       "Press \"+ Create Credentials\" at the top and choose \"API key\". Copy the key (starts with AIza). Recommended: click the key and restrict it to \"Cloud Translation API\" only.": "上部の「+ 認証情報を作成」を押して「API キー」を選び、表示されたキー（AIza で始まります）をコピーします。推奨: キーをクリックして利用範囲を「Cloud Translation API」のみに制限してください。",
       "Free tier: 500,000 characters every month (billing account required; charges apply above 500,000).": "無料枠: 毎月 500,000 文字まで（請求先アカウント必須・超過分は課金）。",
-      "How to get a free Google Cloud Translate key (500,000 characters every month), step by step": "無料の Google Cloud Translate キーを取得する方法（毎月 500,000 文字）、手順ガイド"
+      "How to get a free Google Cloud Translate key (500,000 characters every month), step by step": "無料の Google Cloud Translate キーを取得する方法（毎月 500,000 文字）、手順ガイド",
+      "✔ works — {used} of {limit} characters used this month (this PC)": "✔ 動作OK — 今月 {limit}文字中 {used}文字使用 (このPC)",
+      "Don't include a language:": "含めない言語:",
+      "Choose a language…": "言語を選択…",
+      "Chinese": "中国語",
+      "recommended for Korean, Japanese, Chinese": "韓国語・日本語・中国語におすすめ",
+      "Tip: Google Cloud Translate is recommended for Korean, Japanese, and Chinese translation.": "ヒント: 韓国語・日本語・中国語の翻訳には Google Cloud Translate がおすすめです。",
+      "Go to Translation settings": "翻訳設定を開く",
+      "Move Google to top": "Google を一番上に移動"
     },
     "zh": {
       "Report a problem": "报告问题",
@@ -1051,7 +1083,15 @@
       "Create and copy an API key": "创建并复制 API 密钥",
       "Press \"+ Create Credentials\" at the top and choose \"API key\". Copy the key (starts with AIza). Recommended: click the key and restrict it to \"Cloud Translation API\" only.": "点击顶部的“+ 创建凭据”并选择“API 密钥”。复制生成的密钥（以 AIza 开头）。建议：点击该密钥并将其 API 限制为仅限“Cloud Translation API”。",
       "Free tier: 500,000 characters every month (billing account required; charges apply above 500,000).": "免费额度：每月 500,000 字符（需绑定结算账号；超出 500,000 将按量计费）。",
-      "How to get a free Google Cloud Translate key (500,000 characters every month), step by step": "如何获取免费 Google Cloud Translate 密钥（每月 500,000 字符），分步指南"
+      "How to get a free Google Cloud Translate key (500,000 characters every month), step by step": "如何获取免费 Google Cloud Translate 密钥（每月 500,000 字符），分步指南",
+      "✔ works — {used} of {limit} characters used this month (this PC)": "✔ 可用 — 本月已用 {used} / {limit} 字符 (本机)",
+      "Don't include a language:": "不包含语言:",
+      "Choose a language…": "选择语言…",
+      "Chinese": "中文",
+      "recommended for Korean, Japanese, Chinese": "韩语、日语、中文翻译推荐",
+      "Tip: Google Cloud Translate is recommended for Korean, Japanese, and Chinese translation.": "提示：韩语、日语和中文翻译推荐使用 Google Cloud Translate。",
+      "Go to Translation settings": "前往翻译设置",
+      "Move Google to top": "将 Google 移至最前"
     }
   }
 }

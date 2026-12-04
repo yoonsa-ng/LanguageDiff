@@ -5,7 +5,6 @@ use std::sync::{Mutex, OnceLock};
 use image::{GrayImage, Luma};
 use imageproc::region_labelling::{connected_components, Connectivity};
 use ndarray::Array4;
-use ort::environment::Environment;
 use ort::session::Session;
 use ort::value::TensorRef;
 use regex::Regex;
@@ -69,7 +68,6 @@ pub struct OcrEngine {
     rec: RecModel,
 }
 
-static ORT_ENV: OnceLock<Result<Environment, String>> = OnceLock::new();
 static EXTRA_SCRIPTS: OnceLock<Mutex<Vec<String>>> = OnceLock::new();
 static OCR_CACHE: OnceLock<Mutex<HashMap<usize, &'static Mutex<OcrEngine>>>> = OnceLock::new();
 static REC_CACHE: OnceLock<Mutex<HashMap<(String, usize), &'static Mutex<RecModel>>>> = OnceLock::new();
@@ -90,37 +88,6 @@ pub fn set_scripts(read: &[String]) {
 
 pub fn current_scripts() -> Vec<String> {
     scripts_lock().lock().unwrap().clone()
-}
-
-fn find_ort_dll() -> Option<PathBuf> {
-    if let Ok(p) = std::env::var("ORT_DYLIB_PATH") {
-        let pb = PathBuf::from(p);
-        if pb.is_file() {
-            return Some(pb);
-        }
-    }
-    if let Ok(exe) = std::env::current_exe() {
-        if let Some(dir) = exe.parent() {
-            let p = dir.join("onnxruntime.dll");
-            if p.is_file() {
-                return Some(p);
-            }
-        }
-    }
-    if let Some(root) = ld_core::paths::dev_repo_root() {
-        for base in [root.join(".venv"), root.join("..").join(".venv")] {
-            let p = base
-                .join("Lib")
-                .join("site-packages")
-                .join("onnxruntime")
-                .join("capi")
-                .join("onnxruntime.dll");
-            if p.is_file() {
-                return Some(p);
-            }
-        }
-    }
-    None
 }
 
 pub fn models_dir() -> Option<PathBuf> {
@@ -151,21 +118,8 @@ pub fn models_dir() -> Option<PathBuf> {
     None
 }
 
-fn ensure_ort() -> Result<&'static Environment, String> {
-    let res = ORT_ENV.get_or_init(|| {
-        let dll = find_ort_dll()
-            .ok_or_else(|| "onnxruntime.dll not found (check exe dir or ../.venv)".to_string())?;
-        let env = ort::init_from(dll.to_string_lossy().as_ref())
-            .map_err(|e| format!("ort init_from failed: {e}"))?
-            .build()
-            .map_err(|e| format!("ort env build failed: {e}"))?;
-        Ok(env)
-    });
-    res.as_ref().map_err(|e| e.clone())
-}
-
 fn build_session(model_path: &Path, threads: usize) -> Result<Session, String> {
-    let env = ensure_ort()?;
+    let env = ld_core::ort_env::ensure_ort()?;
     Session::builder(env)
         .map_err(|e| format!("session builder: {e}"))?
         .with_intra_threads(threads)

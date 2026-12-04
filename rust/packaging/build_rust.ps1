@@ -109,7 +109,7 @@ try {
     $forbidden = @()
     foreach ($e in $zip.Entries) {
         $n = $e.FullName
-        if ($n -match '\.py$' -or $n -match '(^|[\\/])(config\.json|phrasebook\.json|logs[\\/]|testset[\\/])') {
+        if ($n -match '\.py$' -or $n -match '(^|[\\/])(config\.json|usage\.json|phrasebook\.json|logs[\\/]|testset[\\/])') {
             $forbidden += $n
         }
     }

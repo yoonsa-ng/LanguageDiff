@@ -288,7 +288,7 @@ fn fix_rules() -> &'static Vec<(FancyRegex, &'static str)> {
             (r"\bshu[ert]\b(?= down)", "shut"),
             (r"\bu[s5][e3]d\b", "used"),
             (r"\bFl[a4]sh\b|\bFiash\b|\bF1ash\b", "Flash"),
-            (r"^[\[(|]?(T[a-z3]{2}m|Tearn|T[a-z]a?rn)[\])|]?(?=\s)", "[Team]"),
+            (r"^[\[(|]?(T[a-z3]{2}m|Tearn|T[a-z]a?rn|[TFtfI1|]eam|eam)[\])|]?(?=\s)", "[Team]"),
             (r"^[\[(|]?(A[l1I|T]{2}|AII|AIl|AlI|A[il1I.|n]{1,3})[\])|T]?(?=\s)", "[All]"),
         ]
         .into_iter()
@@ -379,16 +379,49 @@ pub fn canon(text: &str) -> String {
 }
 
 fn broken_scope(name: &str) -> (Option<String>, String) {
+    static BRACK_CLOSED_RX: OnceLock<Regex> = OnceLock::new();
     static BRACK_RX: OnceLock<Regex> = OnceLock::new();
     static A_RX: OnceLock<Regex> = OnceLock::new();
+    let brack_closed_rx = BRACK_CLOSED_RX.get_or_init(|| Regex::new(r"^[^\[\]]{0,3}\[+\s*([^\]]{1,12}?)\]\s*(.*)$").unwrap());
     let brack_rx = BRACK_RX.get_or_init(|| Regex::new(r"^[^\[\]]{0,3}\[+\s*([^\]\s]*)[\]\s|]*\s*(.*)$").unwrap());
     let a_rx = A_RX.get_or_init(|| Regex::new(r"^[aá]").unwrap());
+
+    if name.contains('[') && name.contains(']') {
+        if let Some(caps) = brack_closed_rx.captures(name) {
+            let tag: String = caps
+                .get(1)
+                .unwrap()
+                .as_str()
+                .chars()
+                .filter(|c| !c.is_whitespace())
+                .collect::<String>()
+                .to_lowercase();
+            let rest = caps.get(2).unwrap().as_str().trim_matches(|c: char| "[] ".contains(c)).to_string();
+            let scope = if tag.starts_with('t') || tag.contains("eam") || tag.contains("arn") {
+                Some("Team".to_string())
+            } else if a_rx.is_match(&tag) {
+                Some("All".to_string())
+            } else if tag.starts_with('p') {
+                Some("Party".to_string())
+            } else {
+                None
+            };
+            let final_name = if rest.is_empty() { name.to_string() } else { rest };
+            return (scope, final_name);
+        }
+    }
 
     if !name.contains('[') {
         let delim = if name.contains(']') { ']' } else { ' ' };
         let (tag_raw, rest) = name.split_once(delim).unwrap_or((name, ""));
         let tag = tag_raw.trim_matches(|c: char| "[]()|Dj1".contains(c)).to_lowercase();
-        let scope = if tag.starts_with('t') { "Team" } else { "All" };
+        let scope = if tag.starts_with('t') || tag.contains("eam") || tag.contains("arn") {
+            "Team"
+        } else if tag.starts_with('p') {
+            "Party"
+        } else {
+            "All"
+        };
         return (Some(scope.to_string()), rest.trim().to_string());
     }
     let Some(caps) = brack_rx.captures(name) else {
@@ -396,7 +429,7 @@ fn broken_scope(name: &str) -> (Option<String>, String) {
     };
     let tag = caps.get(1).unwrap().as_str().to_lowercase();
     let rest = caps.get(2).unwrap().as_str().trim_matches(|c: char| "[] ".contains(c)).to_string();
-    let scope = if tag.starts_with('t') || tag.contains("eam") {
+    let scope = if tag.starts_with('t') || tag.contains("eam") || tag.contains("arn") {
         Some("Team".to_string())
     } else if a_rx.is_match(&tag) {
         Some("All".to_string())
@@ -740,12 +773,22 @@ pub fn classify(line: &str, roster: Option<&Roster>) -> LineInfo {
         let mut name = caps.name("name").unwrap().as_str().trim().to_string();
         let mut scope = scope_opt;
         if scope.is_none() {
-            if !name.contains('[') && !name.contains(']') && !tag_word.is_match(&name) {
+            static BROKEN_EAM_RX: OnceLock<Regex> = OnceLock::new();
+            let broken_eam_rx = BROKEN_EAM_RX.get_or_init(|| Regex::new(r"^(?i)\[?\s*(?:[TFtfI1|]?eam)\s*\]\s+\S").unwrap());
+            if !name.contains('[') && !name.contains(']') && !tag_word.is_match(&name) && !broken_eam_rx.is_match(&name) {
                 return LineInfo::Ping;
             }
             let (s, n) = broken_scope(&name);
             scope = s;
             name = n;
+        }
+        static DUP_SCOPE_RX: OnceLock<Regex> = OnceLock::new();
+        let dup_scope_rx = DUP_SCOPE_RX.get_or_init(|| {
+            Regex::new(r"^(?i)(?:\[?\s*(?:[TFtfI1|]?eam|T[a-z3]{2}m|Tearn|A[l1I|]{1,2}|Party)\s*\]\s*)+").unwrap()
+        });
+        let stripped = dup_scope_rx.replace(&name, "").trim().to_string();
+        if !stripped.is_empty() {
+            name = stripped;
         }
         return LineInfo::Player {
             name,
@@ -769,5 +812,33 @@ pub fn cls3(c: &str) -> &str {
     match c {
         "player" | "ping_spell" => c,
         _ => "dropped",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn team_broken_scope_variants() {
+        let cases = [
+            "00:36 [T Feam] kelCa98 (Rumble): ojala te mueras",
+            "00:38 [T eam] kelCa98 (Rumble): puta rata",
+            "00:36 Feam] kelCa98 (Rumble): hola",
+            "00:38 eam] kelCa98 (Rumble): hola",
+            "00:36 [Team] Feam] kelCa98 (Rumble): hola",
+            "00:38 [Team] eam] kelCa98 (Rumble): hola",
+        ];
+        for raw in cases {
+            let c = canon(raw);
+            match classify(&c, None) {
+                LineInfo::Player { name, champ, scope, .. } => {
+                    assert_eq!(scope.as_deref(), Some("Team"), "failed scope for raw={raw} canon={c}");
+                    assert_eq!(name, "kelCa98", "failed name for raw={raw} canon={c}");
+                    assert_eq!(champ, "Rumble");
+                }
+                other => panic!("expected Player for raw={raw} canon={c}, got {other:?}"),
+            }
+        }
     }
 }

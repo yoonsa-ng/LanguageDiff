@@ -292,10 +292,9 @@ fn follow_chat(ov: &Overlay, cfg: &Value, gp: &GamePos) {
     let gap = 16_i32;
 
     if !gp.is_game {
-        if gp.bottom + 80 <= mh {
-            let y = (mh - gp.bottom - gap).max(8);
-            ov.place(ml + gp.x, mt + gp.bottom + gap, "top");
-            let _ = y;
+        let lobby_gap = 6_i32;
+        if gp.bottom + lobby_gap + 64 <= mh - 40 {
+            ov.place(ml + gp.x, mt + gp.bottom + lobby_gap, "top");
         } else if gp.top >= 80 {
             ov.place(ml + gp.x, mt + gp.top - gap, "bottom");
         } else if gp.x + gp.width + gap + w <= mw {
@@ -330,7 +329,7 @@ struct AppRuntime {
     cfg: Value,
     source: Arc<dyn FrameSource>,
     overlay: Overlay,
-    tray: Tray,
+    tray: Option<Tray>,
     hotkeys: Option<Hotkeys>,
     hotkey_tx: Sender<String>,
     hotkey_rx: Receiver<String>,
@@ -367,7 +366,9 @@ impl AppRuntime {
                 EngineEvent::Status(s) => {
                     self.status_key = s.clone();
                     self.overlay.set_status(&s);
-                    let _ = self.tray.set_status(&s);
+                    if let Some(ref mut tray) = self.tray {
+                        let _ = tray.set_status(&s);
+                    }
                     if let Some(&mut ref mut app) = settings {
                         app.status_text = t(&s);
                     }
@@ -447,12 +448,16 @@ impl AppRuntime {
                 }
                 TrayAction::ToggleOverlay => {
                     let vis = self.overlay.toggle_visible();
-                    let _ = self.tray.set_overlay_shown(vis);
+                    if let Some(ref mut tray) = self.tray {
+                        let _ = tray.set_overlay_shown(vis);
+                    }
                 }
                 TrayAction::Pause => {
                     self.paused = !self.paused;
                     let _ = self.engine_handle.cmd_tx.send(EngineCommand::TogglePause);
-                    let _ = self.tray.set_paused(self.paused);
+                    if let Some(ref mut tray) = self.tray {
+                        let _ = tray.set_paused(self.paused);
+                    }
                 }
                 TrayAction::Move => {
                     let (mm, _) = self.overlay.toggle_move_mode();
@@ -524,7 +529,9 @@ impl AppRuntime {
             follow_chat(&self.overlay, &self.cfg, gp);
         }
         let hk_map = extract_hotkeys(&self.cfg);
-        let _ = self.tray.rebuild(&hk_map);
+        if let Some(ref mut tray) = self.tray {
+            let _ = tray.rebuild(&hk_map);
+        }
         self.hotkeys.take();
         self.hotkeys = Some(Hotkeys::start(hk_map, self.hotkey_tx.clone()));
         let _ = self.engine_handle.cmd_tx.send(EngineCommand::UpdateConfig(new_cfg));
@@ -648,7 +655,17 @@ fn main() {
 
     let (tray_tx, tray_rx) = unbounded();
     let hk_map = extract_hotkeys(&cfg);
-    let tray = Tray::new(&hk_map, tray_tx.clone()).expect("create tray");
+    let tray = if args.replay.is_some() {
+        None
+    } else {
+        match Tray::new(&hk_map, tray_tx.clone()) {
+            Ok(t) => Some(t),
+            Err(e) => {
+                logger::warn(&format!("Tray icon unavailable: {e}"));
+                None
+            }
+        }
+    };
 
     let (hotkey_tx, hotkey_rx) = unbounded();
     let hotkeys = if args.replay.is_none() {

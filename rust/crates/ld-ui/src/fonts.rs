@@ -49,11 +49,35 @@ pub fn load_png_texture(ctx: &egui::Context, id: &str, path: &Path) -> Option<Te
 }
 
 pub fn load_app_icon_rgba() -> Option<egui::IconData> {
-    let icon_path = ld_core::app_data_dir().join("icon.png");
-    let img = image::open(icon_path).ok()?.to_rgba8();
-    Some(egui::IconData {
-        width: img.width(),
-        height: img.height(),
-        rgba: img.into_raw(),
-    })
+    let mut candidates = vec![ld_core::app_data_dir().join("logo_small.webp")];
+    if let Some(root) = ld_core::paths::dev_repo_root() {
+        candidates.push(root.join("assets").join("logo_small.webp"));
+    }
+    candidates.push(ld_core::app_data_dir().join("logo_ui.png"));
+    for icon_path in candidates {
+        if let Ok(mut img) = image::open(&icon_path) {
+            if img.width() > 128 || img.height() > 128 {
+                img = img.resize(128, 128, image::imageops::FilterType::Lanczos3);
+            }
+            let rgba = img.to_rgba8();
+            return Some(egui::IconData {
+                width: rgba.width(),
+                height: rgba.height(),
+                rgba: rgba.into_raw(),
+            });
+        }
+    }
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn app_icon_loads_from_logo_small() {
+        let icon = load_app_icon_rgba().expect("expected logo_small.webp to load");
+        assert!(icon.width > 0 && icon.height > 0);
+        assert_eq!(icon.rgba.len(), (icon.width * icon.height * 4) as usize);
+    }
 }

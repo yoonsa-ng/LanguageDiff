@@ -809,7 +809,12 @@ fn render_and_upload(g: &mut OverlayInner) {
         rows.push((RowKind::Status("watching chat".to_string()), slh));
     }
 
-    let room = (h as f32) - 16.0;
+    let avail_h = if g.anchor == "top" {
+        (h as i32 - g.anchor_off).max(64) as f32
+    } else {
+        g.anchor_off.max(64) as f32
+    };
+    let room = (avail_h.min(h as f32) - 16.0).max(24.0);
     while rows.iter().map(|(_, rh)| *rh).sum::<f32>() > room {
         let Some(pos) = rows.iter().position(|(k, _)| matches!(k, RowKind::Chat { .. })) else {
             break;

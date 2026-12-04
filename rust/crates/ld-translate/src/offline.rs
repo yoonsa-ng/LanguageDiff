@@ -9,11 +9,12 @@ use ld_core::paths::offline_dir;
 
 pub const ARGOS_URL: &str = "https://argos-net.com/v1/";
 pub const M2M: &str = "m2m100";
-pub const M2M_DIRNAME: &str = "m2m100_418M";
-pub const M2M_MB: u32 = 468;
-pub const M2M_URL: &str = "https://huggingface.co/jncraton/m2m100_418M-ct2-int8/resolve/7c1b2620a4e58dacecbd8bf89cfd6da7eb9eb7b0/";
+pub const M2M_DIRNAME: &str = "m2m100_418M_onnx";
+pub const M2M_MB: u32 = 606;
+pub const M2M_URL: &str = "https://huggingface.co/Xenova/m2m100_418M/resolve/9c374f0b7aca709787cea97b047bfbbd1559d177/";
 
 pub struct M2mFileSpec {
+    pub remote: &'static str,
     pub name: &'static str,
     pub bytes: u64,
     pub sha256: &'static str,
@@ -21,24 +22,22 @@ pub struct M2mFileSpec {
 
 pub const M2M_FILES: &[M2mFileSpec] = &[
     M2mFileSpec {
-        name: "config.json",
-        bytes: 189,
-        sha256: "4244772990e30069563e3ddfb4ad6dc95bdfd2ac3de667ea8858c9b0a8433fa8",
+        remote: "tokenizer.json",
+        name: "tokenizer.json",
+        bytes: 7988527,
+        sha256: "03d9e111731c2d71f39a2c2a88499743e4c251385d07f0384b4349a23ba54363",
     },
     M2mFileSpec {
-        name: "sentencepiece.bpe.model",
-        bytes: 2423393,
-        sha256: "d8f7c76ed2a5e0822be39f0a4f95a55eb19c78f4593ce609e2edbc2aea4d380a",
+        remote: "onnx/encoder_model_quantized.onnx",
+        name: "encoder_model_quantized.onnx",
+        bytes: 287856370,
+        sha256: "13a94e354a9140764eb81102d77d3ec6952d796e6f113c651eeb3c3443da0386",
     },
     M2mFileSpec {
-        name: "shared_vocabulary.json",
-        bytes: 2796509,
-        sha256: "7eb5d0ff184c6095c7c10f9911c0aea492250abd12854f9c3d787c64b1c6397e",
-    },
-    M2mFileSpec {
-        name: "model.bin",
-        bytes: 490667713,
-        sha256: "d6703dd9f920ff896e45c3d97b490761bed5944937b90bbe6a7245f5652542d4",
+        remote: "onnx/decoder_model_quantized.onnx",
+        name: "decoder_model_quantized.onnx",
+        bytes: 339181945,
+        sha256: "6015e31c8976659aedb06058c4dadf0f400d087a3f9830f838e68f220d79bcb6",
     },
 ];
 
@@ -178,17 +177,16 @@ pub fn is_ours(pid: &str) -> bool {
 }
 
 pub fn libraries_ok() -> bool {
-    cfg!(feature = "ct2")
+    ld_core::ort_env::find_ort_dll().is_some()
 }
 
 pub fn installed_packs_in(base_dir: &Path) -> HashSet<String> {
     if !libraries_ok() {
         return HashSet::new();
     }
-    PACKS
-        .iter()
-        .map(|p| p.id)
-        .chain(std::iter::once(M2M))
+    // Only M2M-100 runs here (ONNX Runtime). Argos packs left on disk by the Python app cannot be used: counting
+    // them would make route() pick one ("pt_en") and the message would come back untranslated.
+    std::iter::once(M2M)
         .filter(|pid| pack_dir_in(base_dir, pid).is_some())
         .map(|s| s.to_string())
         .collect()
@@ -241,9 +239,28 @@ pub fn route(src: &str, target: &str, have: Option<&HashSet<String>>) -> Option<
     }
 }
 
-pub fn translate_offline(_text: &str, _src: &str, _to: &str) -> Result<Option<String>, String> {
-    // Phase 5: native CTranslate2 runtime requires MSVC + CMake (`ct2` feature).
-    Ok(None)
+pub fn translate_offline(text: &str, src: &str, to: &str) -> Result<Option<String>, String> {
+    if !libraries_ok() {
+        return Ok(None);
+    }
+    let Some(pid) = route(src, to, None) else {
+        return Ok(None);
+    };
+    if pid != M2M {
+        return Ok(None);
+    }
+    let Some(dir) = pack_dir(M2M) else {
+        return Ok(None);
+    };
+    let (Some(src_c), Some(tgt_c)) = (m2m_code(src), m2m_code(to)) else {
+        return Ok(None);
+    };
+    let out = crate::m2m_onnx::translate(&dir, text, src_c, tgt_c)?;
+    if out.is_empty() {
+        Ok(None)
+    } else {
+        Ok(Some(out))
+    }
 }
 
 fn sha256_file(path: &Path) -> std::io::Result<String> {
@@ -339,7 +356,7 @@ pub fn download_pack_to(
         let mut done: u64 = 0;
         let res = (|| -> Result<(), String> {
             for f in M2M_FILES {
-                let url = format!("{m2m_base_url}{}", f.name);
+                let url = format!("{m2m_base_url}{}", f.remote);
                 let dest = tmp.join(f.name);
                 done += fetch_url(&url, &dest, done, total, &mut progress, cancelled)?;
                 let meta = std::fs::metadata(&dest).map_err(|e| e.to_string())?;
@@ -412,6 +429,9 @@ pub fn download_pack(
 }
 
 pub fn remove_pack(pid: &str) {
+    if pid == M2M {
+        crate::m2m_onnx::clear_cache();
+    }
     if is_ours(pid) {
         let _ = std::fs::remove_dir_all(offline_dir().join(folder_name(pid)));
     }

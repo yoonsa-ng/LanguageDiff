@@ -1,18 +1,20 @@
 use eframe::egui;
 use serde_json::{json, Map, Value};
 use std::collections::{HashMap, HashSet};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc};
 use std::time::Instant;
 
 use crate::azure_regions::{display_label, normalize_region, REGIONS};
-use crate::fonts::install_fonts;
+use crate::fonts::{install_fonts, load_app_icon_rgba};
 use crate::key_guide::KeyGuideState;
-use crate::recap::RecapState;
+use crate::recap::{recap_lang_label, recap_lang_options, RecapState};
 use crate::report::ReportState;
 use ld_core::config::save;
 use ld_core::i18n::{set_language, t, t_fmt, UI_LANGUAGES};
 use ld_core::languages::{target_name, READ, TARGETS};
 use ld_core::phrases::{PhraseBook, Recap, MASTERED};
+use ld_core::usage::{format_commas, AZURE_FREE_LIMIT, GOOGLE_FREE_LIMIT};
 use ld_translate::offline;
 use ld_translate::Translator;
 use ld_vision::capture::{list_monitors, MonitorRect};
@@ -45,6 +47,12 @@ struct KeyTestResult {
     message: String,
 }
 
+#[derive(Debug, Clone)]
+enum OfflineEvent {
+    Progress { done: u64, total: u64, label: String },
+    Done { ok: bool, message: String },
+}
+
 pub struct SettingsApp {
     pub cfg: Value,
     pub saved_cfg: Value,
@@ -71,12 +79,25 @@ pub struct SettingsApp {
     azure_test_msg: String,
     azure_testing: bool,
     google_test_msg: String,
+    google_testing: bool,
     test_rx: mpsc::Receiver<KeyTestResult>,
     test_tx: mpsc::Sender<KeyTestResult>,
 
-    // Offline packs UI state (even when ct2 feature disabled)
+    // Offline packs UI state
     offline_checks: HashMap<String, bool>,
     offline_status: String,
+    offline_busy: bool,
+    offline_progress: f32,
+    offline_cancel: Arc<AtomicBool>,
+    offline_confirm: bool,
+    offline_pending_dl: Vec<String>,
+    offline_pending_rm: Vec<String>,
+    offline_pending_mb: u32,
+    offline_rx: mpsc::Receiver<OfflineEvent>,
+    offline_tx: mpsc::Sender<OfflineEvent>,
+
+    // Window icon shared across main & child viewports
+    app_icon: Option<Arc<egui::IconData>>,
 
     // Timers override input
     new_ov_key: String,
@@ -107,12 +128,14 @@ impl SettingsApp {
         on_tick: Option<Box<dyn FnMut(&egui::Context, &mut SettingsApp)>>,
     ) -> Self {
         let (test_tx, test_rx) = mpsc::channel();
+        let (offline_tx, offline_rx) = mpsc::channel();
         let monitors = list_monitors();
         let installed = offline::installed_packs();
         let mut offline_checks = HashMap::new();
         for id in installed {
             offline_checks.insert(id, true);
         }
+        let app_icon = load_app_icon_rgba().map(Arc::new);
         let known_cache: Vec<(String, String)> = book
             .known()
             .into_iter()
@@ -140,10 +163,21 @@ impl SettingsApp {
             azure_test_msg: String::new(),
             azure_testing: false,
             google_test_msg: String::new(),
+            google_testing: false,
             test_rx,
             test_tx,
             offline_checks,
             offline_status: String::new(),
+            offline_busy: false,
+            offline_progress: 0.0,
+            offline_cancel: Arc::new(AtomicBool::new(false)),
+            offline_confirm: false,
+            offline_pending_dl: Vec::new(),
+            offline_pending_rm: Vec::new(),
+            offline_pending_mb: 0,
+            offline_rx,
+            offline_tx,
+            app_icon,
             new_ov_key: String::new(),
             new_ov_secs: "300".to_string(),
             listening_hotkey: None,
@@ -249,7 +283,7 @@ impl SettingsApp {
                         if limit > 0 {
                             t_fmt(
                                 "✔ works — {used} of {limit} characters used",
-                                &[("used", &used.to_string()), ("limit", &limit.to_string())],
+                                &[("used", &format_commas(used)), ("limit", &format_commas(limit))],
                             )
                         } else {
                             t("✔ works")
@@ -293,7 +327,14 @@ impl SettingsApp {
                 let (out, ok) = tr.translate("hola");
                 let last_err = tr.last_error.as_deref().unwrap_or("");
                 let message = if ok && !out.is_empty() {
-                    t("✔ works")
+                    let used = ld_core::usage::get("azure");
+                    t_fmt(
+                        "✔ works — {used} of {limit} characters used this month (this PC)",
+                        &[
+                            ("used", &format_commas(used)),
+                            ("limit", &format_commas(AZURE_FREE_LIMIT)),
+                        ],
+                    )
                 } else if last_err.contains("401") || last_err.contains("403") {
                     t("✘ key not accepted (or wrong region)")
                 } else if last_err.contains("403001") {
@@ -315,6 +356,7 @@ impl SettingsApp {
                 self.google_test_msg = t("no key entered");
                 return;
             }
+            self.google_testing = true;
             self.google_test_msg = t("testing…");
             std::thread::spawn(move || {
                 let mut tr = Translator::new(
@@ -328,7 +370,14 @@ impl SettingsApp {
                 let (out, ok) = tr.translate("hola");
                 let last_err = tr.last_error.as_deref().unwrap_or("");
                 let message = if ok && !out.is_empty() {
-                    t("✔ works")
+                    let used = ld_core::usage::get("google");
+                    t_fmt(
+                        "✔ works — {used} of {limit} characters used this month (this PC)",
+                        &[
+                            ("used", &format_commas(used)),
+                            ("limit", &format_commas(GOOGLE_FREE_LIMIT)),
+                        ],
+                    )
                 } else if !last_err.is_empty() {
                     format!("✘ {last_err}")
                 } else {
@@ -355,12 +404,119 @@ impl SettingsApp {
                     self.azure_test_msg = res.message;
                 }
                 "google" => {
+                    self.google_testing = false;
                     self.google_test_msg = res.message;
                 }
                 _ => {}
             }
             let _ = res.ok;
         }
+    }
+
+    fn drain_offline(&mut self) {
+        while let Ok(ev) = self.offline_rx.try_recv() {
+            match ev {
+                OfflineEvent::Progress { done, total, label } => {
+                    self.offline_progress = if total > 0 {
+                        (done as f32 / total as f32).clamp(0.0, 1.0)
+                    } else {
+                        0.0
+                    };
+                    self.offline_status = label;
+                }
+                OfflineEvent::Done { ok, message } => {
+                    self.offline_busy = false;
+                    self.offline_progress = if ok { 1.0 } else { 0.0 };
+                    self.offline_status = message;
+                    let inst = offline::installed_packs();
+                    self.offline_checks.clear();
+                    for id in inst {
+                        self.offline_checks.insert(id, true);
+                    }
+                }
+            }
+        }
+    }
+
+    fn spawn_offline_apply(&mut self, to_dl: Vec<String>, to_rm: Vec<String>) {
+        if self.offline_busy {
+            return;
+        }
+        self.offline_busy = true;
+        self.offline_progress = 0.0;
+        self.offline_cancel = Arc::new(AtomicBool::new(false));
+        let cancel = self.offline_cancel.clone();
+        let tx = self.offline_tx.clone();
+        let total_dl = to_dl.len();
+        self.offline_status = if total_dl > 0 {
+            t_fmt(
+                "Downloading {name} ({i} of {n})…",
+                &[
+                    ("name", &to_dl[0]),
+                    ("i", "1"),
+                    ("n", &total_dl.to_string()),
+                ],
+            )
+        } else {
+            String::new()
+        };
+
+        std::thread::spawn(move || {
+            for pid in to_rm {
+                offline::remove_pack(&pid);
+            }
+            for (idx, pid) in to_dl.iter().enumerate() {
+                if cancel.load(Ordering::Relaxed) {
+                    let _ = tx.send(OfflineEvent::Done {
+                        ok: false,
+                        message: t("Cancel"),
+                    });
+                    return;
+                }
+                let display_name = if pid == offline::M2M {
+                    "M2M-100".to_string()
+                } else {
+                    pid.clone()
+                };
+                let label = t_fmt(
+                    "Downloading {name} ({i} of {n})…",
+                    &[
+                        ("name", &display_name),
+                        ("i", &(idx + 1).to_string()),
+                        ("n", &total_dl.to_string()),
+                    ],
+                );
+                let tx_p = tx.clone();
+                let lbl_p = label.clone();
+                let res = offline::download_pack(
+                    pid,
+                    move |done, total| {
+                        let _ = tx_p.send(OfflineEvent::Progress {
+                            done,
+                            total,
+                            label: lbl_p.clone(),
+                        });
+                    },
+                    &cancel,
+                );
+                if let Err(err) = res {
+                    let msg = if err == "cancelled" {
+                        t("Cancel")
+                    } else {
+                        t_fmt("Download failed: {err}", &[("err", &err)])
+                    };
+                    let _ = tx.send(OfflineEvent::Done {
+                        ok: false,
+                        message: msg,
+                    });
+                    return;
+                }
+            }
+            let _ = tx.send(OfflineEvent::Done {
+                ok: true,
+                message: String::new(),
+            });
+        });
     }
 
     fn draw_sub_viewports(&mut self, ctx: &egui::Context) {
@@ -378,11 +534,15 @@ impl SettingsApp {
             );
             let mut open = self.guide.open;
             let mut applied = None;
+            let mut vb = egui::ViewportBuilder::default()
+                .with_title(title)
+                .with_inner_size([640.0, 720.0]);
+            if let Some(ref icon) = self.app_icon {
+                vb = vb.with_icon(icon.clone());
+            }
             ctx.show_viewport_immediate(
                 egui::ViewportId::from_hash_of("ld_key_guide"),
-                egui::ViewportBuilder::default()
-                    .with_title(title)
-                    .with_inner_size([640.0, 720.0]),
+                vb,
                 |vctx, _| {
                     if vctx.input(|i| i.viewport().close_requested()) {
                         open = false;
@@ -410,12 +570,16 @@ impl SettingsApp {
 
         if self.recap.open {
             let mut open = self.recap.open;
+            let mut vb = egui::ViewportBuilder::default()
+                .with_title(t("Last game's phrases"))
+                .with_inner_size([560.0, 620.0])
+                .with_always_on_top();
+            if let Some(ref icon) = self.app_icon {
+                vb = vb.with_icon(icon.clone());
+            }
             ctx.show_viewport_immediate(
                 egui::ViewportId::from_hash_of("ld_recap"),
-                egui::ViewportBuilder::default()
-                    .with_title(t("Last game's phrases"))
-                    .with_inner_size([560.0, 620.0])
-                    .with_always_on_top(),
+                vb,
                 |vctx, _| {
                     if vctx.input(|i| i.viewport().close_requested()) {
                         open = false;
@@ -433,11 +597,15 @@ impl SettingsApp {
             let mut open = self.report.open;
             let cfg_c = self.cfg.clone();
             let info = self.info_text.clone();
+            let mut vb = egui::ViewportBuilder::default()
+                .with_title(t("Report a problem"))
+                .with_inner_size([540.0, 520.0]);
+            if let Some(ref icon) = self.app_icon {
+                vb = vb.with_icon(icon.clone());
+            }
             ctx.show_viewport_immediate(
                 egui::ViewportId::from_hash_of("ld_report"),
-                egui::ViewportBuilder::default()
-                    .with_title(t("Report a problem"))
-                    .with_inner_size([540.0, 520.0]),
+                vb,
                 |vctx, _| {
                     if vctx.input(|i| i.viewport().close_requested()) {
                         open = false;
@@ -449,6 +617,21 @@ impl SettingsApp {
                 self.report.open = false;
             }
         }
+    }
+
+    fn uses_cjk_or_korean(&self) -> bool {
+        let tgt = self.cfg["languages"]["target"].as_str().unwrap_or("en");
+        if matches!(tgt, "ko" | "ja" | "zh-Hans" | "zh-Hant") {
+            return true;
+        }
+        self.cfg["languages"]["read"]
+            .as_array()
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(|v| v.as_str())
+                    .any(|s| matches!(s, "korean" | "cjk"))
+            })
+            .unwrap_or(false)
     }
 
     fn draw_languages_tab(&mut self, ui: &mut egui::Ui) {
@@ -551,6 +734,19 @@ impl SettingsApp {
                 .weak(),
             );
         });
+
+        if self.uses_cjk_or_korean() {
+            ui.add_space(6.0);
+            ui.horizontal_wrapped(|ui| {
+                ui.colored_label(
+                    egui::Color32::from_rgb(130, 190, 255),
+                    t("Tip: Google Cloud Translate is recommended for Korean, Japanese, and Chinese translation."),
+                );
+                if ui.link(t("Go to Translation settings")).clicked() {
+                    self.tab = SettingsTab::Translation;
+                }
+            });
+        }
     }
 
     fn draw_translation_tab(&mut self, ui: &mut egui::Ui) {
@@ -605,6 +801,16 @@ impl SettingsApp {
                             active.retain(|x| x != svc);
                         }
                     }
+                    if svc == "google" {
+                        ui.label(
+                            egui::RichText::new(format!(
+                                "({})",
+                                t("recommended for Korean, Japanese, Chinese")
+                            ))
+                            .small()
+                            .weak(),
+                        );
+                    }
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if ui.add_enabled(i + 1 < order.len(), egui::Button::new(t("Move down"))).clicked() {
                             swap_req = Some((i, i + 1));
@@ -621,6 +827,32 @@ impl SettingsApp {
                     .into_iter()
                     .filter(|s| active.iter().any(|x| x == s))
                     .collect();
+            }
+            let google_first = active.first().map(|s| s.as_str()) == Some("google");
+            if self.uses_cjk_or_korean() && !google_first {
+                ui.add_space(4.0);
+                let has_gkey = !self.cfg["translation"]["google_api_key"]
+                    .as_str()
+                    .unwrap_or("")
+                    .trim()
+                    .is_empty();
+                ui.horizontal_wrapped(|ui| {
+                    ui.colored_label(
+                        egui::Color32::from_rgb(130, 190, 255),
+                        t("Tip: Google Cloud Translate is recommended for Korean, Japanese, and Chinese translation."),
+                    );
+                    if has_gkey {
+                        if ui.small_button(t("Move Google to top")).clicked() {
+                            active.retain(|x| x != "google");
+                            active.insert(0, "google".to_string());
+                        }
+                    } else if ui
+                        .link(t("How to get a free Google Cloud Translate key (500,000 characters every month), step by step"))
+                        .clicked()
+                    {
+                        self.guide.open_for("google", "");
+                    }
+                });
             }
             self.cfg["translation"]["backend"] =
                 Value::Array(active.into_iter().map(Value::String).collect());
@@ -714,7 +946,17 @@ impl SettingsApp {
         // Google Cloud Translate credentials (explicitly requested in prompt)
         ui.group(|ui| {
             ui.set_min_width(ui.available_width());
-            ui.strong("Google Cloud Translate");
+            ui.horizontal(|ui| {
+                ui.strong("Google Cloud Translate");
+                ui.label(
+                    egui::RichText::new(format!(
+                        "— {}",
+                        t("recommended for Korean, Japanese, Chinese")
+                    ))
+                    .small()
+                    .weak(),
+                );
+            });
             ui.horizontal(|ui| {
                 ui.label(t("API key:"));
                 let mut gkey = self.cfg["translation"]["google_api_key"].as_str().unwrap_or("").to_string();
@@ -727,7 +969,7 @@ impl SettingsApp {
                     self.cfg["translation"]["google_api_key"] = Value::String(gkey);
                 }
                 ui.checkbox(&mut self.show_google_key, t("show"));
-                if ui.button(t("Test")).clicked() {
+                if ui.add_enabled(!self.google_testing, egui::Button::new(t("Test"))).clicked() {
                     self.spawn_key_test("google");
                 }
                 if !self.google_test_msg.is_empty() {
@@ -755,13 +997,82 @@ impl SettingsApp {
                 let installed = offline::installed_packs();
                 ui.label(t_fmt("Installed packs: {n}", &[("n", &installed.len().to_string())]));
                 ui.label(egui::RichText::new(t("The all-language model translates any chat language straight into the language chosen above. Packs for single languages are a little better for some. Tick what you want, then press Apply.")).small().weak());
-                let m2m_checked = self.offline_checks.entry(offline::M2M.to_string()).or_insert(false);
-                ui.checkbox(
-                    m2m_checked,
-                    format!("{} ({} MB — {})", t("All languages, direct (M2M-100)"), offline::M2M_MB, t("recommended: covers Korean and every language without its own pack")),
+
+                let m2m_installed = installed.contains(offline::M2M);
+                let mut m2m_label = format!(
+                    "{} ({} MB — {})",
+                    t("All languages, direct (M2M-100)"),
+                    offline::M2M_MB,
+                    t("recommended: covers Korean and every language without its own pack"),
                 );
+                if m2m_installed {
+                    m2m_label.push_str(&format!(" — {}", t("installed")));
+                }
+                ui.add_enabled_ui(!self.offline_busy, |ui| {
+                    let m2m_checked = self.offline_checks.entry(offline::M2M.to_string()).or_insert(false);
+                    ui.checkbox(m2m_checked, m2m_label);
+                });
+
+                let mut to_dl: Vec<String> = Vec::new();
+                let mut to_rm: Vec<String> = Vec::new();
+                for pid in std::iter::once(offline::M2M) {
+                    let want = self.offline_checks.get(pid).copied().unwrap_or(false);
+                    let have = installed.contains(pid);
+                    if want && !have {
+                        to_dl.push(pid.to_string());
+                    } else if !want && have && offline::is_ours(pid) {
+                        to_rm.push(pid.to_string());
+                    }
+                }
+                let dl_mb: u32 = to_dl.iter().map(|p| offline::size_mb(p)).sum();
+
+                ui.add_space(4.0);
+                ui.horizontal(|ui| {
+                    let has_changes = !to_dl.is_empty() || !to_rm.is_empty();
+                    if ui
+                        .add_enabled(!self.offline_busy && has_changes, egui::Button::new(t("Apply…")))
+                        .clicked()
+                    {
+                        if to_dl.is_empty() {
+                            self.spawn_offline_apply(to_dl.clone(), to_rm.clone());
+                        } else {
+                            self.offline_pending_dl = to_dl.clone();
+                            self.offline_pending_rm = to_rm.clone();
+                            self.offline_pending_mb = dl_mb;
+                            self.offline_confirm = true;
+                        }
+                    }
+                    if dl_mb > 0 {
+                        ui.label(
+                            egui::RichText::new(t_fmt("{mb} MB to download", &[("mb", &dl_mb.to_string())]))
+                                .small()
+                                .weak(),
+                        );
+                    }
+                    if !to_rm.is_empty() {
+                        ui.label(
+                            egui::RichText::new(t_fmt("{n} to remove", &[("n", &to_rm.len().to_string())]))
+                                .small()
+                                .weak(),
+                        );
+                    }
+                });
+
+                if self.offline_busy {
+                    ui.add_space(4.0);
+                    ui.horizontal(|ui| {
+                        ui.add(
+                            egui::ProgressBar::new(self.offline_progress)
+                                .desired_width(240.0)
+                                .show_percentage(),
+                        );
+                        if ui.button(t("Cancel")).clicked() {
+                            self.offline_cancel.store(true, Ordering::Relaxed);
+                        }
+                    });
+                }
                 if !self.offline_status.is_empty() {
-                    ui.label(&self.offline_status);
+                    ui.label(egui::RichText::new(&self.offline_status).small());
                 }
             }
         });
@@ -1151,6 +1462,35 @@ impl SettingsApp {
                 }
             }
         });
+
+        ui.add_space(10.0);
+        ui.group(|ui| {
+            ui.set_min_width(ui.available_width());
+            let ignored = self.book.ignored_langs();
+            ui.horizontal_wrapped(|ui| {
+                ui.strong(t("Don't include a language:"));
+                egui::ComboBox::from_id_salt("settings_recap_exclude_lang")
+                    .selected_text(t("Choose a language…"))
+                    .show_ui(ui, |ui| {
+                        for (code, name) in recap_lang_options() {
+                            if ignored.iter().any(|x| x == code) {
+                                continue;
+                            }
+                            if ui.selectable_label(false, t(name)).clicked() {
+                                self.book.set_lang_ignored(code, true);
+                            }
+                        }
+                    });
+                for code in &ignored {
+                    if ui
+                        .small_button(format!("{} ✕", recap_lang_label(code)))
+                        .clicked()
+                    {
+                        self.book.set_lang_ignored(code, false);
+                    }
+                }
+            });
+        });
     }
 }
 
@@ -1167,6 +1507,7 @@ impl eframe::App for SettingsApp {
         }
 
         self.drain_key_tests();
+        self.drain_offline();
         ctx.request_repaint_after(std::time::Duration::from_millis(200));
 
         // Handle close confirmation if dirty
@@ -1180,6 +1521,32 @@ impl eframe::App for SettingsApp {
         }
 
         self.draw_sub_viewports(ctx);
+
+        if self.offline_confirm {
+            egui::Window::new(t("Download offline language packs?"))
+                .collapsible(false)
+                .resizable(false)
+                .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+                .show(ctx, |ui| {
+                    ui.set_max_width(420.0);
+                    ui.label(t_fmt(
+                        "This downloads about {mb} MB of free translation models (Argos Translate packs from argos-net.com, and Meta's M2M-100 from huggingface.co) and keeps them in your user folder.\n\nThey only help when the online services are down or out of characters, and translate worse than they do. The app keeps working while they download.\n\nDownload now?",
+                        &[("mb", &self.offline_pending_mb.to_string())],
+                    ));
+                    ui.add_space(8.0);
+                    ui.horizontal(|ui| {
+                        if ui.button(t("Apply…")).clicked() {
+                            self.offline_confirm = false;
+                            let dl = std::mem::take(&mut self.offline_pending_dl);
+                            let rm = std::mem::take(&mut self.offline_pending_rm);
+                            self.spawn_offline_apply(dl, rm);
+                        }
+                        if ui.button(t("Cancel")).clicked() {
+                            self.offline_confirm = false;
+                        }
+                    });
+                });
+        }
 
         if self.confirm_quit {
             egui::Window::new(t("Quit"))

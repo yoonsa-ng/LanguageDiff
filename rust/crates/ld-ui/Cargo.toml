@@ -6,7 +6,7 @@ license.workspace = true
 
 [dependencies]
 eframe = { version = "0.29", default-features = false, features = ["glow", "default_fonts"] }
-image = { version = "0.25", default-features = false, features = ["png"] }
+image = { version = "0.25", default-features = false, features = ["png", "webp"] }
 ld-core = { path = "../ld-core" }
 ld-translate = { path = "../ld-translate" }
 ld-vision = { path = "../ld-vision" }

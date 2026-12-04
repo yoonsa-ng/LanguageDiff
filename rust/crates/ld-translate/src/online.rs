@@ -168,13 +168,14 @@ impl Translator {
         }
     }
 
-    fn request_json(
+    fn request_json_with_header(
         &self,
         method: &str,
         url: &str,
         body: Option<&Value>,
         headers: &[(&str, &str)],
-    ) -> Result<Value, BackendError> {
+        capture_header: Option<&str>,
+    ) -> Result<(Value, Option<String>), BackendError> {
         let mut req = self.agent.request(method, url).set("User-Agent", "LanguageDiff/1.0");
         for (k, v) in headers {
             req = req.set(k, v);
@@ -184,12 +185,27 @@ impl Translator {
             None => req.call(),
         };
         match resp {
-            Ok(r) => r
-                .into_json::<Value>()
-                .map_err(|e| BackendError::Other(e.to_string())),
+            Ok(r) => {
+                let hdr = capture_header.and_then(|h| r.header(h).map(|s| s.to_string()));
+                let val = r
+                    .into_json::<Value>()
+                    .map_err(|e| BackendError::Other(e.to_string()))?;
+                Ok((val, hdr))
+            }
             Err(ureq::Error::Status(code, _)) => Err(BackendError::HttpStatus(code)),
             Err(ureq::Error::Transport(t)) => Err(BackendError::Other(t.to_string())),
         }
+    }
+
+    fn request_json(
+        &self,
+        method: &str,
+        url: &str,
+        body: Option<&Value>,
+        headers: &[(&str, &str)],
+    ) -> Result<Value, BackendError> {
+        self.request_json_with_header(method, url, body, headers, None)
+            .map(|(v, _)| v)
     }
 
     pub fn deepl_usage(&self) -> Result<(u64, u64), String> {
@@ -297,7 +313,21 @@ impl Translator {
             headers.push(("Ocp-Apim-Subscription-Region", self.azure_region.as_str()));
         }
         let body = json!([{"Text": marked.as_deref().unwrap_or(text)}]);
-        let r = self.request_json("POST", &url, Some(&body), &headers)?;
+        let (r, metered) = self.request_json_with_header(
+            "POST",
+            &url,
+            Some(&body),
+            &headers,
+            Some("x-metered-usage"),
+        )?;
+        if !self.endpoints.azure_base.starts_with("http://127.0.0.1") {
+            let billed = metered
+                .as_deref()
+                .and_then(|s| s.trim().parse::<u64>().ok())
+                .filter(|&n| n > 0)
+                .unwrap_or_else(|| text.chars().count() as u64);
+            ld_core::usage::add("azure", billed);
+        }
         let item = &r[0];
         let det_raw = item["detectedLanguage"]["language"].as_str().unwrap_or("");
         let det = base(det_raw);
@@ -338,6 +368,9 @@ impl Translator {
             Err(ureq::Error::Status(c, _)) => return Err(BackendError::HttpStatus(c)),
             Err(ureq::Error::Transport(t)) => return Err(BackendError::Other(t.to_string())),
         };
+        if !self.endpoints.google_url.starts_with("http://127.0.0.1") {
+            ld_core::usage::add("google", text.chars().count() as u64);
+        }
         let item = &r["data"]["translations"][0];
         let det_raw = item["detectedSourceLanguage"].as_str().unwrap_or("");
         let det = base(det_raw);

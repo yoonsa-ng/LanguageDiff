@@ -117,7 +117,8 @@ PT_SLANG = {"vc": "você", "vcs": "vocês", "q": "que", "tbm": "também", "tb": 
             "tiltado": "tilted", "nerfar": "nerf", "bufar": "buff", "trollar": "troll", "trollando": "trolling",
             "dropar": "drop", "jungle": "jungle", "jg": "jungler", "sup": "support", "adc": "ADC", "ult": "ultimate"}
 # the meaning of a whole message in any language
-WHOLE = [(re.compile(r"^6{3,}[!.~]*$"), "well played"), (re.compile(r"^g$", re.I), "gg")]
+WHOLE = [(re.compile(r"^6{3,}[!.~]*$"), "well played"), (re.compile(r"^g$", re.I), "gg"),
+         (re.compile(r"^(?:乙|おつ|ｵﾂ|オツ)[。!！wｗ]*$"), "good game")]    # Japanese "乙" alone reads as Chinese
 
 _HAN = re.compile(r"[一-鿿]")
 _CJK_OR_KO = re.compile(r"[一-鿿぀-ヿ가-힣ㄱ-ㅎ]")
@@ -202,6 +203,56 @@ def zh_normalise(text):
     return re.sub(r"\s{2,}", " ", t).strip()
 
 
+# Japanese chat: short forms, item and champion nicknames (checked against esports.net's Japanese LoL glossary,
+# the meanings our own) and net slang. Animal and everyday-word nicknames (犬 Warwick, 猿 Wukong, 涙, 時計) are
+# left out: in chat they are more often the plain word, or an insult.
+JA_SLANG = {"ドラ": "dragon", "フラ": "Flash", "フラッシュなし": "no Flash", "フラなし": "no Flash", "イグ": "Ignite",
+            "テレポ": "Teleport", "クレ": "Cleanse", "サレ": "surrender", "サレンダー": "surrender", "サポ": "support",
+            "ジャグ": "jungler", "ジャングラー": "jungler", "インヒビ": "inhibitor", "インヒ": "inhibitor",
+            "スカトル": "Scuttle Crab", "ヘラルド": "Rift Herald", "赤バフ": "red buff", "青バフ": "blue buff",
+            "ピンク": "control ward", "ピンクワード": "control ward", "ミア": "missing", "ウルト": "ult",
+            "ウルトなし": "no ult", "集合": "group up", "ガンク": "gank", "ロームして": "roam", "ファーム": "farm",
+            "重症": "Grievous Wounds", "砂時計": "Zhonya's Hourglass", "王剣": "Blade of the Ruined King",
+            "黒斧": "Black Cleaver", "血剣": "Bloodthirster", "重傷剣": "Executioner's Calling",
+            "青鎌": "Essence Reaper", "サッシュ": "Quicksilver Sash", "足袋": "Plated Steelcaps",
+            "ガンプラ": "Gangplank", "ジェイフォー": "Jarvan IV", "毒ハゲ": "Singed", "青ハゲ": "Ryze",
+            "かかし": "Fiddlesticks", "フィドル": "Fiddlesticks", "Q太郎": "Aatrox",
+            "乙": "good game", "おつ": "good game", "おつかれ": "good game", "お疲れ": "good game",
+            "お疲れ様": "good game", "お疲れ様でした": "good game", "ドンマイ": "don't worry about it",
+            "ないす": "nice", "ナイス": "nice", "すまん": "sorry", "ごめん": "sorry", "ksk": "damn"}
+_JA_KANA = "ぁ-んァ-ヺー一-龯"
+_KATA, _HIRA, _KANJI = "ァ-ヺー", "ぁ-ん", "一-龯"
+
+
+def _ja_edge(term):
+    """No spaces in Japanese: a term must not run into more of its own script ("ドラ" is not the start of "ドラゴン",
+    "サポ" not of "サポート"). Katakana may come before it ("ミッドフラなし": mid, no Flash)."""
+    cls = lambda c: _KATA if "ァ" <= c <= "ヺ" or c == "ー" else _HIRA if "ぁ" <= c <= "ん" else _KANJI if "一" <= c <= "龯" else None
+    first, last = cls(term[0]), cls(term[-1])
+    if first == _KANJI and len(term) > 1:
+        return re.escape(term)        # "砂時計買って": a verb's kanji may follow; these names are not inside words
+    before = f"(?<![{first}])" if first in (_HIRA, _KANJI) else ""
+    after = f"(?![{last}])" if last else "(?![A-Za-z])"
+    return before + re.escape(term) + after
+
+
+_JA_RX = re.compile("(" + "|".join(_ja_edge(k) for k in sorted(JA_SLANG, key=len, reverse=True)) + ")")
+_JA_LAUGH = re.compile(r"(?:(?<=[" + _JA_KANA + r"。！？!?\s])|^)(?:[wｗ]{1,}|草+|大草原)[。!！]*$")
+_JA_CLAP = re.compile(r"(?<![0-9])8{3,}(?![0-9])")
+
+
+def ja_normalise(text):
+    """Japanese chat -> (text with game terms and names in English, an emote shown after the translation or "")."""
+    t, emote = text.strip(), ""
+    if _JA_LAUGH.search(t):
+        t, emote = _JA_LAUGH.sub("", t).strip(), "lol"           # "www", "草": laughing, not "grass"
+    t = _JA_CLAP.sub(" well played ", t)                          # 8888: clapping (パチパチ)
+    t = entities(t, "ja")
+    t = _JA_RX.sub(lambda m: _spaced(m, JA_SLANG[m.group(1)]), t)
+    t = general(t, "ja")
+    return re.sub(r"\s{2,}", " ", t).strip() or (text.strip() if not emote else ""), emote
+
+
 _PT_RX = None
 
 
@@ -213,12 +264,35 @@ def pt_normalise(text):
     return general(_PT_RX.sub(lambda m: PT_SLANG[m.group(1).lower()], text), "pt")
 
 
+_KEEP_RX = None
+
+
+def _keep_rx():
+    """The English champion and item names (and our expansions) that contain a shorthand word: "Xin Zhao",
+    "Master Yi", "Zhonya's Hourglass". The shorthand is not expanded inside them ("Master Master Yi")."""
+    global _KEEP_RX
+    if _KEEP_RX is None:
+        names = {v for lang in _LEX if isinstance(_LEX[lang], dict) for kind in ("champion", "item")
+                 for v in _LEX[lang].get(kind, {}).values()}
+        names |= set(GENERAL.values())
+        keys = {k.lower() for k in GENERAL}
+        names = [n for n in names if any(w.lower() in keys for w in re.findall(r"[A-Za-z0-9]+", n)) and
+                 n.lower() not in keys]
+        _KEEP_RX = re.compile(r"(?<![A-Za-z0-9])(" + _alt(names) + r")(?![A-Za-z0-9])", re.I) if names else None
+    return _KEEP_RX
+
+
 def general(text, src):
     """The English shorthand of every region's chat (ss, oom, mb, ff) -> words, in a message in another language
     (or in English going into another language). Spanish chat has its own "mb" (muy bien): left to its handling."""
     skip = {"mb"} if src == "es" else set()
-    return _GEN_RX.sub(lambda m: m.group(0) if m.group(1).lower() in skip
-                       else GENERAL.get(m.group(1).lower(), m.group(0)), text)
+    sub = lambda part: _GEN_RX.sub(lambda m: m.group(0) if m.group(1).lower() in skip
+                                   else GENERAL.get(m.group(1).lower(), m.group(0)), part)
+    keep = _keep_rx()
+    if keep is None:
+        return sub(text)
+    parts = keep.split(text)                 # odd items: full names, left as they are
+    return "".join(x if i % 2 else sub(x) for i, x in enumerate(parts))
 
 
 def whole(text):

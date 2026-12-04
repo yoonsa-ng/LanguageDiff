@@ -52,7 +52,9 @@ chat rows on most reads (the whole box every 12 s), so the game keeps the other 
   The English terms were checked against the League of Legends Wiki's
   [Terminology](https://wiki.leagueoflegends.com/en-us/Terminology) page; the meanings are our own (the wiki is
   CC BY-SA, so nothing is copied from it). Short names that are also everyday Spanish or Portuguese words
-  (mal, dar, sera, mundo, leo) are left out.
+  (mal, dar, sera, mundo, leo) are left out. Korean terms were checked against Namu Wiki's LoL terminology and
+  slang pages, Japanese ones (`JA_SLANG`: ドラ, フラなし, 砂時計, 乙, www) against esports.net's Japanese glossary;
+  in both cases the meanings are our own.
   Champion and item names in Korean, Chinese, Japanese and Russian, the game's own localized names
   (`app/data/lexicon.json`, from Data Dragon by `tools/build_lexicon.py`) and common nicknames (리신, 존야, 瞎子),
   become the English names ("盲僧" is Lee Sin, not "Blind Monk").

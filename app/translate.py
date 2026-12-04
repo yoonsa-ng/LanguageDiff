@@ -408,7 +408,9 @@ def prepare(text, src):
         return gamelex.zh_normalise(text), ""
     if src == "pt":
         return gamelex.pt_normalise(text), ""
-    if src in ("ja", "ru"):
+    if src == "ja":
+        return gamelex.ja_normalise(text)
+    if src == "ru":
         return gamelex.general(gamelex.entities(text, src), src), ""
     return gamelex.general(text, src), ""
 
@@ -698,12 +700,13 @@ class Translator:
         self.used = None
         self.detected = None
         self.lang = None                                 # the message's language, for the phrase recap
+        meaning = gamelex.whole(text)                     # before the length check: "乙" is one character
+        if meaning and base(self.target) == "en":
+            self.lang = ("ja" if re.search("[乙おつオツｵﾂ]", text) else
+                         "zh" if gamelex.has_cjk(text) or text.strip().isdigit() else None)
+            return meaning, True                         # "666" -> "well played"
         if sum(c.isalnum() for c in text) < 2:
             return text, False                           # "d", "?", "k": nothing to translate
-        meaning = gamelex.whole(text)
-        if meaning and base(self.target) == "en":
-            self.lang = "zh" if gamelex.has_cjk(text) or text.strip().isdigit() else None
-            return meaning, True                         # "666" -> "well played"
         if jamo_message(text):
             lang, sure = "ko", True
         else:

@@ -839,6 +839,15 @@ pub fn classify_with(line: &str, roster: Option<&Roster>, need_ts: bool) -> Line
             // a client in another language writes the champion's name in that language
             champ = crate::locale_ping::english_name(&champ);
         }
+        // misread further than a fuzzy match over every champion allows ("Orianna" -> "Onama"): the closest of
+        // the champions already seen in this game, when it is close enough to be that one
+        if !data().champs_set.contains(&champ) && champ.chars().filter(|c| c.is_alphabetic()).count() >= 4 {
+            if let Some(pool) = roster.map(|r| r.champs()).filter(|p| !p.is_empty()) {
+                if let Some(c) = fuzzy(champ.trim(), &pool, 50.0) {
+                    champ = c.to_string();
+                }
+            }
+        }
         // a champion name in a script the reading pass does not read (a Korean client's "(사일러스)" on a line
         // read as Latin text) comes out empty or as a symbol or two: still a chat line when the rest is there
         // ...or as a few wrong letters ("(트리스타나)" -> "(EELF)"), when the tag was not readable either ("[팀]" ->

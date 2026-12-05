@@ -27,3 +27,4 @@ stop_lolchat.pyw
 
 # offline translation models (downloaded, hundreds of MB)
 offline/
+training/

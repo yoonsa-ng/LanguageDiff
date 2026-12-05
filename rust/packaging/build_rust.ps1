@@ -77,8 +77,12 @@ $ModelFiles = @(
     "ch_PP-OCRv5_rec_mobile.onnx",
     "eslav_PP-OCRv5_rec_mobile.onnx"
 )
+# readers retrained on League chat (training\ship, kept local) replace the stock ones of the same name
+$TrainedSrc = Join-Path $RepoRoot "training\ship"
 foreach ($mf in $ModelFiles) {
     $src = Join-Path $ModelsSrc $mf
+    $trained = Join-Path $TrainedSrc $mf
+    if (Test-Path $trained) { Write-Host "Using retrained reader: $mf"; $src = $trained }
     if (!(Test-Path $src)) { throw "Missing OCR model: $src" }
     Copy-Item $src (Join-Path $StageDir "models\$mf")
 }

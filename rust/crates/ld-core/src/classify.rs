@@ -521,7 +521,37 @@ pub fn strip_stray(msg_in: &str) -> String {
             msg = msg[2..].to_string();
         }
     }
-    msg
+    strip_junk_tail(&msg)
+}
+
+/// Drops noise read past the end of a Latin-script message as loose Korean letters and quote marks
+/// ("tu flamer y hablas mucho‘ㄱ“ㄱㅎ“흐ㄱㅈㄱ"). Laughter and crying ("jaja ㅋㅋㅋ", "ㅠㅠ") stay.
+pub fn strip_junk_tail(msg: &str) -> String {
+    let is_latin = |c: char| c.is_ascii_alphanumeric() || ('À'..='ɏ').contains(&c);
+    let Some((cut, last)) = msg.char_indices().filter(|&(_, c)| is_latin(c)).last() else {
+        return msg.to_string();
+    };
+    let tail = &msg[cut + last.len_utf8()..];
+    let (mut jamo, mut syll, mut sym, mut laugh) = (0, 0, 0, 0);
+    for c in tail.chars().filter(|c| !c.is_whitespace()) {
+        match c {
+            'ㅋ' | 'ㅎ' | 'ㅠ' | 'ㅜ' => {
+                jamo += 1;
+                laugh += 1;
+            }
+            'ㄱ'..='ㅣ' => jamo += 1,
+            '가'..='힣' => syll += 1,
+            '?' | '!' | '.' | '~' => {}
+            _ if !c.is_alphanumeric() => sym += 1,
+            _ => return msg.to_string(),
+        }
+    }
+    // glued straight onto the last word ("wTFㄱㄱㅅㄱ"): nobody types Korean letters without a space there
+    let glued = tail.chars().next().is_some_and(|c| !c.is_whitespace());
+    if jamo >= 2 && jamo > laugh && syll <= 1 && (sym >= 1 || glued && jamo >= 3) && jamo + syll + sym >= 3 {
+        return msg[..cut + last.len_utf8()].trim_end().to_string();
+    }
+    msg.to_string()
 }
 
 pub fn norm_spell(champ: &str, spell: &str) -> String {

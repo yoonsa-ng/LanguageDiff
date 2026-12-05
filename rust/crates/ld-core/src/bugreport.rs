@@ -153,10 +153,16 @@ pub fn make_report_file(cfg: &Value, info_text: &str) -> std::io::Result<PathBuf
 pub fn show_in_explorer(path: &Path) {
     #[cfg(target_os = "windows")]
     {
-        let _ = std::process::Command::new("explorer")
-            .arg("/select,")
-            .arg(path)
-            .spawn();
+        use std::os::windows::process::CommandExt;
+        // one argument, /select,"<path>": newer Windows builds don't take the path as a separate
+        // argument and say the folder is unavailable
+        if path.exists() {
+            let _ = std::process::Command::new("explorer")
+                .raw_arg(format!("/select,\"{}\"", path.display()))
+                .spawn();
+        } else if let Some(dir) = path.parent() {
+            let _ = std::process::Command::new("explorer").arg(dir).spawn();
+        }
     }
     #[cfg(not(target_os = "windows"))]
     {

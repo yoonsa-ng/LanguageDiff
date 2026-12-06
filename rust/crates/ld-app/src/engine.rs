@@ -461,6 +461,10 @@ fn run_loop(
                                 t0.elapsed().as_millis(),
                                 s.chars().count()
                             ));
+                            // the summary itself, kept in the log like the chat lines are
+                            for line in s.lines().map(str::trim).filter(|l| !l.is_empty()) {
+                                logger::info(&format!("SUMMARY {line}"));
+                            }
                             ChatSummary::Text(s)
                         }
                         Err(e) => {
@@ -475,6 +479,17 @@ fn run_loop(
                 let mut wfunc = |term: &str, src_lang: &str| translator.word(term, src_lang);
                 let recap = book.finish(Some(&mut wfunc), None);
                 if let Some(r) = recap {
+                    logger::info(&format!("Recap: {} phrases", r.cards.len()));
+                    for c in &r.cards {
+                        logger::info(&format!(
+                            "RECAP [{}] {} = {} (x{}{})",
+                            c.lang,
+                            c.term,
+                            if c.meaning.is_empty() { &c.literal } else { &c.meaning },
+                            c.count,
+                            if c.mastered { ", mastered" } else { "" }
+                        ));
+                    }
                     let _ = event_tx.send(EngineEvent::Recap(r));
                 }
             }

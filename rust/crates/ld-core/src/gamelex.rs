@@ -758,3 +758,27 @@ pub fn localise(text: &str, target: &str) -> String {
         t.names.get(m).cloned().unwrap_or_else(|| m.to_string())
     })
 }
+
+/// An English chat line going into another language: summoner spells written in lower case ("no flash") are put
+/// in that language's client name before translating. A translator reads "flash" as a camera flash (플래시);
+/// the localising after translation only catches "Flash" when the translator left it in English.
+pub fn spells_in(text: &str, target: &str) -> String {
+    static RX: OnceLock<Regex> = OnceLock::new();
+    let key = to_key(target);
+    if key == "en" || key.is_empty() {
+        return text.to_string();
+    }
+    let Some(t) = to_names(&key) else {
+        return text.to_string();
+    };
+    let rx = RX.get_or_init(|| {
+        Regex::new(r"(?i)\b(flash|ignite|exhaust|smite|cleanse|barrier|teleport)\b").unwrap()
+    });
+    rx.replace_all(text, |c: &regex::Captures| {
+        let w = &c[1];
+        let mut title: String = w[..1].to_uppercase();
+        title.push_str(&w[1..].to_lowercase());
+        t.names.get(&title).cloned().unwrap_or_else(|| w.to_string())
+    })
+    .into_owned()
+}

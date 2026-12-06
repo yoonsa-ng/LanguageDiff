@@ -17,3 +17,12 @@ fn english_target_and_other_words_are_left_alone() {
     assert_eq!(localise("flashy plays", "ko"), "flashy plays");
     assert_eq!(localise("Flashlight", "ko"), "Flashlight");
 }
+
+#[test]
+fn lower_case_spells_get_the_target_name_before_translating() {
+    use ld_core::gamelex::spells_in;
+    assert_eq!(spells_in("no flash", "ko"), "no 점멸");
+    assert_eq!(spells_in("FLASH down, ignite up", "ko"), "점멸 down, 점화 up");
+    assert_eq!(spells_in("no flash", "en"), "no flash");
+    assert_eq!(spells_in("flashy", "ko"), "flashy");
+}

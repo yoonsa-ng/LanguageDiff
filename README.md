@@ -42,12 +42,15 @@ never touches the League process.
 
 ## Download
 
-**Run `LanguageDiff.exe`** in this repository's main folder: download the repository (green **Code** button →
-**Download ZIP**, then unzip it) and double-click `LanguageDiff.exe`. No Python or install needed.
+**[Download LanguageDiff.exe](https://github.com/yoonsa-ng/LanguageDiff/raw/main/LanguageDiff.exe)** (200 KB) and
+double-click it. No Python or install needed.
 
-The first time, it downloads the app once from [Releases](https://github.com/yoonsa-ng/LanguageDiff/releases/latest)
-(about 180 MB), checks the file, and opens it. After that it opens straight away. You can also take the zip from
-Releases yourself and run the `LanguageDiff.exe` inside it.
+The first time, it downloads the app from [Releases](https://github.com/yoonsa-ng/LanguageDiff/releases/latest)
+(about 75 MB), checks the file, and opens it. After that it opens straight away. To update, download
+`LanguageDiff.exe` again: each one brings the newest version.
+
+Or take the zip from the [latest release](https://github.com/yoonsa-ng/LanguageDiff/releases/latest) yourself,
+unzip it, and run the `LanguageDiff.exe` inside it.
 
 The exe is not code-signed yet, so Windows may warn the first time: **More info → Run anyway**.
 

@@ -146,7 +146,7 @@ impl Translator {
                     .filter_map(|v| v.as_str().map(|s| s.to_string()))
                     .collect()
             })
-            .unwrap_or_else(|| vec!["azure".into(), "deepl".into(), "argos".into()]);
+            .unwrap_or_else(|| vec!["google".into(), "azure".into(), "deepl".into(), "argos".into()]);
         let mut tr = Self::new(
             backends,
             t["deepl_api_key"].as_str().unwrap_or("").to_string(),

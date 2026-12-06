@@ -12,6 +12,7 @@
     },
     "translation": {
       "backend": [
+        "google",
         "azure",
         "deepl",
         "argos"
@@ -93,6 +94,7 @@
         },
         "translation": {
           "backend": [
+            "google",
             "azure",
             "deepl",
             "argos"
@@ -177,6 +179,7 @@
         },
         "translation": {
           "backend": [
+            "google",
             "azure",
             "deepl",
             "argos"

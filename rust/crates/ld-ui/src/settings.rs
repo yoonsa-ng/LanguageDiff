@@ -931,7 +931,7 @@ impl SettingsApp {
             let mut active: Vec<String> = self.cfg["translation"]["backend"]
                 .as_array()
                 .map(|a| a.iter().filter_map(|v| v.as_str().map(String::from)).collect())
-                .unwrap_or_else(|| vec!["azure".into(), "deepl".into(), "argos".into()]);
+                .unwrap_or_else(|| vec!["google".into(), "azure".into(), "deepl".into(), "argos".into()]);
             // Ensure google / known items appear in order selector cleanly
             // an AI line that is set up or ticked stays shown
             for (i, slot) in ld_translate::ai::SLOTS.iter().enumerate().skip(1) {

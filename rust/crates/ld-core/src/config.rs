@@ -12,7 +12,7 @@ pub fn defaults_value() -> Value {
             "read": ["latin"]
         },
         "translation": {
-            "backend": ["azure", "deepl", "argos"],
+            "backend": ["google", "azure", "deepl", "argos"],
             "deepl_api_key": "",
             "azure_key": "",
             "azure_region": "",

@@ -52,7 +52,6 @@
       "Cancel": "취소",
       "Saved ✔": "저장됨 ✔",
       "Status: {s}": "상태: {s}",
-      "<b>Welcome!</b> This app reads League of Legends chat from your screen, translates it, and shows enemy cooldown timers from pings. It only looks at screen pixels: nothing touches the game. Run League in <b>windowed</b> or <b>borderless</b> mode (not full screen). Turning on <b>chat timestamps</b> (in game: {path}) helps the app find the chat, but is not required.<br><br>Pick your language and add a free translation key, then press Save. You can come back here from the tray icon at any time.": "<b>환영합니다!</b> 이 앱은 화면의 리그 오브 레전드 채팅을 읽어 번역하고, 핑으로 적 쿨다운 타이머를 보여 줍니다. 화면 픽셀만 보며 게임에는 전혀 손대지 않습니다. 롤을 <b>창 모드</b>나 <b>테두리 없는 창</b> 모드로 실행하고 (전체 화면은 안 됩니다). <b>채팅 시간 표시</b>를 켜면 (게임 안에서: {path}) 채팅을 더 쉽게 찾지만, 꼭 켤 필요는 없습니다.<br><br>언어를 고르고 무료 번역 키를 넣은 뒤 저장을 누르세요. 트레이 아이콘에서 언제든 이 창으로 돌아올 수 있습니다.",
       "Report a problem…": "문제 신고…",
       "Minimise this window while you play. Closing it quits the app and removes the overlay. The tray icon (bottom right) brings it back.": "게임하는 동안에는 이 창을 최소화하세요. 창을 닫으면 앱이 종료되고 오버레이도 사라집니다. 트레이 아이콘(오른쪽 아래)으로 다시 열 수 있습니다.",
       "Messages already in this language are shown as they are.": "이미 이 언어로 된 메시지는 그대로 표시됩니다.",
@@ -200,7 +199,6 @@
       "The button opens the list of Translators: press \"+ Create\" to open the form. Fill it in:\n• Subscription: the one you have.\n• Resource group: \"Create new\", any name (for example languagediff).\n• Region: the one closest to you (for example East US).\n• Name: any name nobody has used yet (for example languagediff-yourname).\n• Pricing tier: Free F0.\nThen press \"Review + create\", and \"Create\".": "버튼을 누르면 Translator 목록이 열립니다. \"+ Create\"를 눌러 양식을 여세요. 이렇게 채우세요:\n• Subscription: 가지고 있는 구독.\n• Resource group: \"Create new\", 아무 이름 (예: languagediff).\n• Region: 가장 가까운 지역 (예: East US).\n• Name: 아직 아무도 쓰지 않은 이름 (예: languagediff-내이름).\n• Pricing tier: Free F0.\n그다음 \"Review + create\", 그리고 \"Create\"를 누르세요.",
       "Copy the key and the region": "키와 지역 복사",
       "When it says \"Your deployment is complete\", press \"Go to resource\". Open \"Keys and Endpoint\" (in the menu on the left, under Resource Management). Copy KEY 1, and note the Location/Region (for example eastus): pick the same one below.": "\"Your deployment is complete\"가 나오면 \"Go to resource\"를 누르세요. 왼쪽 메뉴의 Resource Management 아래 \"Keys and Endpoint\"를 여세요. KEY 1을 복사하고 Location/Region(예: eastus)을 확인하고 아래에서 같은 것을 고르세요.",
-      "The key goes into the settings and is tested there. Press Save in the settings to keep it.": "키는 설정에 들어가고 그곳에서 테스트됩니다. 유지하려면 설정에서 저장을 누르세요.",
       "Open this page": "이 페이지 열기",
       "Paste it here": "여기에 붙여 넣기",
       "How to get a free Azure key (2,000,000 characters every month), step by step": "무료 Azure 키 받는 방법 (매달 2,000,000자), 단계별 안내",
@@ -286,7 +284,9 @@
       "The game's chat is sent to this service once, when the game ends. It counts toward that service's usage.": "게임이 끝나면 게임 채팅이 이 서비스로 한 번 보내집니다. 이 서비스 사용량에 포함됩니다.",
       "Chat summary": "채팅 요약",
       "Writing the summary of the game's chat…": "게임 채팅 요약을 쓰는 중…",
-      "No summary this time: {why}": "이번에는 요약이 없습니다: {why}"
+      "No summary this time: {why}": "이번에는 요약이 없습니다: {why}",
+      "<b>Welcome!</b> This app reads League of Legends chat from your screen, translates it, and shows enemy cooldown timers from pings. It only looks at screen pixels: nothing touches the game. Run League in <b>windowed</b> or <b>borderless</b> mode (not full screen). Turning on <b>chat timestamps</b> (in game: {path}) helps the app find the chat, but is not required.<br><br>Pick your language and add a free translation key. Changes save by themselves. You can come back here from the tray icon at any time.": "<b>환영합니다!</b> 이 앱은 화면의 리그 오브 레전드 채팅을 읽어 번역하고, 핑으로 적 쿨다운 타이머를 보여 줍니다. 화면 픽셀만 보며 게임에는 전혀 손대지 않습니다. 롤을 <b>창 모드</b>나 <b>테두리 없는 창</b> 모드로 실행하고 (전체 화면은 안 됩니다). <b>채팅 시간 표시</b>를 켜면 (게임 안에서: {path}) 채팅을 더 쉽게 찾지만, 꼭 켤 필요는 없습니다.<br><br>언어를 고르고 무료 번역 키를 넣으세요. 바꾼 내용은 자동으로 저장됩니다. 트레이 아이콘에서 언제든 이 창으로 돌아올 수 있습니다.",
+      "The key goes into the settings and is tested there. It is saved automatically.": "키는 설정에 들어가고 그곳에서 테스트됩니다. 자동으로 저장됩니다."
     },
     "es": {
       "Report a problem": "Reportar un problema",
@@ -332,7 +332,6 @@
       "Cancel": "Cancelar",
       "Saved ✔": "Guardado ✔",
       "Status: {s}": "Estado: {s}",
-      "<b>Welcome!</b> This app reads League of Legends chat from your screen, translates it, and shows enemy cooldown timers from pings. It only looks at screen pixels: nothing touches the game. Run League in <b>windowed</b> or <b>borderless</b> mode (not full screen). Turning on <b>chat timestamps</b> (in game: {path}) helps the app find the chat, but is not required.<br><br>Pick your language and add a free translation key, then press Save. You can come back here from the tray icon at any time.": "<b>¡Bienvenido!</b> Esta app lee el chat de League of Legends en tu pantalla, lo traduce y muestra los enfriamientos enemigos a partir de los pings. Solo mira los píxeles de la pantalla: no toca el juego. Juega League en modo <b>ventana</b> o <b>sin bordes</b> (no en pantalla completa). Activar las <b>marcas de tiempo del chat</b> (en el juego: {path}) ayuda a encontrar el chat, pero no es obligatorio.<br><br>Elige tu idioma y añade una clave de traducción gratuita, luego pulsa Guardar. Puedes volver aquí desde el icono de la bandeja cuando quieras.",
       "Report a problem…": "Reportar un problema…",
       "Minimise this window while you play. Closing it quits the app and removes the overlay. The tray icon (bottom right) brings it back.": "Minimiza esta ventana mientras juegas. Cerrarla cierra la app y quita el overlay. El icono de la bandeja (abajo a la derecha) la vuelve a abrir.",
       "Messages already in this language are shown as they are.": "Los mensajes que ya están en este idioma se muestran tal cual.",
@@ -480,7 +479,6 @@
       "The button opens the list of Translators: press \"+ Create\" to open the form. Fill it in:\n• Subscription: the one you have.\n• Resource group: \"Create new\", any name (for example languagediff).\n• Region: the one closest to you (for example East US).\n• Name: any name nobody has used yet (for example languagediff-yourname).\n• Pricing tier: Free F0.\nThen press \"Review + create\", and \"Create\".": "El botón abre la lista de Translators: pulsa \"+ Create\" para abrir el formulario. Rellénalo así:\n• Subscription: la que tengas.\n• Resource group: \"Create new\", cualquier nombre (por ejemplo languagediff).\n• Region: la más cercana a ti (por ejemplo East US).\n• Name: un nombre que nadie haya usado (por ejemplo languagediff-tunombre).\n• Pricing tier: Free F0.\nDespués pulsa \"Review + create\" y \"Create\".",
       "Copy the key and the region": "Copia la clave y la región",
       "When it says \"Your deployment is complete\", press \"Go to resource\". Open \"Keys and Endpoint\" (in the menu on the left, under Resource Management). Copy KEY 1, and note the Location/Region (for example eastus): pick the same one below.": "Cuando ponga \"Your deployment is complete\", pulsa \"Go to resource\". Abre \"Keys and Endpoint\" (en el menú de la izquierda, en Resource Management). Copia KEY 1 y apunta la Location/Region (por ejemplo eastus): elige la misma abajo.",
-      "The key goes into the settings and is tested there. Press Save in the settings to keep it.": "La clave se pone en los ajustes y se prueba allí. Pulsa Guardar en los ajustes para conservarla.",
       "Open this page": "Abrir esta página",
       "Paste it here": "Pégala aquí",
       "How to get a free Azure key (2,000,000 characters every month), step by step": "Cómo conseguir una clave gratuita de Azure (2.000.000 de caracteres cada mes), paso a paso",
@@ -566,7 +564,9 @@
       "The game's chat is sent to this service once, when the game ends. It counts toward that service's usage.": "El chat de la partida se envía a este servicio una vez, al terminar la partida. Cuenta para el uso de ese servicio.",
       "Chat summary": "Resumen del chat",
       "Writing the summary of the game's chat…": "Escribiendo el resumen del chat de la partida…",
-      "No summary this time: {why}": "Esta vez no hay resumen: {why}"
+      "No summary this time: {why}": "Esta vez no hay resumen: {why}",
+      "<b>Welcome!</b> This app reads League of Legends chat from your screen, translates it, and shows enemy cooldown timers from pings. It only looks at screen pixels: nothing touches the game. Run League in <b>windowed</b> or <b>borderless</b> mode (not full screen). Turning on <b>chat timestamps</b> (in game: {path}) helps the app find the chat, but is not required.<br><br>Pick your language and add a free translation key. Changes save by themselves. You can come back here from the tray icon at any time.": "<b>¡Bienvenido!</b> Esta app lee el chat de League of Legends en tu pantalla, lo traduce y muestra los enfriamientos enemigos a partir de los pings. Solo mira los píxeles de la pantalla: no toca el juego. Juega League en modo <b>ventana</b> o <b>sin bordes</b> (no en pantalla completa). Activar las <b>marcas de tiempo del chat</b> (en el juego: {path}) ayuda a encontrar el chat, pero no es obligatorio.<br><br>Elige tu idioma y añade una clave de traducción gratuita. Los cambios se guardan solos. Puedes volver aquí desde el icono de la bandeja cuando quieras.",
+      "The key goes into the settings and is tested there. It is saved automatically.": "La clave se pone en los ajustes y se prueba allí. Se guarda automáticamente."
     },
     "pt": {
       "Report a problem": "Reportar um problema",
@@ -612,7 +612,6 @@
       "Cancel": "Cancelar",
       "Saved ✔": "Salvo ✔",
       "Status: {s}": "Status: {s}",
-      "<b>Welcome!</b> This app reads League of Legends chat from your screen, translates it, and shows enemy cooldown timers from pings. It only looks at screen pixels: nothing touches the game. Run League in <b>windowed</b> or <b>borderless</b> mode (not full screen). Turning on <b>chat timestamps</b> (in game: {path}) helps the app find the chat, but is not required.<br><br>Pick your language and add a free translation key, then press Save. You can come back here from the tray icon at any time.": "<b>Bem-vindo!</b> Este app lê o chat do League of Legends na sua tela, traduz e mostra as recargas inimigas a partir dos pings. Ele só olha os pixels da tela: nada toca no jogo. Rode o League no modo <b>janela</b> ou <b>sem bordas</b> (não em tela cheia). Ativar os <b>horários no chat</b> (no jogo: {path}) ajuda o app a achar o chat, mas não é obrigatório.<br><br>Escolha seu idioma e adicione uma chave de tradução gratuita, depois clique em Salvar. Você pode voltar aqui pelo ícone da bandeja a qualquer momento.",
       "Report a problem…": "Reportar um problema…",
       "Minimise this window while you play. Closing it quits the app and removes the overlay. The tray icon (bottom right) brings it back.": "Minimize esta janela enquanto joga. Fechá-la encerra o app e remove o overlay. O ícone da bandeja (canto inferior direito) a traz de volta.",
       "Messages already in this language are shown as they are.": "Mensagens que já estão neste idioma aparecem como estão.",
@@ -760,7 +759,6 @@
       "The button opens the list of Translators: press \"+ Create\" to open the form. Fill it in:\n• Subscription: the one you have.\n• Resource group: \"Create new\", any name (for example languagediff).\n• Region: the one closest to you (for example East US).\n• Name: any name nobody has used yet (for example languagediff-yourname).\n• Pricing tier: Free F0.\nThen press \"Review + create\", and \"Create\".": "O botão abre a lista de Translators: clique em \"+ Create\" para abrir o formulário. Preencha assim:\n• Subscription: a que você tem.\n• Resource group: \"Create new\", qualquer nome (por exemplo languagediff).\n• Region: a mais próxima de você (por exemplo East US).\n• Name: um nome que ninguém usou ainda (por exemplo languagediff-seunome).\n• Pricing tier: Free F0.\nDepois clique em \"Review + create\" e em \"Create\".",
       "Copy the key and the region": "Copie a chave e a região",
       "When it says \"Your deployment is complete\", press \"Go to resource\". Open \"Keys and Endpoint\" (in the menu on the left, under Resource Management). Copy KEY 1, and note the Location/Region (for example eastus): pick the same one below.": "Quando aparecer \"Your deployment is complete\", clique em \"Go to resource\". Abra \"Keys and Endpoint\" (no menu à esquerda, em Resource Management). Copie a KEY 1 e anote a Location/Region (por exemplo eastus): escolha a mesma abaixo.",
-      "The key goes into the settings and is tested there. Press Save in the settings to keep it.": "A chave vai para as configurações e é testada lá. Clique em Salvar nas configurações para mantê-la.",
       "Open this page": "Abrir esta página",
       "Paste it here": "Cole aqui",
       "How to get a free Azure key (2,000,000 characters every month), step by step": "Como obter uma chave gratuita do Azure (2.000.000 de caracteres por mês), passo a passo",
@@ -846,7 +844,9 @@
       "The game's chat is sent to this service once, when the game ends. It counts toward that service's usage.": "O chat da partida é enviado a este serviço uma vez, quando a partida termina. Conta no uso desse serviço.",
       "Chat summary": "Resumo do chat",
       "Writing the summary of the game's chat…": "Escrevendo o resumo do chat da partida…",
-      "No summary this time: {why}": "Sem resumo desta vez: {why}"
+      "No summary this time: {why}": "Sem resumo desta vez: {why}",
+      "<b>Welcome!</b> This app reads League of Legends chat from your screen, translates it, and shows enemy cooldown timers from pings. It only looks at screen pixels: nothing touches the game. Run League in <b>windowed</b> or <b>borderless</b> mode (not full screen). Turning on <b>chat timestamps</b> (in game: {path}) helps the app find the chat, but is not required.<br><br>Pick your language and add a free translation key. Changes save by themselves. You can come back here from the tray icon at any time.": "<b>Bem-vindo!</b> Este app lê o chat do League of Legends na sua tela, traduz e mostra as recargas inimigas a partir dos pings. Ele só olha os pixels da tela: nada toca no jogo. Rode o League no modo <b>janela</b> ou <b>sem bordas</b> (não em tela cheia). Ativar os <b>horários no chat</b> (no jogo: {path}) ajuda o app a achar o chat, mas não é obrigatório.<br><br>Escolha seu idioma e adicione uma chave de tradução gratuita. As alterações são salvas automaticamente. Você pode voltar aqui pelo ícone da bandeja a qualquer momento.",
+      "The key goes into the settings and is tested there. It is saved automatically.": "A chave vai para as configurações e é testada lá. Ela é salva automaticamente."
     },
     "ja": {
       "Report a problem": "問題を報告",
@@ -892,7 +892,6 @@
       "Cancel": "キャンセル",
       "Saved ✔": "保存しました ✔",
       "Status: {s}": "状態: {s}",
-      "<b>Welcome!</b> This app reads League of Legends chat from your screen, translates it, and shows enemy cooldown timers from pings. It only looks at screen pixels: nothing touches the game. Run League in <b>windowed</b> or <b>borderless</b> mode (not full screen). Turning on <b>chat timestamps</b> (in game: {path}) helps the app find the chat, but is not required.<br><br>Pick your language and add a free translation key, then press Save. You can come back here from the tray icon at any time.": "<b>ようこそ!</b> このアプリは画面上のリーグ・オブ・レジェンドのチャットを読み取って翻訳し、ピンから敵のクールダウンタイマーを表示します。画面のピクセルを見るだけで、ゲームには一切触れません。LoLを<b>ウィンドウ</b>または<b>ボーダーレス</b>モードで起動し(フルスクリーン以外)。<b>チャットのタイムスタンプ</b>をオンにすると(ゲーム内: {path})チャットを見つけやすくなりますが、必須ではありません。<br><br>言語を選んで無料の翻訳キーを入れ、保存を押してください。トレイアイコンからいつでもここに戻れます。",
       "Report a problem…": "問題を報告…",
       "Minimise this window while you play. Closing it quits the app and removes the overlay. The tray icon (bottom right) brings it back.": "プレイ中はこのウィンドウを最小化してください。閉じるとアプリが終了し、オーバーレイも消えます。トレイアイコン(右下)からまた開けます。",
       "Messages already in this language are shown as they are.": "すでにこの言語のメッセージはそのまま表示されます。",
@@ -1040,7 +1039,6 @@
       "The button opens the list of Translators: press \"+ Create\" to open the form. Fill it in:\n• Subscription: the one you have.\n• Resource group: \"Create new\", any name (for example languagediff).\n• Region: the one closest to you (for example East US).\n• Name: any name nobody has used yet (for example languagediff-yourname).\n• Pricing tier: Free F0.\nThen press \"Review + create\", and \"Create\".": "ボタンで Translator の一覧が開きます。「+ Create」を押してフォームを開き、次のように入力します:\n• Subscription:お持ちのもの。\n• Resource group:「Create new」、名前は自由(例:languagediff)。\n• Region:一番近い地域(例:East US)。\n• Name:まだ誰も使っていない名前(例:languagediff-あなたの名前)。\n• Pricing tier:Free F0。\n最後に「Review + create」、そして「Create」を押します。",
       "Copy the key and the region": "キーとリージョンをコピー",
       "When it says \"Your deployment is complete\", press \"Go to resource\". Open \"Keys and Endpoint\" (in the menu on the left, under Resource Management). Copy KEY 1, and note the Location/Region (for example eastus): pick the same one below.": "「Your deployment is complete」と表示されたら「Go to resource」を押します。左のメニューのResource Managementにある「Keys and Endpoint」を開きます。KEY 1をコピーし、Location/Region(例:eastus)を控え、下で同じものを選びます。",
-      "The key goes into the settings and is tested there. Press Save in the settings to keep it.": "キーは設定に入り、そこでテストされます。保存するには設定で「保存」を押してください。",
       "Open this page": "このページを開く",
       "Paste it here": "ここに貼り付け",
       "How to get a free Azure key (2,000,000 characters every month), step by step": "無料のAzureキーの取り方(毎月2,000,000文字)、手順つき",
@@ -1126,7 +1124,9 @@
       "The game's chat is sent to this service once, when the game ends. It counts toward that service's usage.": "試合が終わると、試合のチャットがこのサービスに一度送られます。このサービスの使用量に含まれます。",
       "Chat summary": "チャットの要約",
       "Writing the summary of the game's chat…": "試合のチャットの要約を作成中…",
-      "No summary this time: {why}": "今回は要約がありません：{why}"
+      "No summary this time: {why}": "今回は要約がありません：{why}",
+      "<b>Welcome!</b> This app reads League of Legends chat from your screen, translates it, and shows enemy cooldown timers from pings. It only looks at screen pixels: nothing touches the game. Run League in <b>windowed</b> or <b>borderless</b> mode (not full screen). Turning on <b>chat timestamps</b> (in game: {path}) helps the app find the chat, but is not required.<br><br>Pick your language and add a free translation key. Changes save by themselves. You can come back here from the tray icon at any time.": "<b>ようこそ!</b> このアプリは画面上のリーグ・オブ・レジェンドのチャットを読み取って翻訳し、ピンから敵のクールダウンタイマーを表示します。画面のピクセルを見るだけで、ゲームには一切触れません。LoLを<b>ウィンドウ</b>または<b>ボーダーレス</b>モードで起動し(フルスクリーン以外)。<b>チャットのタイムスタンプ</b>をオンにすると(ゲーム内: {path})チャットを見つけやすくなりますが、必須ではありません。<br><br>言語を選んで無料の翻訳キーを入れてください。変更は自動で保存されます。トレイアイコンからいつでもここに戻れます。",
+      "The key goes into the settings and is tested there. It is saved automatically.": "キーは設定に入り、そこでテストされます。自動で保存されます。"
     },
     "zh": {
       "Report a problem": "报告问题",
@@ -1172,7 +1172,6 @@
       "Cancel": "取消",
       "Saved ✔": "已保存 ✔",
       "Status: {s}": "状态:{s}",
-      "<b>Welcome!</b> This app reads League of Legends chat from your screen, translates it, and shows enemy cooldown timers from pings. It only looks at screen pixels: nothing touches the game. Run League in <b>windowed</b> or <b>borderless</b> mode (not full screen). Turning on <b>chat timestamps</b> (in game: {path}) helps the app find the chat, but is not required.<br><br>Pick your language and add a free translation key, then press Save. You can come back here from the tray icon at any time.": "<b>欢迎!</b>这个应用会读取屏幕上的英雄联盟聊天并翻译,还能根据信号显示敌方冷却计时。它只看屏幕像素,完全不碰游戏。请用<b>窗口</b>或<b>无边框</b>模式运行英雄联盟(不要全屏)。打开<b>聊天时间戳</b>(游戏内:{path})能帮助应用找到聊天,但不是必须的。<br><br>选择你的语言并填入免费的翻译密钥,然后点保存。之后随时可以从托盘图标回到这里。",
       "Report a problem…": "报告问题…",
       "Minimise this window while you play. Closing it quits the app and removes the overlay. The tray icon (bottom right) brings it back.": "玩游戏时把这个窗口最小化即可。关闭它会退出应用并移除悬浮窗。托盘图标(右下角)可以重新打开它。",
       "Messages already in this language are shown as they are.": "已经是这种语言的消息会原样显示。",
@@ -1320,7 +1319,6 @@
       "The button opens the list of Translators: press \"+ Create\" to open the form. Fill it in:\n• Subscription: the one you have.\n• Resource group: \"Create new\", any name (for example languagediff).\n• Region: the one closest to you (for example East US).\n• Name: any name nobody has used yet (for example languagediff-yourname).\n• Pricing tier: Free F0.\nThen press \"Review + create\", and \"Create\".": "按钮会打开 Translator 列表:点“+ Create”打开表单。这样填写:\n• Subscription:你已有的订阅。\n• Resource group:选“Create new”,名字随意(例如 languagediff)。\n• Region:离你最近的区域(例如 East US)。\n• Name:一个还没人用过的名字(例如 languagediff-你的名字)。\n• Pricing tier:Free F0。\n然后点“Review + create”,再点“Create”。",
       "Copy the key and the region": "复制密钥和区域",
       "When it says \"Your deployment is complete\", press \"Go to resource\". Open \"Keys and Endpoint\" (in the menu on the left, under Resource Management). Copy KEY 1, and note the Location/Region (for example eastus): pick the same one below.": "出现“Your deployment is complete”时,点击“Go to resource”。打开“Keys and Endpoint”(左侧菜单的 Resource Management 下)。复制 KEY 1,并记下 Location/Region(例如 eastus),然后在下面选同一个。",
-      "The key goes into the settings and is tested there. Press Save in the settings to keep it.": "密钥会填入设置并在那里测试。要保留它,请在设置中点击保存。",
       "Open this page": "打开此页面",
       "Paste it here": "粘贴到这里",
       "How to get a free Azure key (2,000,000 characters every month), step by step": "如何获取免费的 Azure 密钥(每月 2,000,000 个字符),分步说明",
@@ -1406,7 +1404,9 @@
       "The game's chat is sent to this service once, when the game ends. It counts toward that service's usage.": "对局结束时，本局聊天会发送给这个服务一次，并计入该服务的用量。",
       "Chat summary": "聊天总结",
       "Writing the summary of the game's chat…": "正在撰写本局聊天的总结…",
-      "No summary this time: {why}": "这次没有总结：{why}"
+      "No summary this time: {why}": "这次没有总结：{why}",
+      "<b>Welcome!</b> This app reads League of Legends chat from your screen, translates it, and shows enemy cooldown timers from pings. It only looks at screen pixels: nothing touches the game. Run League in <b>windowed</b> or <b>borderless</b> mode (not full screen). Turning on <b>chat timestamps</b> (in game: {path}) helps the app find the chat, but is not required.<br><br>Pick your language and add a free translation key. Changes save by themselves. You can come back here from the tray icon at any time.": "<b>欢迎!</b>这个应用会读取屏幕上的英雄联盟聊天并翻译,还能根据信号显示敌方冷却计时。它只看屏幕像素,完全不碰游戏。请用<b>窗口</b>或<b>无边框</b>模式运行英雄联盟(不要全屏)。打开<b>聊天时间戳</b>(游戏内:{path})能帮助应用找到聊天,但不是必须的。<br><br>选择你的语言并填入免费的翻译密钥。更改会自动保存。之后随时可以从托盘图标回到这里。",
+      "The key goes into the settings and is tested there. It is saved automatically.": "密钥会填入设置并在那里测试。它会自动保存。"
     }
   }
 }

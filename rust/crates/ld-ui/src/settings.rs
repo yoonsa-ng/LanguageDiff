@@ -69,6 +69,9 @@ pub struct SettingsApp {
 
     // Transient UI state
     saved_flash_until: Option<Instant>,
+    /// autosave: the settings as last seen, and when they last changed (saved once they rest a moment)
+    last_seen_cfg: Value,
+    changed_at: Instant,
     confirm_quit: bool,
     allow_close_now: bool,
     show_deepl_key: bool,
@@ -161,6 +164,8 @@ impl SettingsApp {
             report: ReportState::default(),
             guide: KeyGuideState::default(),
             saved_flash_until: None,
+            last_seen_cfg: Value::Null, // set on the first frame
+            changed_at: Instant::now(),
             confirm_quit: false,
             allow_close_now: false,
             show_deepl_key: false,
@@ -225,6 +230,25 @@ impl SettingsApp {
         true
     }
 
+    /// Changes save themselves once the settings rest for a moment (so typing a key saves once, at the end).
+    /// Hotkeys that clash wait until they are fixed (the Hotkeys tab shows why).
+    fn autosave(&mut self, ctx: &egui::Context) {
+        const REST: std::time::Duration = std::time::Duration::from_millis(800);
+        if self.cfg != self.last_seen_cfg {
+            self.last_seen_cfg = self.cfg.clone();
+            self.changed_at = Instant::now();
+        }
+        if !self.is_dirty() {
+            return;
+        }
+        let waited = self.changed_at.elapsed();
+        if waited < REST {
+            ctx.request_repaint_after(REST - waited);
+        } else if self.validate_hotkeys().is_none() {
+            self.save_config();
+        }
+    }
+
     pub fn open_recap(&mut self, recap: Option<Recap>) {
         self.recap.show_recap(recap);
     }
@@ -244,8 +268,15 @@ impl SettingsApp {
             return false;
         }
         self.hotkey_error.clear();
-        if let Some(app) = self.cfg.get_mut("app").and_then(|v| v.as_object_mut()) {
-            app.insert("setup_done".to_string(), Value::Bool(true));
+        // the welcome note goes once a translation service has a key (settings save as they change, so not on the first save)
+        let tr = &self.cfg["translation"];
+        let has_key = ["deepl_api_key", "azure_key", "google_api_key", "ai_api_key", "ai2_api_key", "ai3_api_key"]
+            .iter()
+            .any(|k| !tr[*k].as_str().unwrap_or("").trim().is_empty());
+        if has_key {
+            if let Some(app) = self.cfg.get_mut("app").and_then(|v| v.as_object_mut()) {
+                app.insert("setup_done".to_string(), Value::Bool(true));
+            }
         }
         let ui_lang = self.cfg["app"]["ui_language"].as_str().unwrap_or("auto");
         set_language(ui_lang);
@@ -1960,6 +1991,7 @@ impl eframe::App for SettingsApp {
             install_fonts(ctx);
             self.fonts_installed = true;
         }
+        self.autosave(ctx);
 
         if let Some(mut tick) = self.on_tick.take() {
             tick(ctx, self);
@@ -2076,9 +2108,6 @@ impl eframe::App for SettingsApp {
                             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                         }
                     }
-                    if ui.button(t("Save")).clicked() {
-                        self.save_config();
-                    }
                 });
             });
             ui.horizontal(|ui| {
@@ -2117,7 +2146,7 @@ impl eframe::App for SettingsApp {
                 ui.group(|ui| {
                     ui.set_min_width(ui.available_width());
                     let welcome = t_fmt(
-                        "<b>Welcome!</b> This app reads League of Legends chat from your screen, translates it, and shows enemy cooldown timers from pings. It only looks at screen pixels: nothing touches the game. Run League in <b>windowed</b> or <b>borderless</b> mode (not full screen). Turning on <b>chat timestamps</b> (in game: {path}) helps the app find the chat, but is not required.<br><br>Pick your language and add a free translation key, then press Save. You can come back here from the tray icon at any time.",
+                        "<b>Welcome!</b> This app reads League of Legends chat from your screen, translates it, and shows enemy cooldown timers from pings. It only looks at screen pixels: nothing touches the game. Run League in <b>windowed</b> or <b>borderless</b> mode (not full screen). Turning on <b>chat timestamps</b> (in game: {path}) helps the app find the chat, but is not required.<br><br>Pick your language and add a free translation key. Changes save by themselves. You can come back here from the tray icon at any time.",
                         &[("path", "Esc -> Interface -> Chat -> Show Timestamps")],
                     );
                     ui_rich_html(ui, &welcome);

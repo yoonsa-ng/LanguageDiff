@@ -132,7 +132,7 @@ impl KeyGuideState {
                     });
                     ui.add_space(4.0);
                     ui.label(
-                        egui::RichText::new(t("The key goes into the settings and is tested there. Press Save in the settings to keep it."))
+                        egui::RichText::new(t("The key goes into the settings and is tested there. It is saved automatically."))
                             .small(),
                     );
                 });

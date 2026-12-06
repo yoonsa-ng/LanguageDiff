@@ -103,6 +103,11 @@ impl EngineHandle {
         }
     }
 
+    /// The engine thread ended without being told to stop (it only does that on a crash, or when a replay ends).
+    pub fn stopped_by_itself(&self) -> bool {
+        self.join.as_ref().is_some_and(|j| j.is_finished())
+    }
+
     pub fn stop(&mut self) {
         let _ = self.cmd_tx.send(EngineCommand::Stop);
         if let Some(j) = self.join.take() {
@@ -281,6 +286,11 @@ fn run_loop(
     event_tx: Sender<EngineEvent>,
     replay_mode: bool,
 ) {
+    // LD_CRASH_ENGINE_ONCE=1: the first engine crashes at once, to try the crash log and the restart
+    static CRASHED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if std::env::var_os("LD_CRASH_ENGINE_ONCE").is_some() && !CRASHED.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        panic!("test crash (LD_CRASH_ENGINE_ONCE)");
+    }
     set_scripts(&parse_scripts(&cfg));
     let t0 = Arc::new(Instant::now());
     let clk_src = t0.clone();

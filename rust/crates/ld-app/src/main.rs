@@ -346,6 +346,10 @@ struct AppRuntime {
     tray_rx: Receiver<TrayAction>,
     engine_rx: Receiver<EngineEvent>,
     engine_handle: EngineHandle,
+    /// for starting the engine again after a crash
+    engine_tx: Sender<EngineEvent>,
+    engine_restarts: u32,
+    replay: bool,
     ui_action_rx: mpsc::Receiver<UiAction>,
     book: Arc<PhraseBook>,
     paused: bool,
@@ -379,7 +383,47 @@ struct AppRuntime {
     pending_summary: bool,
 }
 
+/// The screen (or a replay video) for the engine; kept by the app so a new engine can be started on it.
+struct SharedSource(Arc<dyn FrameSource>);
+impl FrameSource for SharedSource {
+    fn size(&self) -> (usize, usize) {
+        self.0.size()
+    }
+    fn left_top(&self) -> (i32, i32) {
+        self.0.left_top()
+    }
+    fn grab(&self, rect: Option<(usize, usize, usize, usize)>) -> Frame {
+        self.0.grab(rect)
+    }
+    fn is_ended(&self) -> bool {
+        self.0.is_ended()
+    }
+    fn video_time(&self) -> Option<f64> {
+        self.0.video_time()
+    }
+}
+
 impl AppRuntime {
+    /// The engine stopped by itself (a crash; the panic hook logged it): start a new one on the same screen with the
+    /// current settings, so translation and timers come back. At most 5 times, so a crash that repeats does not loop.
+    fn restart_engine_if_crashed(&mut self) {
+        if self.replay || !self.engine_handle.stopped_by_itself() || self.engine_restarts >= 5 {
+            return;
+        }
+        self.engine_restarts += 1;
+        logger::error(&format!("engine stopped unexpectedly: starting it again ({} of 5)", self.engine_restarts));
+        self.engine_handle = EngineHandle::spawn(
+            self.cfg.clone(),
+            Box::new(SharedSource(self.source.clone())),
+            self.book.clone(),
+            self.engine_tx.clone(),
+            false,
+        );
+        if self.paused {
+            let _ = self.engine_handle.cmd_tx.send(EngineCommand::TogglePause);
+        }
+    }
+
     /// Something needs the settings window: the player asked for it, a recap came, or a game it was closed for ended.
     fn wants_window(&self) -> bool {
         self.pending_show_settings || self.pending_open_recap || self.pending_open_report
@@ -387,6 +431,7 @@ impl AppRuntime {
     }
 
     fn drain(&mut self, settings: Option<&mut SettingsApp>, ctx: Option<&egui::Context>) {
+        self.restart_engine_if_crashed();
         // 1. Engine events
         let mut latest_timers = None;
         while let Ok(ev) = self.engine_rx.try_recv() {
@@ -673,6 +718,11 @@ fn main() {
         args.replay.is_some(),
     );
     logger::info(&format!("Starting {APP_NAME} {VERSION}"));
+    // a crash in any thread goes into the log (the app has no console to print it to), so bug reports show it
+    std::panic::set_hook(Box::new(|info| {
+        let thread = std::thread::current();
+        logger::error(&format!("crash in thread {}: {info}", thread.name().unwrap_or("unnamed")));
+    }));
 
     set_below_normal();
     limit();
@@ -701,25 +751,6 @@ fn main() {
     } else {
         Arc::new(ScreenSource::new(mon_idx))
     };
-
-    struct SharedSource(Arc<dyn FrameSource>);
-    impl FrameSource for SharedSource {
-        fn size(&self) -> (usize, usize) {
-            self.0.size()
-        }
-        fn left_top(&self) -> (i32, i32) {
-            self.0.left_top()
-        }
-        fn grab(&self, rect: Option<(usize, usize, usize, usize)>) -> Frame {
-            self.0.grab(rect)
-        }
-        fn is_ended(&self) -> bool {
-            self.0.is_ended()
-        }
-        fn video_time(&self) -> Option<f64> {
-            self.0.video_time()
-        }
-    }
 
     let cfg_for_drag = Arc::new(Mutex::new(cfg.clone()));
     let cfg_drag_cb = cfg_for_drag.clone();
@@ -773,7 +804,7 @@ fn main() {
         cfg.clone(),
         Box::new(SharedSource(src.clone())),
         book.clone(),
-        engine_tx,
+        engine_tx.clone(),
         args.replay.is_some(),
     );
 
@@ -790,6 +821,9 @@ fn main() {
         tray_rx,
         engine_rx,
         engine_handle,
+        engine_tx,
+        engine_restarts: 0,
+        replay: args.replay.is_some(),
         ui_action_rx,
         book: book.clone(),
         paused: false,

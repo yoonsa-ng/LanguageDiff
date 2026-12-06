@@ -497,7 +497,10 @@ fn run_loop(
                     for (who, msg) in pushed {
                         let (src, _) = detect(&msg);
                         let (tr_text, tr_ok) = if base(&src) != target_base {
-                            let res = translator.translate(&msg);
+                            let res = match ld_core::prepare::lone_buenas(&msg, None) {
+                                Some(said) => translator.translate(said),
+                                None => translator.translate(&msg),
+                            };
                             if let Some(ref err) = translator.last_error {
                                 logger::warn(&format!("translation backend: {err}"));
                                 translator.last_error = None;
@@ -910,7 +913,11 @@ fn run_loop(
                         let src_b = base(&src_lang);
                         let tr_t0 = Instant::now();
                         let (tr_text, tr_ok) = if src_b != target_base {
-                            let res = translator.translate(&msg);
+                            let game_secs = (!ts.is_empty()).then(|| ld_core::dedupe::ts_secs(&ts));
+                            let res = match ld_core::prepare::lone_buenas(&msg, game_secs) {
+                                Some(said) => translator.translate(said),
+                                None => translator.translate(&msg),
+                            };
                             if let Some(ref err) = translator.last_error {
                                 logger::warn(&format!("translation backend: {err}"));
                                 translator.last_error = None;

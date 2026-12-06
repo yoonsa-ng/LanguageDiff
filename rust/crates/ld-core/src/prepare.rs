@@ -811,13 +811,19 @@ pub fn ko_normalise(text: &str) -> (String, String) {
     (core_final, emote.to_string())
 }
 
+/// A lone "buenas": a greeting early in the game or in the lobby ("hola"), and "nice ones" later ("buena"):
+/// the same word, told apart by the game clock (in seconds; None in the lobby). Google gave "hello good".
+pub fn lone_buenas(msg: &str, game_secs: Option<i32>) -> Option<&'static str> {
+    let t = msg.trim().to_lowercase();
+    if !matches!(t.trim_end_matches(['!', '.', ' ']), "buenas" | "buenass" | "buenaas" | "buenasss") {
+        return None;
+    }
+    Some(if game_secs.is_none_or(|s| s < 180) { "hola" } else { "buena" })
+}
+
 /// "el Ignite", "la Flash": an article and one game name is the name ("the Ignite" read oddly).
 fn bare_name_es(text: &str) -> String {
     let t = text.trim();
-    // a greeting on its own ("buenas" came back as "hello good")
-    if matches!(t.to_lowercase().trim_end_matches(['!', '.']), "buenas" | "buenass" | "buenaas") {
-        return "hola".to_string();
-    }
     if let Some((art, rest)) = t.split_once(' ') {
         let rest = rest.trim();
         if matches!(art.to_lowercase().as_str(), "el" | "la" | "los" | "las")

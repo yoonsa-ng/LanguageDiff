@@ -36,7 +36,11 @@ fn spanish_seen_in_a_game() {
     assert!(prep("incarreables", "es").contains("uncarryable"));
     assert!(prep("q incarreables alv", "es").contains("uncarryable"));
     assert!(prep("nole puse el ignite", "es").contains("no le puse el Ignite"));
-    assert_eq!(prep("buenas", "es"), "hola");
+    use ld_core::prepare::lone_buenas;
+    assert_eq!(lone_buenas("buenas", Some(30)), Some("hola"));
+    assert_eq!(lone_buenas("Buenas!", None), Some("hola")); // lobby
+    assert_eq!(lone_buenas("buenas", Some(591)), Some("buena")); // 09:51: "nice ones"
+    assert_eq!(lone_buenas("buenas jugadas", Some(591)), None);
     assert_eq!(ld_core::langdetect::detect("incarreables").0, "es");
     assert!(prep("voy top", "es").contains("I'm going top"));
 }

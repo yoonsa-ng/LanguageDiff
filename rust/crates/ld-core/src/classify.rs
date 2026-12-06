@@ -512,7 +512,14 @@ pub fn strip_stray(msg_in: &str) -> String {
     let rx2 = RX2.get_or_init(|| FancyRegex::new(r"^(?:il|l|\||1)\s+(?=[a-záéíóúñ])").unwrap());
     let rx3 = RX3.get_or_init(|| FancyRegex::new(r"(?<=\w) [:;](?=[a-záéíóúñ]{3,})").unwrap());
 
-    let mut msg = rx1.replace(msg_in, "").into_owned();
+    // a face the player typed (":V", ":D", ":c", ";)") keeps its colon: only a mark with space or text after it is noise
+    static FACE: OnceLock<FancyRegex> = OnceLock::new();
+    let face = FACE.get_or_init(|| FancyRegex::new(r"^[:;]['’-]?[vVDcC3pPoO()\[\]/|]+(?=\s|$)").unwrap());
+    let mut msg = if face.is_match(msg_in).unwrap_or(false) {
+        msg_in.to_string()
+    } else {
+        rx1.replace(msg_in, "").into_owned()
+    };
     msg = rx2.replace(&msg, "").into_owned();
     msg = rx3.replace_all(&msg, " ").into_owned();
 

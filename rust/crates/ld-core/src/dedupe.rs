@@ -186,7 +186,10 @@ impl LineTracker {
                 let glued_latin = Self::hangul_count(o_trim) >= 2
                     && !rest.starts_with(char::is_whitespace)
                     && Self::hangul_count(rest) == 0;
-                let marks_only = rest.chars().filter(|c| c.is_alphanumeric()).count() <= 1;
+                // ...or mostly marks with a letter or two ("V" -> "V——— / T7": the background read as text)
+                let alnum = rest.chars().filter(|c| c.is_alphanumeric()).count();
+                let marks = rest.chars().filter(|c| !c.is_alphanumeric() && !c.is_whitespace()).count();
+                let marks_only = alnum <= 1 || (marks >= 3 && marks > alnum);
                 if glued_latin || marks_only {
                     return false;
                 }

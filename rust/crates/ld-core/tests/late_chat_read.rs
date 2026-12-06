@@ -52,3 +52,32 @@ fn trailing_marks_do_not_replace_a_line() {
     }
     assert_eq!(shown, vec![good.to_string()]);
 }
+
+#[test]
+fn background_read_as_text_does_not_replace_a_line() {
+    // ":V" over snowy ground: first read "V", then "V——— / T7" (seen in a game, 2026-12-06)
+    let good = "24:11 [All] BroderFail (Trundle): V";
+    let junk = "24:11 [All] BroderFail (Trundle): V——— / T7";
+    let mut t = LineTracker::new(&["player"], || 0.0);
+    let mut shown = Vec::new();
+    for f in [good, junk, junk, junk] {
+        for l in t.update(&[line(f)]) {
+            shown.push(l.text);
+        }
+    }
+    assert_eq!(shown, vec![good.to_string()]);
+}
+
+#[test]
+fn a_real_longer_read_still_replaces() {
+    let short = "24:11 [All] BroderFail (Trundle): gg";
+    let long = "24:11 [All] BroderFail (Trundle): gg wp ez game";
+    let mut t = LineTracker::new(&["player"], || 0.0);
+    let mut shown = Vec::new();
+    for f in [short, long, long] {
+        for l in t.update(&[line(f)]) {
+            shown.push(l.text);
+        }
+    }
+    assert_eq!(shown.last().map(String::as_str), Some(long));
+}

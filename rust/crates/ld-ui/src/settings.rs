@@ -314,11 +314,11 @@ impl SettingsApp {
                     ),
                     Err(e) => {
                         let m = if e.contains("403") || e.contains("401") {
-                            t("✘ key not accepted")
+                            t("× key not accepted")
                         } else if e.contains("456") {
-                            t("✘ free characters used up")
+                            t("× free characters used up")
                         } else {
-                            format!("✘ {e}")
+                            format!("× {e}")
                         };
                         (false, m)
                     }
@@ -361,13 +361,13 @@ impl SettingsApp {
                         ],
                     )
                 } else if last_err.contains("401") || last_err.contains("403") {
-                    t("✘ key not accepted (or wrong region)")
+                    t("× key not accepted (or wrong region)")
                 } else if last_err.contains("403001") {
-                    t("✘ free characters used up")
+                    t("× free characters used up")
                 } else if !last_err.is_empty() {
-                    format!("✘ {last_err}")
+                    format!("× {last_err}")
                 } else {
-                    t("✘ key not accepted (or wrong region)")
+                    t("× key not accepted (or wrong region)")
                 };
                 let ok = ok && !out.is_empty();
                 let message = if ok { format!("{message} ({ms} ms)") } else { message };
@@ -380,7 +380,7 @@ impl SettingsApp {
                 return;
             }
             if ai.url().is_empty() {
-                self.ai_test_msg[slot] = t("✘ enter the service's address");
+                self.ai_test_msg[slot] = t("× enter the service's address");
                 return;
             }
             self.ai_testing[slot] = true;
@@ -404,13 +404,13 @@ impl SettingsApp {
                 let message = if ok && !out.is_empty() {
                     t_fmt("✔ works — “{src}” → “{out}” ({ms} ms)", &[("src", line), ("out", &out), ("ms", &ms)])
                 } else if last_err.contains("401") || last_err.contains("403") {
-                    t("✘ key not accepted")
+                    t("× key not accepted")
                 } else if last_err.contains("404") {
-                    t("✘ model or address not found")
+                    t("× model or address not found")
                 } else if !last_err.is_empty() {
-                    format!("✘ {last_err}")
+                    format!("× {last_err}")
                 } else {
-                    t("✘ no answer")
+                    t("× no answer")
                 };
                 let _ = tx.send(KeyTestResult { service: svc, ok: ok && !out.is_empty(), message });
             });
@@ -445,9 +445,9 @@ impl SettingsApp {
                         ],
                     )
                 } else if !last_err.is_empty() {
-                    format!("✘ {last_err}")
+                    format!("× {last_err}")
                 } else {
-                    t("✘ key not accepted")
+                    t("× key not accepted")
                 };
                 let ok = ok && !out.is_empty();
                 let message = if ok { format!("{message} ({ms} ms)") } else { message };

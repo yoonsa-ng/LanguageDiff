@@ -18,8 +18,9 @@ pub const VENDORS: &[(&str, &str, &str, &str, &[&str])] = &[
         "gemini",
         "Google Gemini",
         "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-        "gemini-2.5-flash",
-        &["gemini-2.5-flash", "gemini-2.5-pro"],
+        // gemini-2.5-* are closed to new users (2026-12)
+        "gemini-3.5-flash-lite",
+        &["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-flash-lite-latest"],
     ),
     (
         "deepseek",
@@ -41,7 +42,7 @@ pub const VENDORS: &[(&str, &str, &str, &str, &[&str])] = &[
         "OpenRouter",
         "https://openrouter.ai/api/v1/chat/completions",
         "deepseek/deepseek-v4.1-flash",
-        &["deepseek/deepseek-v4.1-flash", "anthropic/claude-haiku-5-5", "google/gemini-2.5-flash"],
+        &["deepseek/deepseek-v4.1-flash", "anthropic/claude-haiku-5-5", "google/gemini-3.5-flash-lite"],
     ),
     ("custom", "Other (OpenAI-compatible)", "", "", &[]),
 ];

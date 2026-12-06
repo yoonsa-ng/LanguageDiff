@@ -80,6 +80,9 @@ pub struct SettingsApp {
     azure_testing: bool,
     google_test_msg: String,
     google_testing: bool,
+    show_ai_key: bool,
+    ai_test_msg: String,
+    ai_testing: bool,
     test_rx: mpsc::Receiver<KeyTestResult>,
     test_tx: mpsc::Sender<KeyTestResult>,
 
@@ -164,6 +167,9 @@ impl SettingsApp {
             azure_testing: false,
             google_test_msg: String::new(),
             google_testing: false,
+            show_ai_key: false,
+            ai_test_msg: String::new(),
+            ai_testing: false,
             test_rx,
             test_tx,
             offline_checks,
@@ -360,6 +366,46 @@ impl SettingsApp {
                     message,
                 });
             });
+        } else if svc == "ai" {
+            let ai = ld_translate::ai::AiSettings::from_config(&cfg["translation"]);
+            if ai.key.is_empty() {
+                self.ai_test_msg = t("no key entered");
+                return;
+            }
+            if ai.url().is_empty() {
+                self.ai_test_msg = t("✘ enter the service's address");
+                return;
+            }
+            self.ai_testing = true;
+            self.ai_test_msg = t("testing…");
+            std::thread::spawn(move || {
+                let mut tr = Translator::new(
+                    vec!["ai".to_string()],
+                    String::new(),
+                    String::new(),
+                    String::new(),
+                    String::new(),
+                    "en".to_string(),
+                );
+                tr.ai = ai;
+                let line = "gg ez, el jungla no sabe jugar xd";
+                let start = Instant::now();
+                let (out, ok) = tr.translate(line);
+                let ms = start.elapsed().as_millis().to_string();
+                let last_err = tr.last_error.as_deref().unwrap_or("").to_string();
+                let message = if ok && !out.is_empty() {
+                    t_fmt("✔ works — “{src}” → “{out}” ({ms} ms)", &[("src", line), ("out", &out), ("ms", &ms)])
+                } else if last_err.contains("401") || last_err.contains("403") {
+                    t("✘ key not accepted")
+                } else if last_err.contains("404") {
+                    t("✘ model or address not found")
+                } else if !last_err.is_empty() {
+                    format!("✘ {last_err}")
+                } else {
+                    t("✘ no answer")
+                };
+                let _ = tx.send(KeyTestResult { service: "ai".to_string(), ok: ok && !out.is_empty(), message });
+            });
         } else if svc == "google" {
             let key = cfg["translation"]["google_api_key"].as_str().unwrap_or("").trim().to_string();
             if key.is_empty() {
@@ -416,6 +462,10 @@ impl SettingsApp {
                 "google" => {
                     self.google_testing = false;
                     self.google_test_msg = res.message;
+                }
+                "ai" => {
+                    self.ai_testing = false;
+                    self.ai_test_msg = res.message;
                 }
                 _ => {}
             }
@@ -805,7 +855,7 @@ impl SettingsApp {
                 .map(|a| a.iter().filter_map(|v| v.as_str().map(String::from)).collect())
                 .unwrap_or_else(|| vec!["azure".into(), "deepl".into(), "argos".into()]);
             // Ensure google / known items appear in order selector cleanly
-            let all_known = ["azure", "deepl", "google", "argos"];
+            let all_known = ["azure", "deepl", "google", "ai", "argos"];
             let mut order: Vec<String> = active.clone();
             for k in all_known {
                 if !order.iter().any(|x| x == k) {
@@ -820,12 +870,16 @@ impl SettingsApp {
                     "azure" => "Azure Translator".to_string(),
                     "deepl" => "DeepL".to_string(),
                     "google" => "Google Translate".to_string(),
+                    "ai" => t("AI model (your own key)"),
                     "argos" => t("Offline translator"),
                     other => other.to_string(),
                 };
                 ui.horizontal(|ui| {
                     if ui.checkbox(&mut enabled, label).changed() {
-                        if enabled && !active.iter().any(|x| x == svc) {
+                        if enabled && svc == "ai" && !active.iter().any(|x| x == svc) {
+                            // someone who sets up an AI model wants it to take the lines first
+                            active.insert(0, svc.clone());
+                        } else if enabled && !active.iter().any(|x| x == svc) {
                             active.push(svc.clone());
                         } else if !enabled {
                             active.retain(|x| x != svc);
@@ -1013,6 +1067,96 @@ impl SettingsApp {
             if ui.link(t("How to get a free Google Cloud Translate key (500,000 characters every month), step by step")).clicked() {
                 self.guide.open_for("google", "");
             }
+        });
+
+        ui.add_space(6.0);
+        // AI model with the user's own key, from a vendor they pick
+        ui.group(|ui| {
+            use ld_translate::ai::{vendor, VENDORS};
+            ui.set_min_width(ui.available_width());
+            ui.strong(t("AI model (your own key)"));
+            ui.label(
+                egui::RichText::new(t("Off unless you tick it in the list above. Each chat line, with player names, is sent to the company you pick, under that company's terms: read them. Some cheap plans keep or train on what you send, or don't allow other people's personal information."))
+                    .small()
+                    .weak(),
+            );
+            let tr_cfg = &mut self.cfg["translation"];
+            let mut vid = tr_cfg["ai_vendor"].as_str().unwrap_or("anthropic").to_string();
+            let before = vid.clone();
+            ui.horizontal(|ui| {
+                ui.label(t("Company:"));
+                egui::ComboBox::from_id_salt("settings_ai_vendor")
+                    .selected_text(if vendor(&vid).0 == "custom" { t("Other (OpenAI-compatible)") } else { vendor(&vid).1.to_string() })
+                    .width(240.0)
+                    .show_ui(ui, |ui| {
+                        for v in VENDORS {
+                            let name = if v.0 == "custom" { t("Other (OpenAI-compatible)") } else { v.1.to_string() };
+                            ui.selectable_value(&mut vid, v.0.to_string(), name);
+                        }
+                    });
+            });
+            if vid != before {
+                // another company's model names mean nothing here
+                tr_cfg["ai_model"] = Value::String(String::new());
+            }
+            tr_cfg["ai_vendor"] = Value::String(vid.clone());
+            let v = vendor(&vid);
+            if v.0 == "custom" {
+                ui.horizontal(|ui| {
+                    ui.label(t("Address:"));
+                    let mut url = tr_cfg["ai_base_url"].as_str().unwrap_or("").to_string();
+                    if ui
+                        .add(egui::TextEdit::singleline(&mut url).hint_text("https://…/v1").desired_width(300.0))
+                        .changed()
+                    {
+                        tr_cfg["ai_base_url"] = Value::String(url);
+                    }
+                });
+            }
+            ui.horizontal(|ui| {
+                ui.label(t("Model:"));
+                let mut model = tr_cfg["ai_model"].as_str().unwrap_or("").to_string();
+                let hint = if v.3.is_empty() { String::new() } else { v.3.to_string() };
+                if ui
+                    .add(egui::TextEdit::singleline(&mut model).hint_text(hint).desired_width(240.0))
+                    .changed()
+                {
+                    tr_cfg["ai_model"] = Value::String(model.clone());
+                }
+                if !v.4.is_empty() {
+                    egui::ComboBox::from_id_salt("settings_ai_model")
+                        .selected_text(t("choose…"))
+                        .show_ui(ui, |ui| {
+                            for m in v.4 {
+                                if ui.selectable_label(model == *m, *m).clicked() {
+                                    tr_cfg["ai_model"] = Value::String(m.to_string());
+                                }
+                            }
+                        });
+                }
+            });
+            ui.horizontal(|ui| {
+                ui.label(t("API key:"));
+                let mut key = self.cfg["translation"]["ai_api_key"].as_str().unwrap_or("").to_string();
+                if ui
+                    .add(egui::TextEdit::singleline(&mut key).password(!self.show_ai_key).desired_width(240.0))
+                    .changed()
+                {
+                    self.cfg["translation"]["ai_api_key"] = Value::String(key);
+                }
+                ui.checkbox(&mut self.show_ai_key, t("show"));
+                if ui.add_enabled(!self.ai_testing, egui::Button::new(t("Test"))).clicked() {
+                    self.spawn_key_test("ai");
+                }
+            });
+            if !self.ai_test_msg.is_empty() {
+                ui.add(egui::Label::new(&self.ai_test_msg).wrap());
+            }
+            ui.label(
+                egui::RichText::new(t("Better with slang and screen-reading mistakes, but slower than the services above: about a second per line with small models, more with large ones. When it fails or gives an answer that isn't a translation, the next service in the list takes over. The company bills your account."))
+                    .small()
+                    .weak(),
+            );
         });
 
         ui.add_space(6.0);

@@ -1,3 +1,4 @@
+pub mod ai;
 pub mod m2m_onnx;
 pub mod offline;
 pub mod opus_onnx;

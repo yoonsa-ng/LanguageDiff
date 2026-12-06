@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 
 use ld_core::gamelex;
 use ld_core::langdetect::{base, detect};
-use ld_core::languages::service_code;
+use ld_core::languages::{service_code, target_name};
 use ld_core::prepare::{jamo_message, keep_names, prepare, same_text, unmark};
 
 pub const DEEPL_CONTEXT: &str = "In-game chat from League of Legends between players from Latin America. Short, informal \
@@ -61,7 +61,11 @@ pub struct Translator {
     pub azure_key: String,
     pub azure_region: String,
     pub endpoints: Endpoints,
+    /// the AI model the user set up with their own key (backend "ai")
+    pub ai: crate::ai::AiSettings,
     agent: ureq::Agent,
+    /// AI models answer slower than translation services: their own, longer timeout
+    ai_agent: ureq::Agent,
     cache: HashMap<(String, String), String>,
     word_cache: HashMap<(String, String, String), Option<String>>,
     off_until: HashMap<String, f64>,
@@ -114,7 +118,9 @@ impl Translator {
             azure_key,
             azure_region,
             endpoints: Endpoints::default(),
+            ai: crate::ai::AiSettings::default(),
             agent,
+            ai_agent: crate::http_agent(Duration::from_secs(10), "LanguageDiff/1.0"),
             cache: HashMap::new(),
             word_cache: HashMap::new(),
             off_until: HashMap::new(),
@@ -137,14 +143,16 @@ impl Translator {
                     .collect()
             })
             .unwrap_or_else(|| vec!["azure".into(), "deepl".into(), "argos".into()]);
-        Self::new(
+        let mut tr = Self::new(
             backends,
             t["deepl_api_key"].as_str().unwrap_or("").to_string(),
             t["google_api_key"].as_str().unwrap_or("").to_string(),
             t["azure_key"].as_str().unwrap_or("").to_string(),
             t["azure_region"].as_str().unwrap_or("").to_string(),
             cfg["languages"]["target"].as_str().unwrap_or("en").to_string(),
-        )
+        );
+        tr.ai = crate::ai::AiSettings::from_config(t);
+        tr
     }
 
     pub fn set_endpoints(&mut self, endpoints: Endpoints) {
@@ -386,11 +394,37 @@ impl Translator {
         Ok(Some(ChainOutcome::Text(out)))
     }
 
+    fn call_ai(&mut self, text: &str, to: &str) -> Result<Option<ChainOutcome>, BackendError> {
+        let (url, headers, body) = crate::ai::request(&self.ai, target_name(to), text);
+        let mut req = self.ai_agent.post(&url).set("User-Agent", "LanguageDiff/1.0");
+        for (k, v) in &headers {
+            req = req.set(k, v);
+        }
+        let r: Value = match req.send_json(body) {
+            Ok(res) => res.into_json::<Value>().map_err(|e| BackendError::Other(e.to_string()))?,
+            Err(ureq::Error::Status(c, _)) => return Err(BackendError::HttpStatus(c)),
+            Err(ureq::Error::Transport(t)) => return Err(BackendError::Other(t.to_string())),
+        };
+        if !url.starts_with("http://127.0.0.1") {
+            ld_core::usage::add("ai", text.chars().count() as u64);
+        }
+        match crate::ai::read_reply(&self.ai, text, &r) {
+            crate::ai::Reply::Text(s) => Ok(Some(ChainOutcome::Text(s))),
+            crate::ai::Reply::Same => Ok(Some(ChainOutcome::Same)),
+            // declined or not a translation: the next service in the list takes the line
+            crate::ai::Reply::Unusable(why) => {
+                self.last_error = Some(format!("ai: {why}"));
+                Ok(None)
+            }
+        }
+    }
+
     fn online(&mut self, name: &str, text: &str, mut src: Option<&str>, to: &str) -> Result<Option<ChainOutcome>, BackendError> {
         let has_key = match name {
             "deepl" => !self.deepl_key.is_empty(),
             "azure" => !self.azure_key.is_empty(),
             "google" => !self.google_key.is_empty(),
+            "ai" => self.ai.ready(),
             _ => false,
         };
         if !has_key {
@@ -416,6 +450,7 @@ impl Translator {
             "deepl" => self.call_deepl(&prepared, src, to)?,
             "azure" => self.call_azure(&prepared, src, to)?,
             "google" => self.call_google(&prepared, src, to)?,
+            "ai" => self.call_ai(&prepared, to)?,
             _ => None,
         };
         match res {

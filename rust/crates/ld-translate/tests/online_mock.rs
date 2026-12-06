@@ -425,3 +425,41 @@ fn live_appdata_tls_translation_smoke() {
         "unexpected translation: {out:?}"
     );
 }
+
+#[test]
+fn ai_model_payload_reply_and_fallback() {
+    // an OpenAI-compatible service: "hola" is translated, "sure" gets a chatty answer (not a translation)
+    let (base, log) = spawn_mock_server(|req| {
+        let v: Value = serde_json::from_str(&req.body).unwrap_or(json!({}));
+        let line = v["messages"][1]["content"].as_str().unwrap_or("").to_string();
+        let answer = match line.as_str() {
+            "hola amigo" => "hello friend".to_string(),
+            "buenas noches" => "==".to_string(),
+            _ => "Sure! Here you go:\nhello\nAnything else?".to_string(),
+        };
+        (200, json!({"choices": [{"message": {"content": answer}, "finish_reason": "stop"}]}).to_string())
+    });
+    let mut tr = Translator::new(vec!["ai".into()], String::new(), String::new(), String::new(), String::new(), "en".into());
+    tr.ai = ld_translate::ai::AiSettings {
+        vendor: "custom".into(),
+        key: "test-key".into(),
+        model: "test-model".into(),
+        base_url: format!("{base}/v1"),
+    };
+    let (out, ok) = tr.translate("hola amigo");
+    assert!(ok);
+    assert_eq!(out, "hello friend");
+    assert_eq!(tr.used.as_deref(), Some("ai"));
+    let req = log.lock().unwrap()[0].clone();
+    assert_eq!(req.path, "/v1/chat/completions");
+    assert!(req.headers.iter().any(|(k, v)| k == "authorization" && v == "Bearer test-key"));
+    let body: Value = serde_json::from_str(&req.body).unwrap();
+    assert_eq!(body["model"], "test-model");
+    assert!(body["messages"][0]["content"].as_str().unwrap().contains("into English"));
+
+    // a chatty answer is not used: the line stays untranslated (no other service set up)
+    let (out, ok) = tr.translate("hola que tal estas hoy");
+    assert!(!ok);
+    assert_eq!(out, "hola que tal estas hoy");
+    assert!(tr.last_error.as_deref().unwrap_or("").contains("not a translation"));
+}

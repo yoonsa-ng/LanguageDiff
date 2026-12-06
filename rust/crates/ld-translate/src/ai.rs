@@ -139,6 +139,7 @@ pub fn lang_name(code: &str) -> Option<&'static str> {
         "ja" => "Japanese",
         "zh" | "zh-CN" | "zh-Hans" => "Chinese",
         "zh-TW" | "zh-Hant" => "Chinese (Traditional)",
+        "zh-Latn" => "Chinese pinyin",
         _ => return None,
     })
 }

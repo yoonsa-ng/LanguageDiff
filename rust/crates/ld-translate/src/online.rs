@@ -457,6 +457,10 @@ impl Translator {
         if !has_key {
             return Ok(None);
         }
+        // pinyin: only AI models read it (Google gives it back as it is, DeepL guesses wrong meanings)
+        if src == Some(ld_core::pinyin::CODE) && !name.starts_with("ai") {
+            return Ok(None);
+        }
         // an AI model can be given the line as written: it knows the slang and the game's names itself
         let (prepared, laugh) = if self.ai_for(name).is_some_and(|a| !a.lexicon) {
             (text.to_string(), String::new())
@@ -615,6 +619,15 @@ impl Translator {
         }
 
         let target = self.target.clone();
+        // pinyin made only of common chat words: the app's own list, before any AI model ("tou" is surrender
+        // in League chat; a model may read it as "steal")
+        if lang == ld_core::pinyin::CODE && base(&target) == "en" {
+            if let Some(g) = ld_core::pinyin::gloss(text) {
+                self.used = Some("lexicon".to_string());
+                self.cache.insert(cache_key, g.clone());
+                return (g, true);
+            }
+        }
         let outcome = if lang == "es" && base(&target) != "en" {
             let mut out: Option<ChainOutcome> = None;
             if let Some(ChainOutcome::Text(en)) = self.chain(text, Some("es"), "en", None, false) {

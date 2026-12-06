@@ -11,6 +11,7 @@ pub mod locale_ping;
 pub mod ort_env;
 pub mod paths;
 pub mod phrases;
+pub mod pinyin;
 pub mod prepare;
 pub mod timers;
 pub mod tone;

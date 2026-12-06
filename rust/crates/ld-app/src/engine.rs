@@ -926,7 +926,9 @@ fn run_loop(
                                 translation: if tr_ok { tr_text.clone() } else { String::new() },
                             });
                         }
+                        // (pinyin lines are not in the phrase recap: its cards are for words in the language's own script)
                         if cfg["translation"]["phrase_recap"].as_bool().unwrap_or(true)
+                            && src_lang != ld_core::pinyin::CODE
                             && src_b != target_base
                             && tr_ok
                         {

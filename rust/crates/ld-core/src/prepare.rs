@@ -813,6 +813,8 @@ pub fn prepare(text: &str, src: &str) -> (String, String) {
         "pt" => (gamelex::pt_normalise(text), String::new()),
         "ja" => gamelex::ja_normalise(text),
         "ru" => (gamelex::general(&gamelex::entities(text, src), src), String::new()),
+        // pinyin goes to the AI model as written
+        crate::pinyin::CODE => (text.to_string(), String::new()),
         _ => (gamelex::general(text, src), String::new()),
     }
 }

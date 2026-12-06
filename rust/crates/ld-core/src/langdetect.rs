@@ -201,6 +201,11 @@ pub fn detect(text: &str) -> (String, bool) {
         return ("pt".to_string(), true);
     }
 
+    // Chinese typed in pinyin ("women tou ba"): before the Latin-script guess, which calls it English
+    if crate::pinyin::is_pinyin(text) && (crate::pinyin::is_sure_pinyin(text) || !is_spanish(text)) {
+        return (crate::pinyin::CODE.to_string(), true);
+    }
+
     let (lang, p) = if words.len() >= 2 {
         langid_classify(&text.to_lowercase())
     } else {

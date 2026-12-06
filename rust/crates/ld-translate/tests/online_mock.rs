@@ -431,7 +431,7 @@ fn ai_model_payload_reply_and_fallback() {
     // an OpenAI-compatible service: "hola" is translated, "sure" gets a chatty answer (not a translation)
     let (base, log) = spawn_mock_server(|req| {
         let v: Value = serde_json::from_str(&req.body).unwrap_or(json!({}));
-        let line = v["messages"][1]["content"].as_str().unwrap_or("").to_string();
+        let line = v["messages"][1]["content"].as_str().unwrap_or("").trim_start_matches("(Spanish) ").to_string();
         let answer = match line.as_str() {
             "hola amigo" => "hello friend".to_string(),
             "buenas noches" => "==".to_string(),
@@ -455,6 +455,7 @@ fn ai_model_payload_reply_and_fallback() {
     assert!(req.headers.iter().any(|(k, v)| k == "authorization" && v == "Bearer test-key"));
     let body: Value = serde_json::from_str(&req.body).unwrap();
     assert_eq!(body["model"], "test-model");
+    assert_eq!(body["messages"][1]["content"], "(Spanish) hola amigo");
     assert!(body["messages"][0]["content"].as_str().unwrap().contains("into English"));
 
     // a chatty answer is not used: the line stays untranslated (no other service set up)

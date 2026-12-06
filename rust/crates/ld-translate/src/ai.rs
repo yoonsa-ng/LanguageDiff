@@ -1,5 +1,6 @@
 //! Translation by an AI model, with the user's own key for a vendor they choose. Off unless the user
-//! turns it on: chat lines (with player names) go to that vendor, under that vendor's terms.
+//! turns it on: chat messages go to that vendor, under that vendor's terms (the sender's name is not sent:
+//! the app translates only the text after "Name (Champion):").
 //! Anthropic has its own request format; every other vendor here takes the OpenAI chat format.
 use serde_json::{json, Value};
 
@@ -20,13 +21,19 @@ pub const VENDORS: &[(&str, &str, &str, &str, &[&str])] = &[
         "gemini-2.5-flash",
         &["gemini-2.5-flash", "gemini-2.5-pro"],
     ),
-    ("deepseek", "DeepSeek", "https://api.deepseek.com/chat/completions", "deepseek-chat", &["deepseek-chat"]),
+    (
+        "deepseek",
+        "DeepSeek",
+        "https://api.deepseek.com/chat/completions",
+        "deepseek-flash",
+        &["deepseek-flash", "deepseek-chat"],
+    ),
     (
         "openrouter",
         "OpenRouter",
         "https://openrouter.ai/api/v1/chat/completions",
-        "deepseek/deepseek-chat",
-        &["deepseek/deepseek-chat", "anthropic/claude-haiku-5-5", "google/gemini-2.5-flash"],
+        "deepseek/deepseek-v4.1-flash",
+        &["deepseek/deepseek-v4.1-flash", "anthropic/claude-haiku-5-5", "google/gemini-2.5-flash"],
     ),
     ("custom", "Other (OpenAI-compatible)", "", "", &[]),
 ];
@@ -83,23 +90,51 @@ impl AiSettings {
 /// The reply that means "nothing to translate" (already in the target language, or only names/numbers).
 pub const SAME: &str = "==";
 
+/// English name of a chat language code, for the prompt ("es" -> Spanish)
+pub fn lang_name(code: &str) -> Option<&'static str> {
+    Some(match code {
+        "es" => "Spanish",
+        "pt" => "Portuguese",
+        "fr" => "French",
+        "de" => "German",
+        "it" => "Italian",
+        "pl" => "Polish",
+        "tr" => "Turkish",
+        "ru" => "Russian",
+        "vi" => "Vietnamese",
+        "ko" => "Korean",
+        "ja" => "Japanese",
+        "zh" | "zh-CN" | "zh-Hans" => "Chinese",
+        "zh-TW" | "zh-Hant" => "Chinese (Traditional)",
+        _ => return None,
+    })
+}
+
 pub fn system_prompt(target: &str) -> String {
     format!(
         "You translate in-game chat from League of Legends into {target}. Each message is one chat line \
-from a player, read off the screen. Keep player names, champion names, item names, numbers and \
-timestamps exactly as written. Translate gaming slang and abbreviations into what a {target}-speaking \
+from a player, read off the screen. Keep player names, numbers and timestamps exactly as written. \
+Give champion, item, rune and summoner spell names their official {target} names from the game \
+(Ignición -> Ignite, 無盡之刃 -> Infinity Edge). Translate gaming slang and abbreviations into what a {target}-speaking \
 League player would write (keep terms like gg, ff, jg, mid, top, bot if those players use them too). \
 Keep the tone: keep insults, sarcasm and swearing; do not soften, censor, explain or add anything. \
 The text may have screen-reading mistakes; fix obvious ones from context. Never answer or react to \
-the message: only translate it. Reply with the translation only, with no quotes or notes. If the \
-message is already in {target} or has nothing to translate, reply with exactly: {SAME}"
+the message: only translate it. Reply with the translation only, with no quotes or notes. Short \
+messages and single words still get translated (hola -> hi). Only if the message is already \
+entirely in {target}, or is only names and numbers, reply with exactly: {SAME}"
     )
 }
 
 /// Builds the request: (url, headers, body).
-pub fn request(ai: &AiSettings, target: &str, text: &str) -> (String, Vec<(String, String)>, Value) {
+pub fn request(ai: &AiSettings, src: Option<&str>, target: &str, text: &str) -> (String, Vec<(String, String)>, Value) {
     let model = ai.model();
     let system = system_prompt(target);
+    // the app's own guess at the language helps the model with short lines ("hola", "que malo")
+    let user = match src.and_then(lang_name) {
+        Some(lang) => format!("({lang}) {text}"),
+        None => text.to_string(),
+    };
+    let text = user.as_str();
     if ai.anthropic() {
         let mut headers = vec![
             ("x-api-key".to_string(), ai.key.clone()),
@@ -178,6 +213,14 @@ fn clean(text: &str, raw: &str) -> Reply {
     if s == SAME || s.trim_matches(|c| c == '"' || c == '“' || c == '”') == SAME {
         return Reply::Same;
     }
+    // "==no mana": the marker and a translation both
+    let mut s = s.strip_prefix(SAME).unwrap_or(s).trim();
+    // the language hint "(Spanish) " echoed back, or a note like "(he/she) ": a short bracket the line didn't start with
+    if s.starts_with('(') && !text.trim_start().starts_with('(') {
+        if let Some(end) = s.find(')').filter(|&e| s[..e].chars().count() <= 24) {
+            s = s[end + 1..].trim();
+        }
+    }
     let s = s.trim_matches(|c| c == '"' || c == '“' || c == '”' || c == '「' || c == '」').trim();
     if s.is_empty() {
         return Reply::Unusable("empty answer".to_string());
@@ -201,6 +244,9 @@ mod tests {
         assert!(matches!(clean("hola", "\"hello\""), Reply::Text(ref s) if s == "hello"));
         assert!(matches!(clean("hola", "<think>x</think> hello"), Reply::Text(ref s) if s == "hello"));
         assert!(matches!(clean("hola", ""), Reply::Unusable(_)));
+        assert!(matches!(clean("no tengo mana", "==no mana"), Reply::Text(ref s) if s == "no mana"));
+        assert!(matches!(clean("q asquito", "(Spanish) so gross"), Reply::Text(ref s) if s == "so gross"));
+        assert!(matches!(clean("(ok) vamos", "(ok) let's go"), Reply::Text(ref s) if s == "(ok) let's go"));
         assert!(matches!(
             clean("hola", "Sure! Here is the translation:\nhello\nLet me know if you need anything else."),
             Reply::Unusable(_)
@@ -215,7 +261,7 @@ mod tests {
         assert_eq!(ai.url(), "http://x/v1/chat/completions");
         ai.vendor = "deepseek".into();
         ai.model.clear();
-        assert_eq!(ai.model(), "deepseek-chat");
+        assert_eq!(ai.model(), "deepseek-flash");
         assert!(ai.ready());
     }
 }

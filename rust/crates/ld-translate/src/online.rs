@@ -64,7 +64,8 @@ pub struct Translator {
     /// the AI model the user set up with their own key (backend "ai")
     pub ai: crate::ai::AiSettings,
     agent: ureq::Agent,
-    /// AI models answer slower than translation services: their own, longer timeout
+    /// AI models answer slower than translation services: their own, longer timeout (5 s: a chat line
+    /// is stale after that, and a slow model then gives the line to the next service)
     ai_agent: ureq::Agent,
     cache: HashMap<(String, String), String>,
     word_cache: HashMap<(String, String, String), Option<String>>,
@@ -120,7 +121,7 @@ impl Translator {
             endpoints: Endpoints::default(),
             ai: crate::ai::AiSettings::default(),
             agent,
-            ai_agent: crate::http_agent(Duration::from_secs(10), "LanguageDiff/1.0"),
+            ai_agent: crate::http_agent(Duration::from_secs(5), "LanguageDiff/1.0"),
             cache: HashMap::new(),
             word_cache: HashMap::new(),
             off_until: HashMap::new(),
@@ -394,8 +395,8 @@ impl Translator {
         Ok(Some(ChainOutcome::Text(out)))
     }
 
-    fn call_ai(&mut self, text: &str, to: &str) -> Result<Option<ChainOutcome>, BackendError> {
-        let (url, headers, body) = crate::ai::request(&self.ai, target_name(to), text);
+    fn call_ai(&mut self, text: &str, src: Option<&str>, to: &str) -> Result<Option<ChainOutcome>, BackendError> {
+        let (url, headers, body) = crate::ai::request(&self.ai, src, target_name(to), text);
         let mut req = self.ai_agent.post(&url).set("User-Agent", "LanguageDiff/1.0");
         for (k, v) in &headers {
             req = req.set(k, v);
@@ -410,6 +411,12 @@ impl Translator {
         }
         match crate::ai::read_reply(&self.ai, text, &r) {
             crate::ai::Reply::Text(s) => Ok(Some(ChainOutcome::Text(s))),
+            // models sometimes call a short foreign line "nothing to translate" ("de nada"): when the app
+            // already knows the line is in another language, the next service takes it
+            crate::ai::Reply::Same if src.is_some_and(|s| base(s) != base(to)) && text.chars().any(char::is_alphabetic) => {
+                self.last_error = Some("ai: left a foreign line untranslated".to_string());
+                Ok(None)
+            }
             crate::ai::Reply::Same => Ok(Some(ChainOutcome::Same)),
             // declined or not a translation: the next service in the list takes the line
             crate::ai::Reply::Unusable(why) => {
@@ -450,7 +457,7 @@ impl Translator {
             "deepl" => self.call_deepl(&prepared, src, to)?,
             "azure" => self.call_azure(&prepared, src, to)?,
             "google" => self.call_google(&prepared, src, to)?,
-            "ai" => self.call_ai(&prepared, to)?,
+            "ai" => self.call_ai(&prepared, src, to)?,
             _ => None,
         };
         match res {

@@ -246,7 +246,6 @@
       "Pictures included: {n} of the chat box, each with one of the overlay.": "포함되는 사진: 채팅창 {n}장, 각각 오버레이 사진과 함께.",
       "Show the pictures": "사진 보기",
       "AI model (your own key)": "AI 모델 (본인 키)",
-      "Off unless you tick it in the list above. Each chat line, with player names, is sent to the company you pick, under that company's terms: read them. Some cheap plans keep or train on what you send, or don't allow other people's personal information.": "위 목록에서 체크해야만 켜집니다. 채팅 한 줄 한 줄이 플레이어 이름과 함께 선택한 회사로 전송되며, 그 회사의 약관이 적용됩니다. 약관을 꼭 읽어 보세요. 일부 저렴한 요금제는 보낸 내용을 보관하거나 학습에 쓰고, 다른 사람의 개인 정보 전송을 허용하지 않습니다.",
       "Company:": "회사:",
       "Other (OpenAI-compatible)": "기타 (OpenAI 호환)",
       "Address:": "주소:",
@@ -256,7 +255,8 @@
       "✘ enter the service's address": "✘ 서비스 주소를 입력하세요",
       "✔ works — “{src}” → “{out}” ({ms} ms)": "✔ 작동함 — “{src}” → “{out}” ({ms} ms)",
       "✘ model or address not found": "✘ 모델 또는 주소를 찾을 수 없음",
-      "✘ no answer": "✘ 응답 없음"
+      "✘ no answer": "✘ 응답 없음",
+      "Off unless you tick it in the list above. Each chat message is sent to the company you pick, under that company's terms: read them. The sender's name is not sent, but a name typed in a message is. Some cheap plans keep or train on what you send.": "위 목록에서 체크해야만 켜집니다. 채팅 메시지가 선택한 회사로 전송되며, 그 회사의 약관이 적용됩니다. 약관을 꼭 읽어 보세요. 보낸 사람의 이름은 전송되지 않지만, 메시지 안에 쓴 이름은 전송됩니다. 일부 저렴한 요금제는 보낸 내용을 보관하거나 학습에 사용합니다."
     },
     "es": {
       "Report a problem": "Reportar un problema",
@@ -496,7 +496,6 @@
       "Pictures included: {n} of the chat box, each with one of the overlay.": "Imágenes incluidas: {n} del chat, cada una con una del overlay.",
       "Show the pictures": "Ver las imágenes",
       "AI model (your own key)": "Modelo de IA (tu propia clave)",
-      "Off unless you tick it in the list above. Each chat line, with player names, is sent to the company you pick, under that company's terms: read them. Some cheap plans keep or train on what you send, or don't allow other people's personal information.": "Desactivado salvo que lo marques en la lista de arriba. Cada línea del chat, con los nombres de los jugadores, se envía a la empresa que elijas, bajo sus condiciones: léelas. Algunos planes baratos guardan lo que envías o lo usan para entrenar, o no permiten datos personales de otras personas.",
       "Company:": "Empresa:",
       "Other (OpenAI-compatible)": "Otra (compatible con OpenAI)",
       "Address:": "Dirección:",
@@ -506,7 +505,8 @@
       "✘ enter the service's address": "✘ escribe la dirección del servicio",
       "✔ works — “{src}” → “{out}” ({ms} ms)": "✔ funciona — “{src}” → “{out}” ({ms} ms)",
       "✘ model or address not found": "✘ no se encontró el modelo o la dirección",
-      "✘ no answer": "✘ sin respuesta"
+      "✘ no answer": "✘ sin respuesta",
+      "Off unless you tick it in the list above. Each chat message is sent to the company you pick, under that company's terms: read them. The sender's name is not sent, but a name typed in a message is. Some cheap plans keep or train on what you send.": "Desactivado salvo que lo marques en la lista de arriba. Cada mensaje del chat se envía a la empresa que elijas, bajo sus condiciones: léelas. El nombre de quien escribe no se envía, pero un nombre escrito dentro del mensaje sí. Algunos planes baratos guardan lo que envías o lo usan para entrenar."
     },
     "pt": {
       "Report a problem": "Reportar um problema",
@@ -746,7 +746,6 @@
       "Pictures included: {n} of the chat box, each with one of the overlay.": "Imagens incluídas: {n} do chat, cada uma com uma do overlay.",
       "Show the pictures": "Ver as imagens",
       "AI model (your own key)": "Modelo de IA (sua própria chave)",
-      "Off unless you tick it in the list above. Each chat line, with player names, is sent to the company you pick, under that company's terms: read them. Some cheap plans keep or train on what you send, or don't allow other people's personal information.": "Desativado, a menos que você marque na lista acima. Cada linha do chat, com os nomes dos jogadores, é enviada para a empresa que você escolher, sob os termos dela: leia-os. Alguns planos baratos guardam o que você envia ou usam para treinamento, ou não permitem dados pessoais de outras pessoas.",
       "Company:": "Empresa:",
       "Other (OpenAI-compatible)": "Outra (compatível com OpenAI)",
       "Address:": "Endereço:",
@@ -756,7 +755,8 @@
       "✘ enter the service's address": "✘ digite o endereço do serviço",
       "✔ works — “{src}” → “{out}” ({ms} ms)": "✔ funciona — “{src}” → “{out}” ({ms} ms)",
       "✘ model or address not found": "✘ modelo ou endereço não encontrado",
-      "✘ no answer": "✘ sem resposta"
+      "✘ no answer": "✘ sem resposta",
+      "Off unless you tick it in the list above. Each chat message is sent to the company you pick, under that company's terms: read them. The sender's name is not sent, but a name typed in a message is. Some cheap plans keep or train on what you send.": "Desativado, a menos que você marque na lista acima. Cada mensagem do chat é enviada para a empresa que você escolher, sob os termos dela: leia-os. O nome de quem escreveu não é enviado, mas um nome digitado na mensagem é. Alguns planos baratos guardam o que você envia ou usam para treinamento."
     },
     "ja": {
       "Report a problem": "問題を報告",
@@ -996,7 +996,6 @@
       "Pictures included: {n} of the chat box, each with one of the overlay.": "含まれる画像：チャット欄 {n} 枚、それぞれにオーバーレイの画像付き。",
       "Show the pictures": "画像を表示",
       "AI model (your own key)": "AIモデル（自分のキー）",
-      "Off unless you tick it in the list above. Each chat line, with player names, is sent to the company you pick, under that company's terms: read them. Some cheap plans keep or train on what you send, or don't allow other people's personal information.": "上のリストでチェックしない限りオフです。チャットの各行はプレイヤー名ごと、選んだ会社に送られ、その会社の規約が適用されます。必ず規約を読んでください。安いプランの中には、送った内容を保存・学習に使うものや、他人の個人情報を送ることを認めていないものがあります。",
       "Company:": "会社：",
       "Other (OpenAI-compatible)": "その他（OpenAI互換）",
       "Address:": "アドレス：",
@@ -1006,7 +1005,8 @@
       "✘ enter the service's address": "✘ サービスのアドレスを入力してください",
       "✔ works — “{src}” → “{out}” ({ms} ms)": "✔ 動作します — 「{src}」→「{out}」（{ms} ms）",
       "✘ model or address not found": "✘ モデルまたはアドレスが見つかりません",
-      "✘ no answer": "✘ 応答なし"
+      "✘ no answer": "✘ 応答なし",
+      "Off unless you tick it in the list above. Each chat message is sent to the company you pick, under that company's terms: read them. The sender's name is not sent, but a name typed in a message is. Some cheap plans keep or train on what you send.": "上のリストでチェックしない限りオフです。チャットのメッセージは選んだ会社に送られ、その会社の規約が適用されます。必ず規約を読んでください。送信者の名前は送られませんが、メッセージ内に書かれた名前は送られます。安いプランの中には、送った内容を保存したり学習に使ったりするものがあります。"
     },
     "zh": {
       "Report a problem": "报告问题",
@@ -1246,7 +1246,6 @@
       "Pictures included: {n} of the chat box, each with one of the overlay.": "包含的图片：聊天框 {n} 张，每张都附有一张悬浮窗图片。",
       "Show the pictures": "查看图片",
       "AI model (your own key)": "AI 模型（使用自己的密钥）",
-      "Off unless you tick it in the list above. Each chat line, with player names, is sent to the company you pick, under that company's terms: read them. Some cheap plans keep or train on what you send, or don't allow other people's personal information.": "除非在上面的列表中勾选，否则不会启用。每一行聊天（包括玩家名字）都会发送给你选择的公司，并受该公司条款约束，请务必阅读。一些便宜的套餐会保存或用你发送的内容训练模型，或不允许发送他人的个人信息。",
       "Company:": "公司：",
       "Other (OpenAI-compatible)": "其他（兼容 OpenAI）",
       "Address:": "地址：",
@@ -1256,7 +1255,8 @@
       "✘ enter the service's address": "✘ 请输入服务地址",
       "✔ works — “{src}” → “{out}” ({ms} ms)": "✔ 可以使用 — “{src}” → “{out}”（{ms} 毫秒）",
       "✘ model or address not found": "✘ 找不到模型或地址",
-      "✘ no answer": "✘ 没有回应"
+      "✘ no answer": "✘ 没有回应",
+      "Off unless you tick it in the list above. Each chat message is sent to the company you pick, under that company's terms: read them. The sender's name is not sent, but a name typed in a message is. Some cheap plans keep or train on what you send.": "除非在上面的列表中勾选，否则不会启用。每条聊天消息都会发送给你选择的公司，并受该公司条款约束，请务必阅读。发送者的名字不会被发送，但消息里写到的名字会。一些便宜的套餐会保存或用你发送的内容训练模型。"
     }
   }
 }

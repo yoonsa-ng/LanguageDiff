@@ -293,7 +293,10 @@ impl SettingsApp {
                     String::new(),
                     "en".to_string(),
                 );
-                let msg = match tr.deepl_usage() {
+                let start = Instant::now();
+                let usage = tr.deepl_usage();
+                let ms = start.elapsed().as_millis();
+                let msg = match usage {
                     Ok((used, limit)) => (
                         true,
                         if limit > 0 {
@@ -319,7 +322,7 @@ impl SettingsApp {
                 let _ = tx.send(KeyTestResult {
                     service: "deepl".to_string(),
                     ok: msg.0,
-                    message: msg.1,
+                    message: if msg.0 { format!("{} ({ms} ms)", msg.1) } else { msg.1 },
                 });
             });
         } else if svc == "azure" {
@@ -340,7 +343,9 @@ impl SettingsApp {
                     region,
                     "en".to_string(),
                 );
+                let start = Instant::now();
                 let (out, ok) = tr.translate("hola");
+                let ms = start.elapsed().as_millis();
                 let last_err = tr.last_error.as_deref().unwrap_or("");
                 let message = if ok && !out.is_empty() {
                     let used = ld_core::usage::get("azure");
@@ -360,11 +365,9 @@ impl SettingsApp {
                 } else {
                     t("✘ key not accepted (or wrong region)")
                 };
-                let _ = tx.send(KeyTestResult {
-                    service: "azure".to_string(),
-                    ok: ok && !out.is_empty(),
-                    message,
-                });
+                let ok = ok && !out.is_empty();
+                let message = if ok { format!("{message} ({ms} ms)") } else { message };
+                let _ = tx.send(KeyTestResult { service: "azure".to_string(), ok, message });
             });
         } else if svc == "ai" {
             let ai = ld_translate::ai::AiSettings::from_config(&cfg["translation"]);
@@ -423,7 +426,9 @@ impl SettingsApp {
                     String::new(),
                     "en".to_string(),
                 );
+                let start = Instant::now();
                 let (out, ok) = tr.translate("hola");
+                let ms = start.elapsed().as_millis();
                 let last_err = tr.last_error.as_deref().unwrap_or("");
                 let message = if ok && !out.is_empty() {
                     let used = ld_core::usage::get("google");
@@ -439,11 +444,9 @@ impl SettingsApp {
                 } else {
                     t("✘ key not accepted")
                 };
-                let _ = tx.send(KeyTestResult {
-                    service: "google".to_string(),
-                    ok: ok && !out.is_empty(),
-                    message,
-                });
+                let ok = ok && !out.is_empty();
+                let message = if ok { format!("{message} ({ms} ms)") } else { message };
+                let _ = tx.send(KeyTestResult { service: "google".to_string(), ok, message });
             });
         }
     }
@@ -1076,7 +1079,7 @@ impl SettingsApp {
             ui.set_min_width(ui.available_width());
             ui.strong(t("AI model (your own key)"));
             ui.label(
-                egui::RichText::new(t("Off unless you tick it in the list above. Each chat line, with player names, is sent to the company you pick, under that company's terms: read them. Some cheap plans keep or train on what you send, or don't allow other people's personal information."))
+                egui::RichText::new(t("Off unless you tick it in the list above. Each chat message is sent to the company you pick, under that company's terms: read them. The sender's name is not sent, but a name typed in a message is. Some cheap plans keep or train on what you send."))
                     .small()
                     .weak(),
             );

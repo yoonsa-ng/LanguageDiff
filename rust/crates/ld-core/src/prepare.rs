@@ -134,7 +134,8 @@ pub fn lol_terms_es() -> &'static HashMap<&'static str, &'static str> {
             ("tiltea", "tilts"), ("tilteado", "tilted"), ("supp", "support"), ("sup", "support"),
             ("jg", "jungler"), ("jungla", "jungle"), ("mid", "mid"), ("bot", "bot"), ("top", "top"),
             ("adc", "ADC"), ("ff", "surrender"), ("afk", "AFK"), ("lag", "LAG"), ("ult", "ultimate"),
-            ("flash", "Flash"), ("kitear", "kite"), ("kiteando", "kiting"), ("tankear", "tank"),
+            ("flash", "Flash"), ("ignite", "Ignite"), ("exhaust", "Exhaust"), ("cleanse", "Cleanse"),
+            ("barrier", "Barrier"), ("teleport", "Teleport"), ("kitear", "kite"), ("kiteando", "kiting"), ("tankear", "tank"),
             ("tankeando", "tanking"), ("pokear", "poke"), ("pokeando", "poking"), ("baitear", "bait"),
             ("baiteando", "baiting"), ("smitear", "smite"), ("flashear", "flash"), ("flasheo", "flashed"),
             ("farmeo", "farm"), ("farmeando", "farming"), ("pusheo", "push"), ("pusheando", "pushing"),
@@ -805,9 +806,24 @@ pub fn ko_normalise(text: &str) -> (String, String) {
     (core_final, emote.to_string())
 }
 
+/// "el Ignite", "la Flash": an article and one game name is the name ("the Ignite" read oddly).
+fn bare_name_es(text: &str) -> String {
+    let t = text.trim();
+    if let Some((art, rest)) = t.split_once(' ') {
+        let rest = rest.trim();
+        if matches!(art.to_lowercase().as_str(), "el" | "la" | "los" | "las")
+            && rest.chars().next().is_some_and(char::is_uppercase)
+            && !rest.contains(' ')
+        {
+            return rest.to_string();
+        }
+    }
+    text.to_string()
+}
+
 pub fn prepare(text: &str, src: &str) -> (String, String) {
     match src {
-        "es" => (gamelex::general(&gamelex::entities(&normalise(text), "es"), "es"), String::new()),
+        "es" => (bare_name_es(&gamelex::general(&gamelex::entities(&normalise(text), "es"), "es")), String::new()),
         "ko" => ko_normalise(text),
         "zh" | "zh-TW" => (gamelex::zh_normalise(text), String::new()),
         "pt" => (gamelex::pt_normalise(text), String::new()),

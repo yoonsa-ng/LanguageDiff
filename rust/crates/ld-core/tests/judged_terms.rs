@@ -20,3 +20,13 @@ fn chinese_and_korean_terms() {
     assert!(prep("下去囉笨馬渣zzz", "zh-TW").contains("Malzahar"));
     assert!(prep("바론득", "ko").contains("got Baron"));
 }
+
+#[test]
+fn spanish_spell_names() {
+    // an article and one game name is just the name
+    assert_eq!(prep("el ignite", "es"), "Ignite");
+    assert_eq!(prep("la flash", "es"), "Flash");
+    assert_eq!(prep("sin ignite", "es"), "sin Ignite");
+    assert!(prep("tiene exhaust", "es").contains("Exhaust"));
+    assert_eq!(prep("el jungla es malo", "es"), "el jungle es malo");
+}

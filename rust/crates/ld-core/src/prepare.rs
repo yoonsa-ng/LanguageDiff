@@ -105,7 +105,7 @@ pub fn slang_es() -> &'static HashMap<&'static str, &'static str> {
     static MAP: OnceLock<HashMap<&'static str, &'static str>> = OnceLock::new();
     MAP.get_or_init(|| {
         [
-            ("q", "que"), ("yotengo", "yo tengo"), ("xq", "porque"), ("pq", "porque"), ("porq", "porque"), ("pk", "porque"),
+            ("q", "que"), ("pdo", "pedo"), ("yotengo", "yo tengo"), ("xq", "porque"), ("pq", "porque"), ("porq", "porque"), ("pk", "porque"),
             ("tmb", "también"), ("tb", "también"), ("x", "por"), ("d", "de"), ("k", "que"), ("ke", "que"),
             ("toy", "estoy"), ("ta", "está"), ("tas", "estás"), ("toi", "estoy"), ("vrg", "verga"),
             ("alv", "a la verga"), ("ntp", "no te preocupes"), ("nmms", "no mames"), ("nms", "no mames"),
@@ -154,6 +154,9 @@ pub fn lol_terms_es() -> &'static HashMap<&'static str, &'static str> {
             ("lineas", "lanes"), ("líneas", "lanes"), ("pokeo", "poke"), ("flameando", "flaming"), ("flamear", "flame"),
             ("flameas", "flame"), ("matakrakens", "Kraken Slayer"), ("ignición", "Ignite"),
             ("ignicion", "Ignite"),
+            // agreed by several AI judges (2026-12-06)
+            ("mamera", "pain in the ass"), ("wacho", "dude"), ("tanke", "tank"), ("papeo", "wreck"),
+            ("tiremos", "let's go in"), ("vendio", "sold out"), ("vendió", "sold out"),
         ]
         .into_iter()
         .collect()
@@ -435,6 +438,7 @@ pub fn ko_slang_pairs() -> &'static Vec<(&'static str, &'static str)> {
             ("핑을 안봐", "doesn't look at the pings"), ("핑을 안 봐", "doesn't look at the pings"),
             ("핑 안봐", "doesn't look at the pings"), ("핑 좀 봐", "look at the pings"), ("핑 봐", "look at the pings"),
             ("갱 좀", "gank please"), ("갱 와", "come gank"), ("갱와", "come gank"), ("갱감", "going to gank"), ("갱 감", "going to gank"),
+            ("바론득", "got Baron"),
             ("갱 안와", "doesn't come gank"), ("갱은 안와", "doesn't come gank"),
             ("갱도 안와", "doesn't even come gank"), ("갱도 안 오냐", "won't even come gank"),
             ("씹네", "ignores me"), ("씹냐", "are you ignoring me"), ("씹지 마", "don't ignore me"),

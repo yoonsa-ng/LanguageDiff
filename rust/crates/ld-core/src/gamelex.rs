@@ -48,6 +48,7 @@ pub fn nick_ko() -> Vec<(&'static str, &'static str)> {
 
 pub fn nick_zh() -> Vec<(&'static str, &'static str)> {
     vec![
+        ("馬渣", "Malzahar"), ("马渣", "Malzahar"), ("汎", "Vayne"),
         ("瞎子", "Lee Sin"), ("剑圣", "Master Yi"), ("蛮王", "Tryndamere"), ("寒冰", "Ashe"),
         ("卡牌", "Twisted Fate"), ("发条", "Orianna"), ("男枪", "Graves"), ("女枪", "Miss Fortune"),
         ("石头人", "Malphite"), ("机器人", "Blitzcrank"), ("日女", "Leona"), ("皇子", "Jarvan IV"),
@@ -90,6 +91,9 @@ pub fn zh_slang() -> Vec<(&'static str, &'static str)> {
         ("压人", "pressure them"), ("壓人", "pressure them"), ("毒瘤", "cancer"), ("走A", "orb walk"),
         ("走a", "orb walk"), ("跑速", "move speed"), ("物理防禦", "Armor"), ("物理防御", "Armor"),
         ("魔法防禦", "Magic Resist"), ("魔法防御", "Magic Resist"),
+        // agreed by several AI judges (2026-12-06)
+        ("趕緊投", "let's surrender"), ("赶紧投", "let's surrender"), ("投吧", "let's surrender"),
+        ("快投", "surrender now"), ("魔法攻擊", "Ability Power"), ("魔法攻击", "Ability Power"),
     ]
 }
 
@@ -116,6 +120,8 @@ pub fn champ_short() -> Vec<(&'static str, &'static str)> {
         ("asol", "Aurelion Sol"), ("tk", "Tahm Kench"), ("kaisa", "Kai'Sa"), ("velkoz", "Vel'Koz"),
         ("reksai", "Rek'Sai"), ("khazix", "Kha'Zix"), ("kogmaw", "Kog'Maw"), ("malza", "Malzahar"),
         ("kata", "Katarina"),
+        // agreed by several AI judges (2026-12-06)
+        ("kcata", "Katarina"), ("ramus", "Rammus"),
     ]
 }
 
@@ -155,6 +161,9 @@ pub fn general_map() -> &'static HashMap<String, String> {
             ("zhonya", "Zhonya's Hourglass"), ("zhonyas", "Zhonya's Hourglass"),
             ("1v9", "carry the whole team"), ("solo bolo", "one-on-one fight"),
             ("hardstuck", "stuck at this rank"), ("smurf", "smurf"),
+            // agreed by several AI judges (2026-12-06): Spanish chat
+            ("cota de espina", "Thornmail"), ("que le den", "screw it"), ("de amadres", "a ton"),
+            ("power spyke", "power spike"),
         ];
         let mut m: HashMap<String, String> = base.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
         for (k, v) in champ_short() {

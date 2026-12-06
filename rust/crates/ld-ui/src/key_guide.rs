@@ -182,7 +182,7 @@ fn guide_steps(service: &str) -> Vec<(String, String, Option<&'static str>)> {
             (
                 t("See which AI services are free right now"),
                 t("Free plans come and go. This list is kept up to date by its makers and shows each service's free limits. For a first key, two easy ones are Google Gemini (step 2) and OpenRouter (step 3): pick one. Free plans have a daily limit, and some use what you send to improve their models: read the plan's terms."),
-                Some("https://github.com/cheahjs/free-llm-api-resources"),
+                Some("https://github.com/mnfst/awesome-free-llm-apis"),
             ),
             (
                 t("Google Gemini: make a free key"),

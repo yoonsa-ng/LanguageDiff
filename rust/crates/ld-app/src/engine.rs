@@ -518,6 +518,18 @@ fn run_loop(
                     )));
                     let raw_lines = read_lobby_lines(&crop, cl_rect.3, threads);
                     let pushed = lobby_chat.push_lines(&raw_lines);
+                    if !pushed.is_empty() {
+                        // what the lobby reader saw, for bug reports: the picture (same setting as in game) and
+                        // each line as it was split into name and message
+                        let now_l = t0.elapsed().as_secs_f64();
+                        if cfg["chat_pictures"].as_bool().unwrap_or(true) && now_l - last_pic >= 3.0 {
+                            crate::chat_pics::save(&crop);
+                            last_pic = now_l;
+                        }
+                        for (n, m, _) in &raw_lines {
+                            logger::info(&format!("LOBBYREAD {n} | {m}"));
+                        }
+                    }
                     let target_base = base(cfg["languages"]["target"].as_str().unwrap_or("en"));
                     for (who, msg) in pushed {
                         let (src, _) = detect(&msg);

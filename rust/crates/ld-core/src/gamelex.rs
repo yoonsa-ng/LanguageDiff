@@ -116,7 +116,7 @@ pub fn champ_short() -> Vec<(&'static str, &'static str)> {
         ("wu", "Wukong"), ("wuk", "Wukong"), ("monkeyking", "Wukong"), ("ww", "Warwick"),
         ("xin", "Xin Zhao"), ("xz", "Xin Zhao"), ("xer", "Xerath"), ("yas", "Yasuo"),
         ("yasou", "Yasuo"), ("yi", "Master Yi"), ("yor", "Yorick"), ("zil", "Zilean"),
-        ("daren", "Darius"), ("mumu", "Amumu"), ("teeto", "Teemo"), ("lb", "LeBlanc"), ("gp", "Gangplank"),
+        ("daren", "Garen"), ("mumu", "Amumu"), ("teeto", "Teemo"), ("lb", "LeBlanc"), ("gp", "Gangplank"),
         ("asol", "Aurelion Sol"), ("tk", "Tahm Kench"), ("kaisa", "Kai'Sa"), ("velkoz", "Vel'Koz"),
         ("reksai", "Rek'Sai"), ("khazix", "Kha'Zix"), ("kogmaw", "Kog'Maw"), ("malza", "Malzahar"),
         ("kata", "Katarina"),
@@ -677,7 +677,11 @@ pub fn whole_in(text: &str, target: &str) -> Option<&'static str> {
             vec![
                 (Regex::new(r"(?i)^(?:so+|super|totally|very)\s+wor+th(?:\s+it)?[\s!?.~—–-]*$").unwrap(), "개이득"),
                 (Regex::new(r"(?i)^wor+th(?:\s+it)?[\s!?.~—–-]*$").unwrap(), "이득"),
-                (Regex::new(r"(?i)^wha+t+[\s!?.]*$").unwrap(), "뭐?"),
+                // feeding someone in League is making them strong: 키우다, not 먹이를 주다
+                (Regex::new(r"(?i)^(?:why|y|wtf)\s+(?:did|do|would)?\s*(?:you|u|ya)\s+(?:keep\s+)?(?:feed|feeding|fed|int|inting)\s+(?:him|her|them|it|\w+)[\s!?.]*$").unwrap(), "왜 이리 키웠어"),
+                (Regex::new(r"(?i)^(?:pls\s+|please\s+)?stop\s+(?:feeding|feed|inting)(?:\s+(?:him|her|them|it|\w+))?(?:\s+(?:pls|please))?[\s!.]*$").unwrap(), "그만 좀 키워"),
+                (Regex::new(r"(?i)^(?:dont|don't|do\s+not|pls\s+dont|pls\s+don't)\s+(?:feed|int)(?:\s+(?:him|her|them|it|\w+))?[\s!.]*$").unwrap(), "키워주지 마"),
+                (Regex::new(r"(?i)^(?:he|she|they)(?:'?s|\s+is|\s+are|\s+r)\s+(?:so\s+|super\s+|too\s+)?fed[\s!.]*$").unwrap(), "걔 엄청 컸어"),
                 (Regex::new(r"(?i)^(?:let'?s\s+)?go\s+(?:drag|dragon|drake)[\s!.]*$").unwrap(), "용 가자"),
                 (Regex::new(r"(?i)^(?:let'?s\s+)?go\s+(?:baron|nash|nashor)[\s!.]*$").unwrap(), "바론 가자"),
                 (Regex::new(r"(?i)^(?:let'?s\s+)?go\s+(?:herald|harold)[\s!.]*$").unwrap(), "전령 가자"),
@@ -782,15 +786,8 @@ fn jargon(key: &str) -> &'static [(&'static str, &'static str)] {
     }
 }
 
-/// One-word names that are also everyday English: only written as the name (capitalised) are they the name.
-const EVERYDAY: &[&str] = &[
-    "Aurora", "Bard", "Boots", "Brand", "Briar", "Cruelty", "Cull", "Dagger", "Eclipse", "Ghost", "Graves",
-    "Heal", "Hubris", "Karma", "Kindred", "Locke", "Mel", "Phage", "Pickaxe", "Poppy", "Redemption", "Rumble",
-    "Sheen", "Smolder", "Talon", "Terminus", "Thresh", "Twitch", "Vex", "Vi", "Zeal", "Zephyr",
-];
-
 /// An English chat line going into another language: champions, summoner spells and items with a one-word name,
-/// in any case ("this varus", "no flash"), and game words ("carry") are put in that language's own word before
+/// in any case, since chat is rarely capitalised ("this varus", "no flash", "heal me"), and game words ("carry") are put in that language's own word before
 /// translating. A translator reads "varus" as a medical word (내반증) and "flash" as a camera flash (플래시);
 /// the localising after translation only catches a name the translator left in English.
 pub fn names_in(text: &str, target: &str) -> String {
@@ -832,7 +829,6 @@ pub fn names_in(text: &str, target: &str) -> String {
         .replace_all(text, |c: &regex::Captures| {
             let w = &c[1];
             match t.by_low.get(&w.to_lowercase()) {
-                Some((name, _)) if EVERYDAY.contains(&name.as_str()) && w != name => w.to_string(),
                 Some((_, said)) => said.clone(),
                 None => w.to_string(),
             }

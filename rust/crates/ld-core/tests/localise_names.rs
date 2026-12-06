@@ -34,9 +34,8 @@ fn champions_and_game_words_from_a_na_game() {
     assert_eq!(names_in("daddy will carry", "ko"), "daddy will 캐리");
     assert_eq!(names_in("why did you feed him", "ko"), "why did you 피딩 him");
     assert_eq!(names_in("Conqueror Darius is good", "ko"), "정복자 다리우스 is good");
-    // everyday words stay unless written as the name
-    assert_eq!(names_in("heal me", "ko"), "heal me");
-    assert_eq!(names_in("the bard was great", "ko"), "the bard was great");
-    assert_ne!(names_in("Thresh hook", "ko"), "Thresh hook");
-    assert_eq!(names_in("thresh", "ko"), "thresh");
+    // names that are also English words count as names too: nobody capitalises in chat
+    assert_eq!(names_in("heal me", "ko"), "회복 me");
+    assert_ne!(names_in("thresh hook", "ko"), "thresh hook");
+    assert_eq!(names_in("bardic", "ko"), "bardic");
 }

@@ -149,6 +149,11 @@ pub fn lol_terms_es() -> &'static HashMap<&'static str, &'static str> {
             ("carreame", "carry me"), ("rushea", "rush"), ("suppo", "support"), ("split", "split push"),
             ("oneshot", "one-shot"), ("focusear", "focus"), ("focuseen", "focus"), ("dragon", "dragon"),
             ("heraldo", "Herald"),
+            // from the AI-judged comparison of services (2026-12)
+            ("wr", "win rate"), ("jgs", "junglers"), ("supps", "supports"), ("linea", "lane"), ("línea", "lane"),
+            ("lineas", "lanes"), ("líneas", "lanes"), ("pokeo", "poke"), ("flameando", "flaming"), ("flamear", "flame"),
+            ("flameas", "flame"), ("matakrakens", "Kraken Slayer"), ("ignición", "Ignite"),
+            ("ignicion", "Ignite"),
         ]
         .into_iter()
         .collect()
@@ -429,7 +434,7 @@ pub fn ko_slang_pairs() -> &'static Vec<(&'static str, &'static str)> {
             ("핑을 안보네", "ignores the pings"), ("핑을 안 보네", "ignores the pings"), ("핑 안보네", "ignores the pings"),
             ("핑을 안봐", "doesn't look at the pings"), ("핑을 안 봐", "doesn't look at the pings"),
             ("핑 안봐", "doesn't look at the pings"), ("핑 좀 봐", "look at the pings"), ("핑 봐", "look at the pings"),
-            ("갱 좀", "gank please"), ("갱 와", "come gank"), ("갱와", "come gank"),
+            ("갱 좀", "gank please"), ("갱 와", "come gank"), ("갱와", "come gank"), ("갱감", "going to gank"), ("갱 감", "going to gank"),
             ("갱 안와", "doesn't come gank"), ("갱은 안와", "doesn't come gank"),
             ("갱도 안와", "doesn't even come gank"), ("갱도 안 오냐", "won't even come gank"),
             ("씹네", "ignores me"), ("씹냐", "are you ignoring me"), ("씹지 마", "don't ignore me"),

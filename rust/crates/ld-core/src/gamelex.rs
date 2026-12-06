@@ -86,6 +86,10 @@ pub fn zh_slang() -> Vec<(&'static str, &'static str)> {
         ("秒退", "dodge (leave champ select)"), ("绝活", "one-trick"), ("本命", "main champion"),
         ("补位", "fill"), ("换位", "swap roles"), ("换线", "swap lanes"), ("净化", "Cleanse"),
         ("虚弱", "Exhaust"), ("治疗", "Heal"), ("屏障", "Barrier"),
+        // from the AI-judged comparison of services (2026-12); traditional forms too (Taiwan chat)
+        ("压人", "pressure them"), ("壓人", "pressure them"), ("毒瘤", "cancer"), ("走A", "orb walk"),
+        ("走a", "orb walk"), ("跑速", "move speed"), ("物理防禦", "Armor"), ("物理防御", "Armor"),
+        ("魔法防禦", "Magic Resist"), ("魔法防御", "Magic Resist"),
     ]
 }
 
@@ -110,7 +114,8 @@ pub fn champ_short() -> Vec<(&'static str, &'static str)> {
         ("yasou", "Yasuo"), ("yi", "Master Yi"), ("yor", "Yorick"), ("zil", "Zilean"),
         ("mumu", "Amumu"), ("teeto", "Teemo"), ("lb", "LeBlanc"), ("gp", "Gangplank"),
         ("asol", "Aurelion Sol"), ("tk", "Tahm Kench"), ("kaisa", "Kai'Sa"), ("velkoz", "Vel'Koz"),
-        ("reksai", "Rek'Sai"), ("khazix", "Kha'Zix"), ("kogmaw", "Kog'Maw"),
+        ("reksai", "Rek'Sai"), ("khazix", "Kha'Zix"), ("kogmaw", "Kog'Maw"), ("malza", "Malzahar"),
+        ("kata", "Katarina"),
     ]
 }
 

@@ -29,6 +29,14 @@ pub const VENDORS: &[(&str, &str, &str, &str, &[&str])] = &[
         &["deepseek-flash", "deepseek-chat"],
     ),
     (
+        // free plan: 1,000 requests a day, 30 a minute (2026-12)
+        "groq",
+        "Groq",
+        "https://api.groq.com/openai/v1/chat/completions",
+        "qwen/qwen3.8-27b",
+        &["qwen/qwen3.8-27b", "openai/gpt-oss-20b", "openai/gpt-oss-120b"],
+    ),
+    (
         "openrouter",
         "OpenRouter",
         "https://openrouter.ai/api/v1/chat/completions",
@@ -144,8 +152,9 @@ League player would write (keep terms like gg, ff, jg, mid, top, bot if those pl
 Keep the tone: keep insults, sarcasm and swearing; do not soften, censor, explain or add anything. \
 The text may have screen-reading mistakes; fix obvious ones from context. Never answer or react to \
 the message: only translate it. Reply with the translation only, with no quotes or notes. Short \
-messages and single words still get translated (hola -> hi). Only if the message is already \
-entirely in {target}, or is only names and numbers, reply with exactly: {SAME}"
+messages and single words still get translated (hola -> hi), and so do game words written in \
+another language (物理防禦146 -> Armor 146). Only if the message is already entirely in {target}, \
+or is only player names and numbers, reply with exactly: {SAME}"
     )
 }
 

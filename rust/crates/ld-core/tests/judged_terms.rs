@@ -75,3 +75,24 @@ fn worth_in_korean() {
     assert_eq!(whole_in("not worth it", "ko"), None);
     assert_eq!(whole_in("worth", "es"), None);
 }
+
+#[test]
+fn whole_lines_from_a_na_game_in_korean() {
+    use ld_core::gamelex::whole_in;
+    use ld_core::prepare::prepare;
+    assert_eq!(whole_in("worth———?", "ko"), Some("이득"));
+    assert_eq!(whole_in("worrth", "ko"), Some("이득"));
+    assert_eq!(whole_in("WHAT", "ko"), Some("뭐?"));
+    assert_eq!(whole_in("go dragon", "ko"), Some("용 가자"));
+    assert_eq!(whole_in("sup diff", "ko"), Some("서폿 차이"));
+    assert_eq!(whole_in("what do you want", "ko"), None);
+    assert_eq!(prepare("sup diff", "en").0, "support diff");
+    assert_eq!(prepare("conq daren is good", "en").0, "Conqueror Darius is good");
+}
+
+#[test]
+fn champion_typos_are_not_recap_phrases() {
+    // "daren" (Darius) showed up as a phrase to learn
+    assert!(ld_core::gamelex::general_map().contains_key("daren"));
+    assert_eq!(ld_core::prepare::prepare("hes mad", "en").0, "hes angry");
+}

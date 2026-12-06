@@ -116,7 +116,7 @@ pub fn champ_short() -> Vec<(&'static str, &'static str)> {
         ("wu", "Wukong"), ("wuk", "Wukong"), ("monkeyking", "Wukong"), ("ww", "Warwick"),
         ("xin", "Xin Zhao"), ("xz", "Xin Zhao"), ("xer", "Xerath"), ("yas", "Yasuo"),
         ("yasou", "Yasuo"), ("yi", "Master Yi"), ("yor", "Yorick"), ("zil", "Zilean"),
-        ("mumu", "Amumu"), ("teeto", "Teemo"), ("lb", "LeBlanc"), ("gp", "Gangplank"),
+        ("daren", "Darius"), ("mumu", "Amumu"), ("teeto", "Teemo"), ("lb", "LeBlanc"), ("gp", "Gangplank"),
         ("asol", "Aurelion Sol"), ("tk", "Tahm Kench"), ("kaisa", "Kai'Sa"), ("velkoz", "Vel'Koz"),
         ("reksai", "Rek'Sai"), ("khazix", "Kha'Zix"), ("kogmaw", "Kog'Maw"), ("malza", "Malzahar"),
         ("kata", "Katarina"),
@@ -173,6 +173,7 @@ pub fn general_map() -> &'static HashMap<String, String> {
             ("imo", "in my opinion"), ("wdym", "what do you mean"),
             // "im going ad" came out as "going to advertise" (광고하러): the build words, spelled out
             ("ad", "attack damage"), ("ap", "ability power"), ("ad carry", "ADC"), ("supp", "support"),
+            ("sup", "support"), ("conq", "Conqueror"), ("mad", "angry"),
         ];
         let mut m: HashMap<String, String> = base.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
         for (k, v) in champ_short() {
@@ -674,8 +675,17 @@ pub fn whole_in(text: &str, target: &str) -> Option<&'static str> {
     let table = match target.split('-').next().unwrap_or(target) {
         "ko" => KO_RX.get_or_init(|| {
             vec![
-                (Regex::new(r"(?i)^(?:so+|super|totally|very)\s+worth(?:\s+it)?[!.~]*$").unwrap(), "개이득"),
-                (Regex::new(r"(?i)^worth(?:\s+it)?[!.~]*$").unwrap(), "이득"),
+                (Regex::new(r"(?i)^(?:so+|super|totally|very)\s+wor+th(?:\s+it)?[\s!?.~—–-]*$").unwrap(), "개이득"),
+                (Regex::new(r"(?i)^wor+th(?:\s+it)?[\s!?.~—–-]*$").unwrap(), "이득"),
+                (Regex::new(r"(?i)^wha+t+[\s!?.]*$").unwrap(), "뭐?"),
+                (Regex::new(r"(?i)^(?:let'?s\s+)?go\s+(?:drag|dragon|drake)[\s!.]*$").unwrap(), "용 가자"),
+                (Regex::new(r"(?i)^(?:let'?s\s+)?go\s+(?:baron|nash|nashor)[\s!.]*$").unwrap(), "바론 가자"),
+                (Regex::new(r"(?i)^(?:let'?s\s+)?go\s+(?:herald|harold)[\s!.]*$").unwrap(), "전령 가자"),
+                (Regex::new(r"(?i)^top\s+diff[\s!.]*$").unwrap(), "탑 차이"),
+                (Regex::new(r"(?i)^(?:jg|jgl|jungle|jungler)\s+diff[\s!.]*$").unwrap(), "정글 차이"),
+                (Regex::new(r"(?i)^mid\s+diff[\s!.]*$").unwrap(), "미드 차이"),
+                (Regex::new(r"(?i)^(?:adc|bot|ad)\s+diff[\s!.]*$").unwrap(), "원딜 차이"),
+                (Regex::new(r"(?i)^(?:sup|supp|support)\s+diff[\s!.]*$").unwrap(), "서폿 차이"),
             ]
         }),
         _ => return None,
@@ -759,26 +769,73 @@ pub fn localise(text: &str, target: &str) -> String {
     })
 }
 
-/// An English chat line going into another language: summoner spells written in lower case ("no flash") are put
-/// in that language's client name before translating. A translator reads "flash" as a camera flash (플래시);
-/// the localising after translation only catches "Flash" when the translator left it in English.
-pub fn spells_in(text: &str, target: &str) -> String {
-    static RX: OnceLock<Regex> = OnceLock::new();
+/// Game words a translator takes in their everyday sense, with the word players of that language use.
+fn jargon(key: &str) -> &'static [(&'static str, &'static str)] {
+    match key {
+        // seen in a game (2026-12-06): "carry" came back as 안아줄게 (carry in arms), "feed him" as 먹이를 줬어
+        "ko" => &[
+            ("carry", "캐리"), ("carrying", "캐리"), ("carried", "캐리"), ("carries", "캐리"),
+            ("conqueror", "정복자"), ("feed", "피딩"), ("feeding", "피딩"), ("feeder", "피더"),
+            ("gank", "갱"), ("ganked", "갱 당함"), ("ganking", "갱"),
+        ],
+        _ => &[],
+    }
+}
+
+/// One-word names that are also everyday English: only written as the name (capitalised) are they the name.
+const EVERYDAY: &[&str] = &[
+    "Aurora", "Bard", "Boots", "Brand", "Briar", "Cruelty", "Cull", "Dagger", "Eclipse", "Ghost", "Graves",
+    "Heal", "Hubris", "Karma", "Kindred", "Locke", "Mel", "Phage", "Pickaxe", "Poppy", "Redemption", "Rumble",
+    "Sheen", "Smolder", "Talon", "Terminus", "Thresh", "Twitch", "Vex", "Vi", "Zeal", "Zephyr",
+];
+
+/// An English chat line going into another language: champions, summoner spells and items with a one-word name,
+/// in any case ("this varus", "no flash"), and game words ("carry") are put in that language's own word before
+/// translating. A translator reads "varus" as a medical word (내반증) and "flash" as a camera flash (플래시);
+/// the localising after translation only catches a name the translator left in English.
+pub fn names_in(text: &str, target: &str) -> String {
+    struct NamesIn {
+        rx: Regex,
+        by_low: HashMap<String, (String, String)>,
+    }
+    static CACHE: OnceLock<std::sync::Mutex<HashMap<String, Option<&'static NamesIn>>>> = OnceLock::new();
     let key = to_key(target);
     if key == "en" || key.is_empty() {
         return text.to_string();
     }
-    let Some(t) = to_names(&key) else {
+    let found = {
+        let mut cache = CACHE.get_or_init(Default::default).lock().unwrap();
+        *cache.entry(key.clone()).or_insert_with(|| {
+            let mut by_low: HashMap<String, (String, String)> = HashMap::new();
+            if let Some(t) = to_names(&key) {
+                for (name, said) in &t.names {
+                    if !name.contains(' ') && !name.contains('\'') && name.chars().count() >= 2 {
+                        by_low.insert(name.to_lowercase(), (name.clone(), said.clone()));
+                    }
+                }
+            }
+            for (w, said) in jargon(&key) {
+                by_low.insert(w.to_string(), (w.to_string(), said.to_string()));
+            }
+            if by_low.is_empty() {
+                return None;
+            }
+            let alt = alt_pattern(by_low.keys().map(|s| s.as_str()));
+            let rx = Regex::new(&format!(r"(?i)\b({alt})\b")).ok()?;
+            Some(&*Box::leak(Box::new(NamesIn { rx, by_low })))
+        })
+    };
+    let Some(t) = found else {
         return text.to_string();
     };
-    let rx = RX.get_or_init(|| {
-        Regex::new(r"(?i)\b(flash|ignite|exhaust|smite|cleanse|barrier|teleport)\b").unwrap()
-    });
-    rx.replace_all(text, |c: &regex::Captures| {
-        let w = &c[1];
-        let mut title: String = w[..1].to_uppercase();
-        title.push_str(&w[1..].to_lowercase());
-        t.names.get(&title).cloned().unwrap_or_else(|| w.to_string())
-    })
-    .into_owned()
+    t.rx
+        .replace_all(text, |c: &regex::Captures| {
+            let w = &c[1];
+            match t.by_low.get(&w.to_lowercase()) {
+                Some((name, _)) if EVERYDAY.contains(&name.as_str()) && w != name => w.to_string(),
+                Some((_, said)) => said.clone(),
+                None => w.to_string(),
+            }
+        })
+        .into_owned()
 }

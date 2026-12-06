@@ -638,7 +638,7 @@ impl Translator {
             let mut out: Option<ChainOutcome> = None;
             if let Some(ChainOutcome::Text(en)) = self.chain(text, Some("es"), "en", None, false) {
                 let used_first = self.used.clone();
-                let en = gamelex::spells_in(&en, &target);
+                let en = gamelex::names_in(&en, &target);
                 if let Some(ChainOutcome::Text(t2)) = self.chain(&en, Some("en"), &target, None, false) {
                     self.used = match (&used_first, &self.used) {
                         (Some(u1), Some(u2)) => Some(format!("{u1}+{u2}")),
@@ -667,7 +667,7 @@ impl Translator {
             out
         } else if base(&lang) == "en" {
             // "no flash" would come back as a camera flash: the spell's own name goes in first
-            let with_spells = gamelex::spells_in(text, &target);
+            let with_spells = gamelex::names_in(text, &target);
             if with_spells != text && !with_spells.chars().any(|c| c.is_ascii_alphabetic()) {
                 // nothing left to translate ("flash" alone)
                 self.used = Some("lexicon".to_string());

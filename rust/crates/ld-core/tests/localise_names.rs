@@ -20,9 +20,23 @@ fn english_target_and_other_words_are_left_alone() {
 
 #[test]
 fn lower_case_spells_get_the_target_name_before_translating() {
-    use ld_core::gamelex::spells_in;
+    use ld_core::gamelex::names_in as spells_in;
     assert_eq!(spells_in("no flash", "ko"), "no 점멸");
     assert_eq!(spells_in("FLASH down, ignite up", "ko"), "점멸 down, 점화 up");
     assert_eq!(spells_in("no flash", "en"), "no flash");
     assert_eq!(spells_in("flashy", "ko"), "flashy");
+}
+
+#[test]
+fn champions_and_game_words_from_a_na_game() {
+    use ld_core::gamelex::names_in;
+    assert_eq!(names_in("this varus", "ko"), "this 바루스");
+    assert_eq!(names_in("daddy will carry", "ko"), "daddy will 캐리");
+    assert_eq!(names_in("why did you feed him", "ko"), "why did you 피딩 him");
+    assert_eq!(names_in("Conqueror Darius is good", "ko"), "정복자 다리우스 is good");
+    // everyday words stay unless written as the name
+    assert_eq!(names_in("heal me", "ko"), "heal me");
+    assert_eq!(names_in("the bard was great", "ko"), "the bard was great");
+    assert_ne!(names_in("Thresh hook", "ko"), "Thresh hook");
+    assert_eq!(names_in("thresh", "ko"), "thresh");
 }

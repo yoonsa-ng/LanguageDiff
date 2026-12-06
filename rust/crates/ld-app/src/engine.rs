@@ -535,6 +535,10 @@ fn run_loop(
                             // already in your language: only champion nicknames are spelled out ("mumu" -> "Amumu")
                             (ld_core::gamelex::expand_champ_short(&msg), false)
                         };
+                        logger::info(&format!(
+                            "LOBBY [{who}]: {msg} => {tr_text} ({})",
+                            if tr_ok { translator.used.as_deref().unwrap_or("ok") } else { "untranslated" }
+                        ));
                         let tone = if cfg["translation"]["tone_badges"].as_bool().unwrap_or(true) {
                             tag(&tr_text, Some(&msg)).map(|s| s.to_string())
                         } else {

@@ -46,8 +46,8 @@ never touches the League process.
 double-click it. No Python or install needed.
 
 The first time, it downloads the app from [Releases](https://github.com/yoonsa-ng/LanguageDiff/releases/latest)
-(about 75 MB), checks the file, and opens it. After that it opens straight away. To update, download
-`LanguageDiff.exe` again: each one brings the newest version.
+(about 75 MB), checks the file, and opens it. After that it opens straight away, and each time you start it, it
+checks Releases and updates itself when there is a new version.
 
 Or take the zip from the [latest release](https://github.com/yoonsa-ng/LanguageDiff/releases/latest) yourself,
 unzip it, and run the `LanguageDiff.exe` inside it.

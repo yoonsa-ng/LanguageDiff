@@ -1305,7 +1305,12 @@ impl SettingsApp {
         // Offline packs section
         ui.group(|ui| {
             ui.set_min_width(ui.available_width());
-            ui.strong(t("Offline translator"));
+            // folded away: with free online services it is rarely needed (open while a download runs)
+            let header = egui::CollapsingHeader::new(egui::RichText::new(t("Offline translator")).strong())
+                .default_open(false)
+                .open(if self.offline_busy { Some(true) } else { None });
+            header.show(ui, |ui| {
+            ui.label(egui::RichText::new(t("Only needed to translate without internet; free online services translate better.")).small().weak());
             if !offline::libraries_ok() {
                 ui.label(egui::RichText::new(t("Not available in this version.")).weak());
             } else {
@@ -1416,6 +1421,7 @@ impl SettingsApp {
                     ui.label(egui::RichText::new(&self.offline_status).small());
                 }
             }
+            });
         });
 
         ui.add_space(6.0);

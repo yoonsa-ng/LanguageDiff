@@ -12,7 +12,6 @@ const LEVEL_AT: &[(f64, u32)] = &[
 
 struct CooldownData {
     summoners: HashMap<String, f64>,
-    r_name: HashMap<String, String>,
     r_ranks: HashMap<String, Vec<f64>>,
 }
 
@@ -31,14 +30,10 @@ fn cd() -> &'static CooldownData {
                 }
             }
         }
-        let mut r_name = HashMap::new();
         let mut r_ranks = HashMap::new();
         if let Some(obj) = v["champions"].as_object() {
             for (c, val) in obj {
                 let r = &val["spells"]["R"];
-                if let Some(name) = r["name"].as_str() {
-                    r_name.insert(c.clone(), name.to_string());
-                }
                 let ranks: Vec<f64> = if let Some(arr) = r.get("ranks").and_then(|x| x.as_array()) {
                     let v: Vec<f64> = arr.iter().filter_map(|x| x.as_f64()).collect();
                     if v.is_empty() {
@@ -54,7 +49,6 @@ fn cd() -> &'static CooldownData {
         }
         CooldownData {
             summoners,
-            r_name,
             r_ranks,
         }
     })
@@ -102,12 +96,12 @@ pub fn cooldown_of(
     data.summoners[spell]
 }
 
-pub fn spell_label(champ: &str, spell: &str, rank: Option<usize>, seen: bool) -> String {
+pub fn spell_label(_champ: &str, spell: &str, rank: Option<usize>, seen: bool) -> String {
     if spell == "R" {
         let r_str = rank.map(|r| r.to_string()).unwrap_or_default();
         let q = if seen || rank.is_none() { "" } else { "?" };
-        let name = cd().r_name.get(champ).map(|s| s.as_str()).unwrap_or("");
-        format!("R{r_str}{q} ({name})")
+        // the rank only: the ult's own name ("Requiem") made the timer wide and said little
+        format!("R{r_str}{q}")
     } else {
         spell.to_string()
     }

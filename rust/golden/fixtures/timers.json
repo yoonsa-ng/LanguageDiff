@@ -265,21 +265,21 @@
       "spell": "R",
       "rank": 2,
       "seen": true,
-      "out": "R2 (Demacian Justice)"
+      "out": "R2"
     },
     {
       "champ": "Garen",
       "spell": "R",
       "rank": 2,
       "seen": false,
-      "out": "R2? (Demacian Justice)"
+      "out": "R2?"
     },
     {
       "champ": "Garen",
       "spell": "R",
       "rank": null,
       "seen": true,
-      "out": "R (Demacian Justice)"
+      "out": "R"
     },
     {
       "champ": "Garen",
@@ -427,21 +427,21 @@
         {
           "champ": "Lux",
           "spell": "R",
-          "label": "R1? (Final Spark)",
+          "label": "R1?",
           "rem": 50.0,
           "state": "run"
         },
         {
           "champ": "Darius",
           "spell": "R",
-          "label": "R2 (Noxian Guillotine)",
+          "label": "R2",
           "rem": 100.0,
           "state": "run"
         },
         {
           "champ": "Garen",
           "spell": "R",
-          "label": "R1? (Demacian Justice)",
+          "label": "R1?",
           "rem": 120.0,
           "state": "run"
         },
@@ -475,7 +475,7 @@
         {
           "champ": "Garen",
           "spell": "R",
-          "label": "R1? (Demacian Justice)",
+          "label": "R1?",
           "rem": 0.0,
           "state": "done"
         },
@@ -489,14 +489,14 @@
         {
           "champ": "Lux",
           "spell": "R",
-          "label": "R1? (Final Spark)",
+          "label": "R1?",
           "rem": 0.0,
           "state": "done"
         },
         {
           "champ": "Darius",
           "spell": "R",
-          "label": "R2 (Noxian Guillotine)",
+          "label": "R2",
           "rem": 0.0,
           "state": "done"
         },

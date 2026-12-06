@@ -674,3 +674,52 @@ pub fn has_cjk(text: &str) -> bool {
     let rx = RX.get_or_init(|| Regex::new(r"[一-\u{9fff}぀-ヿ가-힣ㄱ-ㅎ]").unwrap());
     rx.is_match(text)
 }
+
+/// The lexicon's key for a translation target ("zh-CN" and "zh-Hans" are "zh"; "zh-TW" keeps its own names).
+fn to_key(target: &str) -> String {
+    let t = target.trim();
+    let low = t.to_ascii_lowercase();
+    if low == "zh-tw" || low == "zh-hant" || low == "zh-hk" {
+        return "zh-TW".to_string();
+    }
+    low.split(['-', '_']).next().unwrap_or("").to_string()
+}
+
+struct ToNames {
+    rx: FancyRegex,
+    names: HashMap<String, String>,
+}
+
+fn to_names(key: &str) -> Option<&'static ToNames> {
+    static CACHE: OnceLock<std::sync::Mutex<HashMap<String, Option<&'static ToNames>>>> = OnceLock::new();
+    let mut cache = CACHE.get_or_init(Default::default).lock().unwrap();
+    *cache.entry(key.to_string()).or_insert_with(|| {
+        let to = lex_json().get(key)?.get("to")?.as_object()?;
+        let names: HashMap<String, String> =
+            to.iter().filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_string()))).collect();
+        if names.is_empty() {
+            return None;
+        }
+        // Latin letters on either side end a match, other scripts do not: "Yasuo가", "用Flash" still match
+        let pat = format!(r"(?<![A-Za-z0-9])(?:{})(?![A-Za-z0-9])", alt_pattern(names.keys().map(|s| s.as_str())));
+        let rx = FancyRegex::new(&pat).ok()?;
+        Some(&*Box::leak(Box::new(ToNames { rx, names })))
+    })
+}
+
+/// A translation into another language than English often keeps the game's English names ("Yasuo", "Flash"),
+/// or gets them from the app's own lexicon, which writes them in English before translating: put in the names
+/// that language's client shows ("야스오", "점멸", "Destello"). Case-sensitive, not inside a longer Latin word.
+pub fn localise(text: &str, target: &str) -> String {
+    let key = to_key(target);
+    if key == "en" || key.is_empty() {
+        return text.to_string();
+    }
+    let Some(t) = to_names(&key) else {
+        return text.to_string();
+    };
+    fancy_replace_all(&t.rx, text, |c| {
+        let m = c.get(0).unwrap().as_str();
+        t.names.get(m).cloned().unwrap_or_else(|| m.to_string())
+    })
+}

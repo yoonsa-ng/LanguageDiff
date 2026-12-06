@@ -1,0 +1,19 @@
+//! Game names in a translation into another language come out in that language's official words.
+use ld_core::gamelex::localise;
+
+#[test]
+fn english_names_become_the_target_language_names() {
+    assert_eq!(localise("Yasuo가 또 죽었어", "ko"), "야스오가 또 죽었어");
+    assert_eq!(localise("Flash 없어", "ko"), "점멸 없어");
+    assert_eq!(localise("亚索又送了, 没有Flash", "zh"), "亚索又送了, 没有闪现");
+    assert_eq!(localise("Lee Sin 来了", "zh-CN"), "李青 来了");
+    assert_eq!(localise("Lee Sin 來了", "zh-TW"), "李星 來了");
+    assert_eq!(localise("compra Zhonya's Hourglass", "es"), "compra Reloj de Arena de Zhonya");
+}
+
+#[test]
+fn english_target_and_other_words_are_left_alone() {
+    assert_eq!(localise("Yasuo again", "en"), "Yasuo again");
+    assert_eq!(localise("flashy plays", "ko"), "flashy plays");
+    assert_eq!(localise("Flashlight", "ko"), "Flashlight");
+}

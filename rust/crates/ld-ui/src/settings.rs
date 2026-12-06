@@ -86,6 +86,8 @@ pub struct SettingsApp {
     ai_testing: [bool; 3],
     /// how many AI service lines are shown (1 to 3)
     ai_lines: usize,
+    /// the services row being dragged (by its handle) to a new place in the order
+    drag_service: Option<usize>,
     test_rx: mpsc::Receiver<KeyTestResult>,
     test_tx: mpsc::Sender<KeyTestResult>,
 
@@ -174,6 +176,7 @@ impl SettingsApp {
             ai_test_msg: Default::default(),
             ai_testing: [false; 3],
             ai_lines: 1,
+            drag_service: None,
             test_rx,
             test_tx,
             offline_checks,
@@ -964,18 +967,54 @@ impl SettingsApp {
             }
 
             let mut swap_req: Option<(usize, usize)> = None;
+            // rows can be dragged by their handle: the row rects say where the pointer would drop it
+            let mut row_rects: Vec<egui::Rect> = Vec::with_capacity(order.len());
+            let mut drag_started: Option<usize> = None;
             for (i, svc) in order.iter().enumerate() {
                 let mut enabled = active.iter().any(|x| x == svc);
                 let label = match svc.as_str() {
                     "azure" => "Azure Translator".to_string(),
                     "deepl" => "DeepL".to_string(),
                     "google" => "Google Translate".to_string(),
+                    // a set-up AI line says which company and model it uses
+                    s if s.starts_with("ai") && ai_chosen(&self.cfg, s).is_some() => {
+                        let what = ai_chosen(&self.cfg, s).unwrap_or_default();
+                        if s == "ai" {
+                            // "modelo de IA" is lowercase in the field labels: a row starts with a capital
+                            let name = t("AI model");
+                            let mut c = name.chars();
+                            let name = c.next().map(|f| f.to_uppercase().chain(c).collect::<String>()).unwrap_or(name);
+                            format!("{name}: {what}")
+                        } else {
+                            format!("{}: {what}", t_fmt("AI model {n}", &[("n", &s[2..])]))
+                        }
+                    }
                     "ai" => t("AI model (your own key)"),
                     "ai2" | "ai3" => t_fmt("AI model {n} (your own key)", &[("n", &svc[2..])]),
                     "argos" => t("Offline translator"),
                     other => other.to_string(),
                 };
-                ui.horizontal(|ui| {
+                let row = ui.horizontal(|ui| {
+                    // three short lines, drawn (not a font glyph, which the app fonts may not have)
+                    let (rect, handle) = ui.allocate_exact_size(egui::vec2(14.0, 16.0), egui::Sense::drag());
+                    let col = if handle.hovered() || handle.dragged() {
+                        ui.visuals().strong_text_color()
+                    } else {
+                        ui.visuals().weak_text_color()
+                    };
+                    for k in -1..=1 {
+                        let y = rect.center().y + k as f32 * 4.0;
+                        ui.painter().hline(rect.left() + 2.0..=rect.right() - 2.0, y, egui::Stroke::new(1.5_f32, col));
+                    }
+                    let handle = handle
+                        .on_hover_cursor(egui::CursorIcon::Grab)
+                        .on_hover_text(t("Drag to change the order"));
+                    if handle.drag_started() {
+                        drag_started = Some(i);
+                    }
+                    if handle.dragged() {
+                        ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
+                    }
                     if ui.checkbox(&mut enabled, label).changed() {
                         if enabled && svc.starts_with("ai") && !active.iter().any(|x| x == svc) {
                             // someone who sets up an AI model wants it to take the lines first; a second
@@ -1007,8 +1046,39 @@ impl SettingsApp {
                         }
                     });
                 });
+                row_rects.push(row.response.rect);
             }
-            if let Some((a, b)) = swap_req {
+            if drag_started.is_some() {
+                self.drag_service = drag_started;
+            }
+            let mut move_req: Option<(usize, usize)> = None;
+            if let Some(from) = self.drag_service {
+                let pointer = ui.ctx().pointer_interact_pos();
+                // the gap the row would drop into: before the first row whose middle is below the pointer
+                let to = pointer.map(|p| row_rects.iter().take_while(|r| r.center().y < p.y).count());
+                if let (Some(to), Some(first), Some(last)) = (to, row_rects.first(), row_rects.last()) {
+                    let y = if to < row_rects.len() { row_rects[to].top() - 1.0 } else { last.bottom() + 1.0 };
+                    let x = first.left()..=first.right();
+                    ui.painter().hline(x, y, egui::Stroke::new(2.0_f32, ui.visuals().selection.bg_fill));
+                    if ui.input(|i| i.pointer.any_released()) {
+                        let to = if to > from { to - 1 } else { to };
+                        if to != from {
+                            move_req = Some((from, to));
+                        }
+                    }
+                }
+                if !ui.input(|i| i.pointer.any_down()) {
+                    self.drag_service = None;
+                }
+            }
+            if let Some((from, to)) = move_req {
+                let svc = order.remove(from);
+                order.insert(to, svc);
+                active = order
+                    .into_iter()
+                    .filter(|s| active.iter().any(|x| x == s))
+                    .collect();
+            } else if let Some((a, b)) = swap_req {
                 order.swap(a, b);
                 active = order
                     .into_iter()
@@ -2120,3 +2190,16 @@ fn ai_slot_index(svc: &str) -> Option<usize> {
 
 /// whether an AI model gets the line after the app's game dictionary, until the user chooses
 const AI_LEXICON_DEFAULT: bool = false;
+
+/// "Groq · openai/gpt-oss-120b" for an AI line with a key, None while it is not set up.
+fn ai_chosen(cfg: &serde_json::Value, slot: &str) -> Option<String> {
+    let p = ld_translate::ai::slot_prefix(slot);
+    let tr = &cfg["translation"];
+    if tr[format!("{p}api_key")].as_str().unwrap_or("").trim().is_empty() {
+        return None;
+    }
+    let id = tr[format!("{p}vendor")].as_str().unwrap_or("");
+    let v = ld_translate::ai::vendor(id);
+    let model = tr[format!("{p}model")].as_str().map(str::trim).filter(|m| !m.is_empty()).unwrap_or(v.3);
+    Some(if model.is_empty() { v.1.to_string() } else { format!("{} · {model}", v.1) })
+}

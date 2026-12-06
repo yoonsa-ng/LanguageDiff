@@ -657,6 +657,8 @@ impl Translator {
 
         match outcome {
             Some(ChainOutcome::Text(s)) => {
+                // game names in the target language's own words, not the English ones
+                let s = gamelex::localise(&s, &target);
                 self.cache.insert(cache_key, s.clone());
                 (s, true)
             }

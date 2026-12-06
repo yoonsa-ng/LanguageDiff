@@ -1,5 +1,5 @@
 use serde_json::{json, Map, Value};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 pub fn defaults_value() -> Value {
     json!({
@@ -88,15 +88,36 @@ pub fn merge_values(base: &Value, over: &Value) -> Value {
     }
 }
 
+/// The settings file's backup: the settings as they were before the last save.
+pub fn backup_path(path: &Path) -> PathBuf {
+    path.with_extension("json.bak")
+}
+
+fn read_json(path: &Path) -> Option<Value> {
+    let v: Value = serde_json::from_str(&std::fs::read_to_string(path).ok()?).ok()?;
+    v.is_object().then_some(v)
+}
+
 pub fn load_from(path: &Path) -> Value {
-    let exists = path.exists();
-    let user: Value = if exists {
-        std::fs::read_to_string(path)
-            .ok()
-            .and_then(|s| serde_json::from_str(&s).ok())
-            .unwrap_or_else(|| Value::Object(Map::new()))
-    } else {
-        Value::Object(Map::new())
+    let bak = backup_path(path);
+    // a save cut short (crash, power loss) leaves no file or an unreadable one: the backup has the settings
+    // (keys included) from the save before
+    let (user, exists): (Value, bool) = match read_json(path) {
+        Some(v) => (v, true),
+        None => {
+            if path.exists() {
+                // kept aside, never overwritten: whatever was in it can still be got back by hand
+                let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S");
+                let _ = std::fs::copy(path, path.with_extension(format!("unreadable-{stamp}.json")));
+            }
+            match read_json(&bak) {
+                Some(v) => {
+                    let _ = save_to(&v, path);
+                    (v, true)
+                }
+                None => (Value::Object(Map::new()), path.exists()),
+            }
+        }
     };
     let mut cfg = merge_values(&defaults_value(), &user);
     if exists {
@@ -134,12 +155,24 @@ pub fn load() -> Value {
     load_from(&crate::paths::config_path())
 }
 
+/// Writes the settings so a crash or power loss part way never leaves a half-written file: the new settings go
+/// to a temporary file first, the old ones become the backup, then the new file takes their place.
 pub fn save_to(cfg: &Value, path: &Path) -> std::io::Result<()> {
+    use std::io::Write;
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
     }
     let text = serde_json::to_string_pretty(cfg)?;
-    std::fs::write(path, text)
+    let tmp = path.with_extension("json.tmp");
+    {
+        let mut f = std::fs::File::create(&tmp)?;
+        f.write_all(text.as_bytes())?;
+        f.sync_all()?;
+    }
+    if read_json(path).is_some() {
+        std::fs::rename(path, backup_path(path))?;
+    }
+    std::fs::rename(&tmp, path)
 }
 
 pub fn save(cfg: &Value) -> std::io::Result<()> {

@@ -181,7 +181,7 @@ fn guide_steps(service: &str) -> Vec<(String, String, Option<&'static str>)> {
         vec![
             (
                 t("See which AI services are free right now"),
-                t("Free plans come and go. This list is kept up to date by its makers and shows each service's free limits. For a first key, two easy ones are Google Gemini (step 2) and OpenRouter (step 3): pick one. Free plans have a daily limit, and some use what you send to improve their models: read the plan's terms."),
+                t("Free plans come and go. This list is kept up to date by its makers and shows each service's free limits. Pick one that allows at least about 500 requests a day: an evening of games can use a few hundred. Two easy ones are Google Gemini (step 2) and Groq (step 3). Some free plans use what you send to improve their models: read the plan's terms."),
                 Some("https://github.com/mnfst/awesome-free-llm-apis"),
             ),
             (
@@ -190,9 +190,9 @@ fn guide_steps(service: &str) -> Vec<(String, String, Option<&'static str>)> {
                 Some("https://aistudio.google.com/apikey"),
             ),
             (
-                t("Or OpenRouter: make a free key"),
-                t("Sign up at openrouter.ai, open \"Keys\" in your account menu, press \"Create\" and copy the key. Below, choose OpenRouter as the company. Free models' names end in \":free\": the button lists them; copy one into the Model field in the settings."),
-                Some("https://openrouter.ai/models?max_price=0"),
+                t("Or Groq: make a free key"),
+                t("Sign up (a Google or GitHub account works), open \"API Keys\", press \"Create API Key\" and copy it. Below, choose Groq as the company. Leave the model empty in the settings: the app uses one in the free plan (1,000 requests a day)."),
+                Some("https://console.groq.com/keys"),
             ),
         ]
     } else if service == "azure" {

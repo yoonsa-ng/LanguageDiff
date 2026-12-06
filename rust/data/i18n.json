@@ -265,11 +265,11 @@
       "Get a free key…": "무료 키 받기…",
       "AI model": "AI 모델",
       "See which AI services are free right now": "지금 무료인 AI 서비스 확인하기",
-      "Free plans come and go. This list is kept up to date by its makers and shows each service's free limits. For a first key, two easy ones are Google Gemini (step 2) and OpenRouter (step 3): pick one. Free plans have a daily limit, and some use what you send to improve their models: read the plan's terms.": "무료 요금제는 생겼다 없어졌다 합니다. 이 목록은 만든 사람들이 최신으로 관리하며 서비스마다 무료 한도를 보여 줍니다. 처음 키를 받는다면 Google Gemini(2단계)와 OpenRouter(3단계)가 쉽습니다. 하나를 고르세요. 무료 요금제는 하루 한도가 있고, 일부는 보낸 내용을 모델 개선에 사용합니다. 요금제 약관을 읽어 보세요.",
       "Google Gemini: make a free key": "Google Gemini: 무료 키 만들기",
       "Sign in with a Google account, press \"Create API key\" and copy it. Below, choose Google Gemini as the company. Leave the model empty in the settings: the app uses a fast model that is in the free plan.": "Google 계정으로 로그인하고 \"Create API key\"를 눌러 키를 복사하세요. 아래에서 회사로 Google Gemini를 고르세요. 설정의 모델 칸은 비워 두세요. 앱이 무료 요금제에 포함된 빠른 모델을 씁니다.",
-      "Or OpenRouter: make a free key": "또는 OpenRouter: 무료 키 만들기",
-      "Sign up at openrouter.ai, open \"Keys\" in your account menu, press \"Create\" and copy the key. Below, choose OpenRouter as the company. Free models' names end in \":free\": the button lists them; copy one into the Model field in the settings.": "openrouter.ai에 가입하고 계정 메뉴에서 \"Keys\"를 연 뒤 \"Create\"를 눌러 키를 복사하세요. 아래에서 회사로 OpenRouter를 고르세요. 무료 모델 이름은 \":free\"로 끝납니다. 버튼을 누르면 목록이 나오니 하나를 설정의 모델 칸에 복사해 넣으세요."
+      "Free plans come and go. This list is kept up to date by its makers and shows each service's free limits. Pick one that allows at least about 500 requests a day: an evening of games can use a few hundred. Two easy ones are Google Gemini (step 2) and Groq (step 3). Some free plans use what you send to improve their models: read the plan's terms.": "무료 요금제는 생겼다 없어졌다 합니다. 이 목록은 만든 사람들이 최신으로 관리하며 서비스마다 무료 한도를 보여 줍니다. 하루 500번 이상 쓸 수 있는 것을 고르세요. 저녁에 몇 판만 해도 수백 번을 씁니다. 쉬운 것은 Google Gemini(2단계)와 Groq(3단계)입니다. 일부 무료 요금제는 보낸 내용을 모델 개선에 사용합니다. 요금제 약관을 읽어 보세요.",
+      "Or Groq: make a free key": "또는 Groq: 무료 키 만들기",
+      "Sign up (a Google or GitHub account works), open \"API Keys\", press \"Create API Key\" and copy it. Below, choose Groq as the company. Leave the model empty in the settings: the app uses one in the free plan (1,000 requests a day).": "가입하고(Google 또는 GitHub 계정 사용 가능) \"API Keys\"를 연 뒤 \"Create API Key\"를 눌러 키를 복사하세요. 아래에서 회사로 Groq를 고르세요. 설정의 모델 칸은 비워 두세요. 앱이 무료 요금제의 모델(하루 1,000번)을 씁니다."
     },
     "es": {
       "Report a problem": "Reportar un problema",
@@ -528,11 +528,11 @@
       "Get a free key…": "Conseguir una clave gratis…",
       "AI model": "modelo de IA",
       "See which AI services are free right now": "Mira qué servicios de IA son gratis ahora",
-      "Free plans come and go. This list is kept up to date by its makers and shows each service's free limits. For a first key, two easy ones are Google Gemini (step 2) and OpenRouter (step 3): pick one. Free plans have a daily limit, and some use what you send to improve their models: read the plan's terms.": "Los planes gratis cambian con el tiempo. Esta lista la mantienen al día sus autores y muestra los límites gratis de cada servicio. Para una primera clave, dos fáciles son Google Gemini (paso 2) y OpenRouter (paso 3): elige uno. Los planes gratis tienen un límite diario, y algunos usan lo que envías para mejorar sus modelos: lee las condiciones del plan.",
       "Google Gemini: make a free key": "Google Gemini: crea una clave gratis",
       "Sign in with a Google account, press \"Create API key\" and copy it. Below, choose Google Gemini as the company. Leave the model empty in the settings: the app uses a fast model that is in the free plan.": "Inicia sesión con una cuenta de Google, pulsa \"Create API key\" y cópiala. Abajo, elige Google Gemini como empresa. Deja vacío el modelo en los ajustes: la app usa un modelo rápido incluido en el plan gratis.",
-      "Or OpenRouter: make a free key": "O OpenRouter: crea una clave gratis",
-      "Sign up at openrouter.ai, open \"Keys\" in your account menu, press \"Create\" and copy the key. Below, choose OpenRouter as the company. Free models' names end in \":free\": the button lists them; copy one into the Model field in the settings.": "Regístrate en openrouter.ai, abre \"Keys\" en el menú de tu cuenta, pulsa \"Create\" y copia la clave. Abajo, elige OpenRouter como empresa. Los nombres de los modelos gratis terminan en \":free\": el botón los muestra; copia uno en el campo Modelo de los ajustes."
+      "Free plans come and go. This list is kept up to date by its makers and shows each service's free limits. Pick one that allows at least about 500 requests a day: an evening of games can use a few hundred. Two easy ones are Google Gemini (step 2) and Groq (step 3). Some free plans use what you send to improve their models: read the plan's terms.": "Los planes gratis cambian con el tiempo. Esta lista la mantienen al día sus autores y muestra los límites gratis de cada servicio. Elige uno que permita al menos unas 500 peticiones al día: una tarde de partidas puede usar unos cientos. Dos fáciles son Google Gemini (paso 2) y Groq (paso 3). Algunos planes gratis usan lo que envías para mejorar sus modelos: lee las condiciones del plan.",
+      "Or Groq: make a free key": "O Groq: crea una clave gratis",
+      "Sign up (a Google or GitHub account works), open \"API Keys\", press \"Create API Key\" and copy it. Below, choose Groq as the company. Leave the model empty in the settings: the app uses one in the free plan (1,000 requests a day).": "Regístrate (sirve una cuenta de Google o GitHub), abre \"API Keys\", pulsa \"Create API Key\" y cópiala. Abajo, elige Groq como empresa. Deja vacío el modelo en los ajustes: la app usa uno del plan gratis (1.000 peticiones al día)."
     },
     "pt": {
       "Report a problem": "Reportar um problema",
@@ -791,11 +791,11 @@
       "Get a free key…": "Obter uma chave grátis…",
       "AI model": "modelo de IA",
       "See which AI services are free right now": "Veja quais serviços de IA estão grátis agora",
-      "Free plans come and go. This list is kept up to date by its makers and shows each service's free limits. For a first key, two easy ones are Google Gemini (step 2) and OpenRouter (step 3): pick one. Free plans have a daily limit, and some use what you send to improve their models: read the plan's terms.": "Planos grátis vêm e vão. Esta lista é mantida atualizada pelos autores e mostra os limites grátis de cada serviço. Para uma primeira chave, duas fáceis são Google Gemini (passo 2) e OpenRouter (passo 3): escolha uma. Planos grátis têm limite diário, e alguns usam o que você envia para melhorar seus modelos: leia os termos do plano.",
       "Google Gemini: make a free key": "Google Gemini: crie uma chave grátis",
       "Sign in with a Google account, press \"Create API key\" and copy it. Below, choose Google Gemini as the company. Leave the model empty in the settings: the app uses a fast model that is in the free plan.": "Entre com uma conta Google, clique em \"Create API key\" e copie a chave. Abaixo, escolha Google Gemini como empresa. Deixe o modelo vazio nas configurações: o app usa um modelo rápido que está no plano grátis.",
-      "Or OpenRouter: make a free key": "Ou OpenRouter: crie uma chave grátis",
-      "Sign up at openrouter.ai, open \"Keys\" in your account menu, press \"Create\" and copy the key. Below, choose OpenRouter as the company. Free models' names end in \":free\": the button lists them; copy one into the Model field in the settings.": "Cadastre-se em openrouter.ai, abra \"Keys\" no menu da sua conta, clique em \"Create\" e copie a chave. Abaixo, escolha OpenRouter como empresa. Os nomes dos modelos grátis terminam em \":free\": o botão mostra a lista; copie um para o campo Modelo nas configurações."
+      "Free plans come and go. This list is kept up to date by its makers and shows each service's free limits. Pick one that allows at least about 500 requests a day: an evening of games can use a few hundred. Two easy ones are Google Gemini (step 2) and Groq (step 3). Some free plans use what you send to improve their models: read the plan's terms.": "Planos grátis vêm e vão. Esta lista é mantida atualizada pelos autores e mostra os limites grátis de cada serviço. Escolha um que permita pelo menos umas 500 requisições por dia: uma noite de partidas pode usar algumas centenas. Dois fáceis são Google Gemini (passo 2) e Groq (passo 3). Alguns planos grátis usam o que você envia para melhorar seus modelos: leia os termos do plano.",
+      "Or Groq: make a free key": "Ou Groq: crie uma chave grátis",
+      "Sign up (a Google or GitHub account works), open \"API Keys\", press \"Create API Key\" and copy it. Below, choose Groq as the company. Leave the model empty in the settings: the app uses one in the free plan (1,000 requests a day).": "Cadastre-se (uma conta Google ou GitHub serve), abra \"API Keys\", clique em \"Create API Key\" e copie a chave. Abaixo, escolha Groq como empresa. Deixe o modelo vazio nas configurações: o app usa um do plano grátis (1.000 requisições por dia)."
     },
     "ja": {
       "Report a problem": "問題を報告",
@@ -1054,11 +1054,11 @@
       "Get a free key…": "無料キーを取得…",
       "AI model": "AIモデル",
       "See which AI services are free right now": "今無料のAIサービスを確認する",
-      "Free plans come and go. This list is kept up to date by its makers and shows each service's free limits. For a first key, two easy ones are Google Gemini (step 2) and OpenRouter (step 3): pick one. Free plans have a daily limit, and some use what you send to improve their models: read the plan's terms.": "無料プランは増えたりなくなったりします。このリストは作成者が最新に保っていて、各サービスの無料枠が分かります。初めてなら Google Gemini（手順2）と OpenRouter（手順3）が簡単です。どちらかを選んでください。無料プランには1日の上限があり、送った内容をモデル改善に使うものもあります。プランの規約を読んでください。",
       "Google Gemini: make a free key": "Google Gemini：無料キーを作る",
       "Sign in with a Google account, press \"Create API key\" and copy it. Below, choose Google Gemini as the company. Leave the model empty in the settings: the app uses a fast model that is in the free plan.": "Googleアカウントでログインし、「Create API key」を押してキーをコピーします。下で会社に Google Gemini を選んでください。設定のモデル欄は空のままにしてください。アプリが無料プランに含まれる速いモデルを使います。",
-      "Or OpenRouter: make a free key": "または OpenRouter：無料キーを作る",
-      "Sign up at openrouter.ai, open \"Keys\" in your account menu, press \"Create\" and copy the key. Below, choose OpenRouter as the company. Free models' names end in \":free\": the button lists them; copy one into the Model field in the settings.": "openrouter.ai に登録し、アカウントメニューの「Keys」を開いて「Create」を押し、キーをコピーします。下で会社に OpenRouter を選んでください。無料モデルの名前は「:free」で終わります。ボタンで一覧が開くので、1つを設定のモデル欄にコピーしてください。"
+      "Free plans come and go. This list is kept up to date by its makers and shows each service's free limits. Pick one that allows at least about 500 requests a day: an evening of games can use a few hundred. Two easy ones are Google Gemini (step 2) and Groq (step 3). Some free plans use what you send to improve their models: read the plan's terms.": "無料プランは増えたりなくなったりします。このリストは作成者が最新に保っていて、各サービスの無料枠が分かります。1日500回以上使えるものを選んでください。夜に数試合するだけで数百回使います。簡単なのは Google Gemini（手順2）と Groq（手順3）です。送った内容をモデル改善に使う無料プランもあります。プランの規約を読んでください。",
+      "Or Groq: make a free key": "または Groq：無料キーを作る",
+      "Sign up (a Google or GitHub account works), open \"API Keys\", press \"Create API Key\" and copy it. Below, choose Groq as the company. Leave the model empty in the settings: the app uses one in the free plan (1,000 requests a day).": "登録し（Google または GitHub アカウントで可）、「API Keys」を開いて「Create API Key」を押し、キーをコピーします。下で会社に Groq を選んでください。設定のモデル欄は空のままに。アプリが無料プランのモデル（1日1,000回）を使います。"
     },
     "zh": {
       "Report a problem": "报告问题",
@@ -1317,11 +1317,11 @@
       "Get a free key…": "获取免费密钥…",
       "AI model": "AI 模型",
       "See which AI services are free right now": "查看现在有哪些免费的 AI 服务",
-      "Free plans come and go. This list is kept up to date by its makers and shows each service's free limits. For a first key, two easy ones are Google Gemini (step 2) and OpenRouter (step 3): pick one. Free plans have a daily limit, and some use what you send to improve their models: read the plan's terms.": "免费套餐时有时无。这个列表由作者持续更新，列出每个服务的免费额度。第一次获取密钥的话，Google Gemini（第 2 步）和 OpenRouter（第 3 步）比较简单：选一个即可。免费套餐有每日限额，有些会用你发送的内容改进模型：请阅读套餐条款。",
       "Google Gemini: make a free key": "Google Gemini：创建免费密钥",
       "Sign in with a Google account, press \"Create API key\" and copy it. Below, choose Google Gemini as the company. Leave the model empty in the settings: the app uses a fast model that is in the free plan.": "用 Google 账号登录，点击“Create API key”并复制密钥。在下面选择 Google Gemini 作为公司。设置里的模型留空：应用会使用免费套餐中的快速模型。",
-      "Or OpenRouter: make a free key": "或者 OpenRouter：创建免费密钥",
-      "Sign up at openrouter.ai, open \"Keys\" in your account menu, press \"Create\" and copy the key. Below, choose OpenRouter as the company. Free models' names end in \":free\": the button lists them; copy one into the Model field in the settings.": "在 openrouter.ai 注册，打开账户菜单中的“Keys”，点击“Create”并复制密钥。在下面选择 OpenRouter 作为公司。免费模型的名称以“:free”结尾：按钮会列出它们；复制一个到设置中的模型栏。"
+      "Free plans come and go. This list is kept up to date by its makers and shows each service's free limits. Pick one that allows at least about 500 requests a day: an evening of games can use a few hundred. Two easy ones are Google Gemini (step 2) and Groq (step 3). Some free plans use what you send to improve their models: read the plan's terms.": "免费套餐时有时无。这个列表由作者持续更新，列出每个服务的免费额度。请选择每天至少允许约 500 次请求的服务：一个晚上的对局就可能用掉几百次。简单的有 Google Gemini（第 2 步）和 Groq（第 3 步）。有些免费套餐会用你发送的内容改进模型：请阅读套餐条款。",
+      "Or Groq: make a free key": "或者 Groq：创建免费密钥",
+      "Sign up (a Google or GitHub account works), open \"API Keys\", press \"Create API Key\" and copy it. Below, choose Groq as the company. Leave the model empty in the settings: the app uses one in the free plan (1,000 requests a day).": "注册（可用 Google 或 GitHub 账号），打开“API Keys”，点击“Create API Key”并复制密钥。在下面选择 Groq 作为公司。设置里的模型留空：应用会使用免费套餐中的模型（每天 1,000 次）。"
     }
   }
 }

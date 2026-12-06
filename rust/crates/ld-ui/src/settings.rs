@@ -1943,7 +1943,7 @@ impl SettingsApp {
                     });
                 for code in &ignored {
                     if ui
-                        .small_button(format!("{} ✕", recap_lang_label(code)))
+                        .small_button(format!("{} ×", recap_lang_label(code)))
                         .clicked()
                     {
                         self.book.set_lang_ignored(code, false);

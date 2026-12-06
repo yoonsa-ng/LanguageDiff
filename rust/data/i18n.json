@@ -272,7 +272,10 @@
       "Sign up (a Google or GitHub account works), open \"API Keys\", press \"Create API Key\" and copy it. Below, choose Groq as the company. Leave the model empty in the settings: the app uses one in the free plan (1,000 requests a day).": "가입하고(Google 또는 GitHub 계정 사용 가능) \"API Keys\"를 연 뒤 \"Create API Key\"를 눌러 키를 복사하세요. 아래에서 회사로 Groq를 고르세요. 설정의 모델 칸은 비워 두세요. 앱이 무료 요금제의 모델(하루 1,000번)을 씁니다.",
       "Drag to change the order": "끌어서 순서 바꾸기",
       "AI model {n}": "AI 모델 {n}",
-      "Only needed to translate without internet; free online services translate better.": "인터넷 없이 번역할 때만 필요합니다. 무료 온라인 서비스가 더 잘 번역합니다."
+      "Only needed to translate without internet; free online services translate better.": "인터넷 없이 번역할 때만 필요합니다. 무료 온라인 서비스가 더 잘 번역합니다.",
+      "Tip: Google Cloud Translate was the most accurate translator in tests on real League chat, especially for Korean, Japanese and Chinese.": "팁: 실제 롤 채팅으로 테스트했을 때 Google Cloud Translate가 가장 정확한 번역기였습니다. 특히 한국어, 일본어, 중국어에서 그렇습니다.",
+      "recommended: the most accurate translator in our tests": "추천: 테스트에서 가장 정확한 번역기",
+      "Put Google before Azure and DeepL": "Google을 Azure와 DeepL보다 앞에 두기"
     },
     "es": {
       "Report a problem": "Reportar un problema",
@@ -538,7 +541,10 @@
       "Sign up (a Google or GitHub account works), open \"API Keys\", press \"Create API Key\" and copy it. Below, choose Groq as the company. Leave the model empty in the settings: the app uses one in the free plan (1,000 requests a day).": "Regístrate (sirve una cuenta de Google o GitHub), abre \"API Keys\", pulsa \"Create API Key\" y cópiala. Abajo, elige Groq como empresa. Deja vacío el modelo en los ajustes: la app usa uno del plan gratis (1.000 peticiones al día).",
       "Drag to change the order": "Arrastra para cambiar el orden",
       "AI model {n}": "Modelo de IA {n}",
-      "Only needed to translate without internet; free online services translate better.": "Solo hace falta para traducir sin internet; los servicios en línea gratis traducen mejor."
+      "Only needed to translate without internet; free online services translate better.": "Solo hace falta para traducir sin internet; los servicios en línea gratis traducen mejor.",
+      "Tip: Google Cloud Translate was the most accurate translator in tests on real League chat, especially for Korean, Japanese and Chinese.": "Consejo: Google Cloud Translate fue el traductor más preciso en pruebas con chat real de League, sobre todo en coreano, japonés y chino.",
+      "recommended: the most accurate translator in our tests": "recomendado: el traductor más preciso en nuestras pruebas",
+      "Put Google before Azure and DeepL": "Poner Google antes de Azure y DeepL"
     },
     "pt": {
       "Report a problem": "Reportar um problema",
@@ -804,7 +810,10 @@
       "Sign up (a Google or GitHub account works), open \"API Keys\", press \"Create API Key\" and copy it. Below, choose Groq as the company. Leave the model empty in the settings: the app uses one in the free plan (1,000 requests a day).": "Cadastre-se (uma conta Google ou GitHub serve), abra \"API Keys\", clique em \"Create API Key\" e copie a chave. Abaixo, escolha Groq como empresa. Deixe o modelo vazio nas configurações: o app usa um do plano grátis (1.000 requisições por dia).",
       "Drag to change the order": "Arraste para mudar a ordem",
       "AI model {n}": "Modelo de IA {n}",
-      "Only needed to translate without internet; free online services translate better.": "Só é necessário para traduzir sem internet; os serviços online grátis traduzem melhor."
+      "Only needed to translate without internet; free online services translate better.": "Só é necessário para traduzir sem internet; os serviços online grátis traduzem melhor.",
+      "Tip: Google Cloud Translate was the most accurate translator in tests on real League chat, especially for Korean, Japanese and Chinese.": "Dica: o Google Cloud Translate foi o tradutor mais preciso em testes com chat real de League, principalmente em coreano, japonês e chinês.",
+      "recommended: the most accurate translator in our tests": "recomendado: o tradutor mais preciso nos nossos testes",
+      "Put Google before Azure and DeepL": "Colocar o Google antes do Azure e do DeepL"
     },
     "ja": {
       "Report a problem": "問題を報告",
@@ -1070,7 +1079,10 @@
       "Sign up (a Google or GitHub account works), open \"API Keys\", press \"Create API Key\" and copy it. Below, choose Groq as the company. Leave the model empty in the settings: the app uses one in the free plan (1,000 requests a day).": "登録し（Google または GitHub アカウントで可）、「API Keys」を開いて「Create API Key」を押し、キーをコピーします。下で会社に Groq を選んでください。設定のモデル欄は空のままに。アプリが無料プランのモデル（1日1,000回）を使います。",
       "Drag to change the order": "ドラッグして順番を変更",
       "AI model {n}": "AIモデル {n}",
-      "Only needed to translate without internet; free online services translate better.": "インターネットなしで翻訳するときだけ必要です。無料のオンラインサービスの方が上手に翻訳します。"
+      "Only needed to translate without internet; free online services translate better.": "インターネットなしで翻訳するときだけ必要です。無料のオンラインサービスの方が上手に翻訳します。",
+      "Tip: Google Cloud Translate was the most accurate translator in tests on real League chat, especially for Korean, Japanese and Chinese.": "ヒント：実際のLoLチャットでのテストでは、Google Cloud Translate が最も正確な翻訳サービスでした。特に韓国語・日本語・中国語で優れています。",
+      "recommended: the most accurate translator in our tests": "おすすめ：テストで最も正確な翻訳サービス",
+      "Put Google before Azure and DeepL": "Google を Azure と DeepL より前にする"
     },
     "zh": {
       "Report a problem": "报告问题",
@@ -1336,7 +1348,10 @@
       "Sign up (a Google or GitHub account works), open \"API Keys\", press \"Create API Key\" and copy it. Below, choose Groq as the company. Leave the model empty in the settings: the app uses one in the free plan (1,000 requests a day).": "注册（可用 Google 或 GitHub 账号），打开“API Keys”，点击“Create API Key”并复制密钥。在下面选择 Groq 作为公司。设置里的模型留空：应用会使用免费套餐中的模型（每天 1,000 次）。",
       "Drag to change the order": "拖动以调整顺序",
       "AI model {n}": "AI 模型 {n}",
-      "Only needed to translate without internet; free online services translate better.": "仅在没有网络时翻译才需要；免费的在线服务翻译得更好。"
+      "Only needed to translate without internet; free online services translate better.": "仅在没有网络时翻译才需要；免费的在线服务翻译得更好。",
+      "Tip: Google Cloud Translate was the most accurate translator in tests on real League chat, especially for Korean, Japanese and Chinese.": "提示：在真实英雄联盟聊天的测试中，Google Cloud Translate 是最准确的翻译服务，尤其是韩语、日语和中文。",
+      "recommended: the most accurate translator in our tests": "推荐：测试中最准确的翻译服务",
+      "Put Google before Azure and DeepL": "把 Google 放在 Azure 和 DeepL 前面"
     }
   }
 }

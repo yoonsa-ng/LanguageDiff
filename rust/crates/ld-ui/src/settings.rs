@@ -777,20 +777,6 @@ impl SettingsApp {
         }
     }
 
-    fn uses_cjk_or_korean(&self) -> bool {
-        let tgt = self.cfg["languages"]["target"].as_str().unwrap_or("en");
-        if matches!(tgt, "ko" | "ja" | "zh-Hans" | "zh-Hant") {
-            return true;
-        }
-        self.cfg["languages"]["read"]
-            .as_array()
-            .map(|arr| {
-                arr.iter()
-                    .filter_map(|v| v.as_str())
-                    .any(|s| matches!(s, "korean" | "cjk"))
-            })
-            .unwrap_or(false)
-    }
 
     fn draw_languages_tab(&mut self, ui: &mut egui::Ui) {
         ui.heading(t("Languages"));
@@ -907,12 +893,12 @@ impl SettingsApp {
             );
         });
 
-        if self.uses_cjk_or_korean() {
+        if !google_before_others(&self.cfg) {
             ui.add_space(6.0);
             ui.horizontal_wrapped(|ui| {
                 ui.colored_label(
                     egui::Color32::from_rgb(130, 190, 255),
-                    t("Tip: Google Cloud Translate is recommended for Korean, Japanese, and Chinese translation."),
+                    t("Tip: Google Cloud Translate was the most accurate translator in tests on real League chat, especially for Korean, Japanese and Chinese."),
                 );
                 if ui.link(t("Go to Translation settings")).clicked() {
                     self.tab = SettingsTab::Translation;
@@ -1031,7 +1017,7 @@ impl SettingsApp {
                         ui.label(
                             egui::RichText::new(format!(
                                 "({})",
-                                t("recommended for Korean, Japanese, Chinese")
+                                t("recommended: the most accurate translator in our tests")
                             ))
                             .small()
                             .weak(),
@@ -1085,8 +1071,10 @@ impl SettingsApp {
                     .filter(|s| active.iter().any(|x| x == s))
                     .collect();
             }
-            let google_first = active.first().map(|s| s.as_str()) == Some("google");
-            if self.uses_cjk_or_korean() && !google_first {
+            // Google tested best of the translators: suggest it before Azure and DeepL (AI lines may stay first)
+            let mut probe = self.cfg.clone();
+            probe["translation"]["backend"] = Value::Array(active.iter().cloned().map(Value::String).collect());
+            if !google_before_others(&probe) {
                 ui.add_space(4.0);
                 let has_gkey = !self.cfg["translation"]["google_api_key"]
                     .as_str()
@@ -1096,12 +1084,13 @@ impl SettingsApp {
                 ui.horizontal_wrapped(|ui| {
                     ui.colored_label(
                         egui::Color32::from_rgb(130, 190, 255),
-                        t("Tip: Google Cloud Translate is recommended for Korean, Japanese, and Chinese translation."),
+                        t("Tip: Google Cloud Translate was the most accurate translator in tests on real League chat, especially for Korean, Japanese and Chinese."),
                     );
                     if has_gkey {
-                        if ui.small_button(t("Move Google to top")).clicked() {
+                        if ui.small_button(t("Put Google before Azure and DeepL")).clicked() {
                             active.retain(|x| x != "google");
-                            active.insert(0, "google".to_string());
+                            let at = active.iter().position(|x| x == "azure" || x == "deepl").unwrap_or(active.len());
+                            active.insert(at, "google".to_string());
                         }
                     } else if ui
                         .link(t("How to get a free Google Cloud Translate key (500,000 characters every month), step by step"))
@@ -1207,7 +1196,7 @@ impl SettingsApp {
                 ui.label(
                     egui::RichText::new(format!(
                         "— {}",
-                        t("recommended for Korean, Japanese, Chinese")
+                        t("recommended: the most accurate translator in our tests")
                     ))
                     .small()
                     .weak(),
@@ -2208,4 +2197,16 @@ fn ai_chosen(cfg: &serde_json::Value, slot: &str) -> Option<String> {
     let v = ld_translate::ai::vendor(id);
     let model = tr[format!("{p}model")].as_str().map(str::trim).filter(|m| !m.is_empty()).unwrap_or(v.3);
     Some(if model.is_empty() { v.1.to_string() } else { format!("{} · {model}", v.1) })
+}
+
+/// Google is ticked and comes before Azure and DeepL in the services order (AI lines before it are fine).
+fn google_before_others(cfg: &serde_json::Value) -> bool {
+    let order: Vec<&str> = cfg["translation"]["backend"]
+        .as_array()
+        .map(|a| a.iter().filter_map(|v| v.as_str()).collect())
+        .unwrap_or_default();
+    let Some(g) = order.iter().position(|s| *s == "google") else {
+        return false;
+    };
+    order.iter().take(g).all(|s| *s != "azure" && *s != "deepl")
 }

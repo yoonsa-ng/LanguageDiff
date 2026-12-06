@@ -273,9 +273,13 @@
       "Drag to change the order": "끌어서 순서 바꾸기",
       "AI model {n}": "AI 모델 {n}",
       "Only needed to translate without internet; free online services translate better.": "인터넷 없이 번역할 때만 필요합니다. 무료 온라인 서비스가 더 잘 번역합니다.",
-      "Tip: Google Cloud Translate was the most accurate translator in tests on real League chat, especially for Korean, Japanese and Chinese.": "팁: 실제 롤 채팅으로 테스트했을 때 Google Cloud Translate가 가장 정확한 번역기였습니다. 특히 한국어, 일본어, 중국어에서 그렇습니다.",
       "recommended: the most accurate translator in our tests": "추천: 테스트에서 가장 정확한 번역기",
-      "Put Google before Azure and DeepL": "Google을 Azure와 DeepL보다 앞에 두기"
+      "Put Google before Azure and DeepL": "Google을 Azure와 DeepL보다 앞에 두기",
+      "Tip: Google Cloud Translate was the most accurate translator in tests on real League chat.": "팁: 실제 롤 채팅으로 테스트했을 때 Google Cloud Translate가 가장 정확한 번역기였습니다.",
+      "Tip: DeepL was the most accurate translator into Korean in tests on real League chat. Its free plan gives 1,000,000 characters once, not every month, so keep Google after it.": "팁: 실제 롤 채팅 테스트에서 한국어로 번역할 때는 DeepL이 가장 정확했습니다. 무료 요금제는 매달이 아니라 한 번만 1,000,000자를 주므로 그 뒤에 Google을 두세요.",
+      "Put DeepL before Azure and Google": "DeepL을 Azure와 Google보다 앞에 두기",
+      "recommended for Korean; free characters run out": "한국어에 추천, 무료 글자 수는 소진됨",
+      "recommended for Korean: the most accurate in our tests, but its free characters run out (not monthly)": "한국어에 추천: 테스트에서 가장 정확하지만 무료 글자 수는 매달 다시 생기지 않습니다"
     },
     "es": {
       "Report a problem": "Reportar un problema",
@@ -542,9 +546,13 @@
       "Drag to change the order": "Arrastra para cambiar el orden",
       "AI model {n}": "Modelo de IA {n}",
       "Only needed to translate without internet; free online services translate better.": "Solo hace falta para traducir sin internet; los servicios en línea gratis traducen mejor.",
-      "Tip: Google Cloud Translate was the most accurate translator in tests on real League chat, especially for Korean, Japanese and Chinese.": "Consejo: Google Cloud Translate fue el traductor más preciso en pruebas con chat real de League, sobre todo en coreano, japonés y chino.",
       "recommended: the most accurate translator in our tests": "recomendado: el traductor más preciso en nuestras pruebas",
-      "Put Google before Azure and DeepL": "Poner Google antes de Azure y DeepL"
+      "Put Google before Azure and DeepL": "Poner Google antes de Azure y DeepL",
+      "Tip: Google Cloud Translate was the most accurate translator in tests on real League chat.": "Consejo: Google Cloud Translate fue el traductor más preciso en pruebas con chat real de League.",
+      "Tip: DeepL was the most accurate translator into Korean in tests on real League chat. Its free plan gives 1,000,000 characters once, not every month, so keep Google after it.": "Consejo: DeepL fue el traductor más preciso al coreano en pruebas con chat real de League. Su plan gratis da 1.000.000 de caracteres una sola vez, no cada mes, así que deja Google después.",
+      "Put DeepL before Azure and Google": "Poner DeepL antes de Azure y Google",
+      "recommended for Korean; free characters run out": "recomendado para coreano; los caracteres gratis se acaban",
+      "recommended for Korean: the most accurate in our tests, but its free characters run out (not monthly)": "recomendado para coreano: el más preciso en nuestras pruebas, pero sus caracteres gratis se acaban (no son mensuales)"
     },
     "pt": {
       "Report a problem": "Reportar um problema",
@@ -811,9 +819,13 @@
       "Drag to change the order": "Arraste para mudar a ordem",
       "AI model {n}": "Modelo de IA {n}",
       "Only needed to translate without internet; free online services translate better.": "Só é necessário para traduzir sem internet; os serviços online grátis traduzem melhor.",
-      "Tip: Google Cloud Translate was the most accurate translator in tests on real League chat, especially for Korean, Japanese and Chinese.": "Dica: o Google Cloud Translate foi o tradutor mais preciso em testes com chat real de League, principalmente em coreano, japonês e chinês.",
       "recommended: the most accurate translator in our tests": "recomendado: o tradutor mais preciso nos nossos testes",
-      "Put Google before Azure and DeepL": "Colocar o Google antes do Azure e do DeepL"
+      "Put Google before Azure and DeepL": "Colocar o Google antes do Azure e do DeepL",
+      "Tip: Google Cloud Translate was the most accurate translator in tests on real League chat.": "Dica: o Google Cloud Translate foi o tradutor mais preciso em testes com chat real de League.",
+      "Tip: DeepL was the most accurate translator into Korean in tests on real League chat. Its free plan gives 1,000,000 characters once, not every month, so keep Google after it.": "Dica: o DeepL foi o tradutor mais preciso para coreano em testes com chat real de League. O plano grátis dá 1.000.000 de caracteres uma única vez, não todo mês, então deixe o Google depois dele.",
+      "Put DeepL before Azure and Google": "Colocar o DeepL antes do Azure e do Google",
+      "recommended for Korean; free characters run out": "recomendado para coreano; os caracteres grátis acabam",
+      "recommended for Korean: the most accurate in our tests, but its free characters run out (not monthly)": "recomendado para coreano: o mais preciso nos nossos testes, mas os caracteres grátis acabam (não são mensais)"
     },
     "ja": {
       "Report a problem": "問題を報告",
@@ -1080,9 +1092,13 @@
       "Drag to change the order": "ドラッグして順番を変更",
       "AI model {n}": "AIモデル {n}",
       "Only needed to translate without internet; free online services translate better.": "インターネットなしで翻訳するときだけ必要です。無料のオンラインサービスの方が上手に翻訳します。",
-      "Tip: Google Cloud Translate was the most accurate translator in tests on real League chat, especially for Korean, Japanese and Chinese.": "ヒント：実際のLoLチャットでのテストでは、Google Cloud Translate が最も正確な翻訳サービスでした。特に韓国語・日本語・中国語で優れています。",
       "recommended: the most accurate translator in our tests": "おすすめ：テストで最も正確な翻訳サービス",
-      "Put Google before Azure and DeepL": "Google を Azure と DeepL より前にする"
+      "Put Google before Azure and DeepL": "Google を Azure と DeepL より前にする",
+      "Tip: Google Cloud Translate was the most accurate translator in tests on real League chat.": "ヒント：実際のLoLチャットでのテストでは、Google Cloud Translate が最も正確な翻訳サービスでした。",
+      "Tip: DeepL was the most accurate translator into Korean in tests on real League chat. Its free plan gives 1,000,000 characters once, not every month, so keep Google after it.": "ヒント：実際のLoLチャットのテストでは、韓国語への翻訳は DeepL が最も正確でした。無料プランは毎月ではなく一度だけ1,000,000文字なので、その後ろに Google を置いてください。",
+      "Put DeepL before Azure and Google": "DeepL を Azure と Google より前にする",
+      "recommended for Korean; free characters run out": "韓国語におすすめ。無料の文字数はなくなります",
+      "recommended for Korean: the most accurate in our tests, but its free characters run out (not monthly)": "韓国語におすすめ：テストで最も正確ですが、無料の文字数はなくなります（毎月ではありません）"
     },
     "zh": {
       "Report a problem": "报告问题",
@@ -1349,9 +1365,13 @@
       "Drag to change the order": "拖动以调整顺序",
       "AI model {n}": "AI 模型 {n}",
       "Only needed to translate without internet; free online services translate better.": "仅在没有网络时翻译才需要；免费的在线服务翻译得更好。",
-      "Tip: Google Cloud Translate was the most accurate translator in tests on real League chat, especially for Korean, Japanese and Chinese.": "提示：在真实英雄联盟聊天的测试中，Google Cloud Translate 是最准确的翻译服务，尤其是韩语、日语和中文。",
       "recommended: the most accurate translator in our tests": "推荐：测试中最准确的翻译服务",
-      "Put Google before Azure and DeepL": "把 Google 放在 Azure 和 DeepL 前面"
+      "Put Google before Azure and DeepL": "把 Google 放在 Azure 和 DeepL 前面",
+      "Tip: Google Cloud Translate was the most accurate translator in tests on real League chat.": "提示：在真实英雄联盟聊天的测试中，Google Cloud Translate 是最准确的翻译服务。",
+      "Tip: DeepL was the most accurate translator into Korean in tests on real League chat. Its free plan gives 1,000,000 characters once, not every month, so keep Google after it.": "提示：在真实英雄联盟聊天的测试中，翻译成韩语时 DeepL 最准确。它的免费额度是一次性的 1,000,000 字符，不是每月，所以请把 Google 放在它后面。",
+      "Put DeepL before Azure and Google": "把 DeepL 放在 Azure 和 Google 前面",
+      "recommended for Korean; free characters run out": "推荐用于韩语；免费字符会用完",
+      "recommended for Korean: the most accurate in our tests, but its free characters run out (not monthly)": "推荐用于韩语：测试中最准确，但免费字符会用完（不是每月）"
     }
   }
 }

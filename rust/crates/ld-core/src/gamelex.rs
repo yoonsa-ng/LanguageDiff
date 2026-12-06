@@ -164,9 +164,8 @@ pub fn general_map() -> &'static HashMap<String, String> {
             // agreed by several AI judges (2026-12-06): Spanish chat
             ("cota de espina", "Thornmail"), ("que le den", "screw it"), ("de amadres", "a ton"),
             ("power spyke", "power spike"),
-            // seen in a game (2026-12-06): "tu vete bot" came back as "Go away, bot", "voy top" as "going to the top"
-            ("tu vete bot", "you go bot"), ("tu vete top", "you go top"), ("tu vete mid", "you go mid"),
-            ("vete bot", "go bot"), ("vete top", "go top"), ("vete mid", "go mid"), ("vete jungla", "go jungle"),
+            // seen in a game (2026-12-06): "voy top" came back as "I'm going to the top" ("vete bot" stays with the
+            // translator: it is "go bot" or "go away, bot", and only the game tells which)
             ("voy top", "I'm going top"), ("voy mid", "I'm going mid"), ("voy bot", "I'm going bot"),
         ];
         let mut m: HashMap<String, String> = base.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();

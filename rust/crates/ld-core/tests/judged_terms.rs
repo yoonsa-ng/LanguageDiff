@@ -37,7 +37,6 @@ fn spanish_seen_in_a_game() {
     assert!(prep("q incarreables alv", "es").contains("uncarryable"));
     assert!(prep("nole puse el ignite", "es").contains("no le puse el Ignite"));
     assert_eq!(prep("buenas", "es"), "hola");
-    assert!(prep("tu vete bot", "es").contains("you go bot"));
     assert_eq!(ld_core::langdetect::detect("incarreables").0, "es");
     assert!(prep("voy top", "es").contains("I'm going top"));
 }

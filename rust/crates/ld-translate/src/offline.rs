@@ -508,7 +508,7 @@ pub fn download_pack_to(
             let mut zw = zip::ZipArchive::new(f).map_err(|e| e.to_string())?;
             for i in 0..zw.len() {
                 let mut entry = zw.by_index(i).map_err(|e| e.to_string())?;
-                let raw_name = entry.name().to_string();
+                let raw_name = entry.name().map_err(|e| e.to_string())?.to_string();
                 let rel = Path::new(&raw_name);
                 if raw_name.starts_with('/')
                     || raw_name.starts_with('\\')

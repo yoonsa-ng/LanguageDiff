@@ -441,9 +441,18 @@ fn run_loop(
                 let target = cfg["languages"]["target"].as_str().unwrap_or("en").to_string();
                 // the model can take a while: the engine goes on reading meanwhile
                 std::thread::spawn(move || {
+                    let t0 = Instant::now();
                     let got = ld_translate::summary::summarize(&t, &choice, &target, &lines);
                     let ev = match got {
-                        Ok(s) => ChatSummary::Text(s),
+                        Ok(s) => {
+                            logger::info(&format!(
+                                "chat summary: {} lines, {} ms, {} characters",
+                                lines.len(),
+                                t0.elapsed().as_millis(),
+                                s.chars().count()
+                            ));
+                            ChatSummary::Text(s)
+                        }
                         Err(e) => {
                             logger::warn(&format!("chat summary: {e}"));
                             ChatSummary::Failed(e)

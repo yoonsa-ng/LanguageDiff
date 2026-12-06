@@ -117,6 +117,7 @@ pub fn slang_es() -> &'static HashMap<&'static str, &'static str> {
             ("webada", "tontería"), ("huevada", "tontería"), ("mnto", "minuto"), ("min", "minuto"),
             ("despuesde", "después de"), ("compa", "amigo"), ("porfa", "por favor"), ("xfa", "por favor"),
             ("plis", "por favor"), ("nose", "no sé"), ("nc", "no sé"), ("ns", "no sé"), ("sip", "sí"), ("nop", "no"),
+            ("nole", "no le"), ("nola", "no la"), ("nolo", "no lo"),
         ]
         .into_iter()
         .collect()
@@ -135,7 +136,10 @@ pub fn lol_terms_es() -> &'static HashMap<&'static str, &'static str> {
             ("jg", "jungler"), ("jungla", "jungle"), ("mid", "mid"), ("bot", "bot"), ("top", "top"),
             ("adc", "ADC"), ("ff", "surrender"), ("afk", "AFK"), ("lag", "LAG"), ("ult", "ultimate"),
             ("flash", "Flash"), ("ignite", "Ignite"), ("exhaust", "Exhaust"), ("cleanse", "Cleanse"),
-            ("barrier", "Barrier"), ("teleport", "Teleport"), ("kitear", "kite"), ("kiteando", "kiting"), ("tankear", "tank"),
+            ("barrier", "Barrier"), ("teleport", "Teleport"), ("kitear", "kite"),
+            // seen untranslated in a game (2026-12-06): "incarreables" = teammates nobody can carry
+            ("incarreables", "uncarryable"), ("incarreable", "uncarryable"), ("incarriables", "uncarryable"),
+            ("incarriable", "uncarryable"), ("incarryables", "uncarryable"), ("incarryable", "uncarryable"), ("kiteando", "kiting"), ("tankear", "tank"),
             ("tankeando", "tanking"), ("pokear", "poke"), ("pokeando", "poking"), ("baitear", "bait"),
             ("baiteando", "baiting"), ("smitear", "smite"), ("flashear", "flash"), ("flasheo", "flashed"),
             ("farmeo", "farm"), ("farmeando", "farming"), ("pusheo", "push"), ("pusheando", "pushing"),
@@ -266,6 +270,7 @@ pub fn is_spanish(text: &str) -> bool {
             en += 1.0;
         } else if slang.contains_key(w2s)
             || matches!(w2s, "carreando" | "gankeo" | "feedeando" | "tilteado")
+            || w2s.starts_with("incarr") // "incarreables" alone is Spanish, not English
         {
             es += 1.0;
         } else if accent_rx.is_match(w2s) || (w2s.chars().count() >= 5 && suffix_rx.is_match(w2s)) {
@@ -809,6 +814,10 @@ pub fn ko_normalise(text: &str) -> (String, String) {
 /// "el Ignite", "la Flash": an article and one game name is the name ("the Ignite" read oddly).
 fn bare_name_es(text: &str) -> String {
     let t = text.trim();
+    // a greeting on its own ("buenas" came back as "hello good")
+    if matches!(t.to_lowercase().trim_end_matches(['!', '.']), "buenas" | "buenass" | "buenaas") {
+        return "hola".to_string();
+    }
     if let Some((art, rest)) = t.split_once(' ') {
         let rest = rest.trim();
         if matches!(art.to_lowercase().as_str(), "el" | "la" | "los" | "las")

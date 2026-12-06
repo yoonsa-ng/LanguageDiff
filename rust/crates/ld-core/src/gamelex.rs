@@ -667,6 +667,23 @@ pub fn general(text: &str, src: &str) -> String {
     out
 }
 
+/// Whole English chat lines with a set wording in the target language, where a translator's literal answer reads
+/// wrong to a player ("worth" came back as 가치, a player says 이득).
+pub fn whole_in(text: &str, target: &str) -> Option<&'static str> {
+    static KO_RX: OnceLock<Vec<(Regex, &'static str)>> = OnceLock::new();
+    let table = match target.split('-').next().unwrap_or(target) {
+        "ko" => KO_RX.get_or_init(|| {
+            vec![
+                (Regex::new(r"(?i)^(?:so+|super|totally|very)\s+worth(?:\s+it)?[!.~]*$").unwrap(), "개이득"),
+                (Regex::new(r"(?i)^worth(?:\s+it)?[!.~]*$").unwrap(), "이득"),
+            ]
+        }),
+        _ => return None,
+    };
+    let t = text.trim();
+    table.iter().find(|(rx, _)| rx.is_match(t)).map(|(_, said)| *said)
+}
+
 pub fn whole(text: &str) -> Option<&'static str> {
     static RX1: OnceLock<Regex> = OnceLock::new();
     static RX2: OnceLock<Regex> = OnceLock::new();

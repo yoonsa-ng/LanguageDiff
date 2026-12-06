@@ -63,3 +63,15 @@ fn english_build_words() {
     assert_eq!(prepare("ad carry", "en").0, "ADC");
     assert_eq!(prepare("adc", "en").0, "adc");
 }
+
+#[test]
+fn worth_in_korean() {
+    use ld_core::gamelex::whole_in;
+    assert_eq!(whole_in("worth", "ko"), Some("이득"));
+    assert_eq!(whole_in("Worth it!", "ko"), Some("이득"));
+    assert_eq!(whole_in("so worth", "ko"), Some("개이득"));
+    assert_eq!(whole_in("sooo worth it", "ko"), Some("개이득"));
+    // only the whole line, and only into Korean
+    assert_eq!(whole_in("not worth it", "ko"), None);
+    assert_eq!(whole_in("worth", "es"), None);
+}

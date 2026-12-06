@@ -593,6 +593,12 @@ impl Translator {
             }
         }
 
+        if let Some(said) = gamelex::whole_in(text, &self.target) {
+            self.lang = Some("en".to_string());
+            self.used = Some("lexicon".to_string());
+            return (said.to_string(), true);
+        }
+
         if text.chars().filter(|c| c.is_alphanumeric()).count() < 2 {
             return (text.to_string(), false);
         }

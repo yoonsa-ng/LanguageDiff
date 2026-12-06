@@ -25,7 +25,9 @@ pub fn defaults_value() -> Value {
             "lobby_chat": true,
             "tone_badges": true,
             "tilt_radar": true,
-            "phrase_recap": true
+            "phrase_recap": true,
+            "chat_summary": false,
+            "summary_ai": ""
         },
         "overlay": {
             "x": null,

@@ -10,7 +10,7 @@ use ld_core::config::save;
 use ld_core::dedupe::{ts_secs, LineTracker, TrackedLine};
 use ld_core::langdetect::{base, detect};
 use ld_core::lobby::LobbyChat;
-use ld_core::phrases::{PhraseBook, Recap};
+use ld_core::phrases::{ChatSummary, PhraseBook, Recap};
 use ld_core::timers::{TimerView, Timers};
 use ld_core::tone::{tag, TiltRadar};
 use ld_translate::Translator;
@@ -68,6 +68,8 @@ pub enum EngineEvent {
     InGame(Option<GamePos>),
     GameOver,
     Recap(Recap),
+    /// the AI summary of the game's chat: Writing at game over, then the text (or why there is none)
+    Summary(ChatSummary),
     VideoEnded,
     /// where the timer box goes (under the game clock), in pixels of the captured monitor
     ClockSpot(ld_vision::clock::ClockSpot),
@@ -296,6 +298,8 @@ fn run_loop(
     let mut region: Option<ChatRegion> = None;
     let mut prev_mask: Option<(Vec<u8>, usize, usize)> = None;
     let mut was_in_game = false;
+    // the game's chat, for the AI summary after it
+    let mut chat_log: Vec<ld_translate::summary::ChatLine> = Vec::new();
     let mut logged_game_rect: Option<Option<(i32, i32, i32, i32)>> = None;
     let mut confirmed = false;
     let mut blind: usize = 0;
@@ -429,6 +433,25 @@ fn run_loop(
             roster = Roster::new(2);
             let _ = event_tx.send(EngineEvent::GameOver);
             let _ = event_tx.send(EngineEvent::InGame(None));
+            let lines = std::mem::take(&mut chat_log);
+            if cfg["translation"]["chat_summary"].as_bool().unwrap_or(false) && !lines.is_empty() {
+                let _ = event_tx.send(EngineEvent::Summary(ChatSummary::Writing));
+                let (t, tx) = (cfg["translation"].clone(), event_tx.clone());
+                let choice = cfg["translation"]["summary_ai"].as_str().unwrap_or("").to_string();
+                let target = cfg["languages"]["target"].as_str().unwrap_or("en").to_string();
+                // the model can take a while: the engine goes on reading meanwhile
+                std::thread::spawn(move || {
+                    let got = ld_translate::summary::summarize(&t, &choice, &target, &lines);
+                    let ev = match got {
+                        Ok(s) => ChatSummary::Text(s),
+                        Err(e) => {
+                            logger::warn(&format!("chat summary: {e}"));
+                            ChatSummary::Failed(e)
+                        }
+                    };
+                    let _ = tx.send(EngineEvent::Summary(ev));
+                });
+            }
             if cfg["translation"]["phrase_recap"].as_bool().unwrap_or(true) {
                 let mut wfunc = |term: &str, src_lang: &str| translator.word(term, src_lang);
                 let recap = book.finish(Some(&mut wfunc), None);
@@ -896,6 +919,13 @@ fn run_loop(
                             },
                             tr_t0.elapsed().as_millis()
                         ));
+                        if cfg["translation"]["chat_summary"].as_bool().unwrap_or(false) {
+                            chat_log.push(ld_translate::summary::ChatLine {
+                                name: name.clone(),
+                                text: msg.clone(),
+                                translation: if tr_ok { tr_text.clone() } else { String::new() },
+                            });
+                        }
                         if cfg["translation"]["phrase_recap"].as_bool().unwrap_or(true)
                             && src_b != target_base
                             && tr_ok

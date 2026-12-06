@@ -279,7 +279,14 @@
       "Tip: DeepL was the most accurate translator into Korean in tests on real League chat. Its free plan gives 1,000,000 characters once, not every month, so keep Google after it.": "팁: 실제 롤 채팅 테스트에서 한국어로 번역할 때는 DeepL이 가장 정확했습니다. 무료 요금제는 매달이 아니라 한 번만 1,000,000자를 주므로 그 뒤에 Google을 두세요.",
       "Put DeepL before Azure and Google": "DeepL을 Azure와 Google보다 앞에 두기",
       "recommended for Korean; free characters run out": "한국어에 추천, 무료 글자 수는 소진됨",
-      "recommended for Korean: the most accurate in our tests, but its free characters run out (not monthly)": "한국어에 추천: 테스트에서 가장 정확하지만 무료 글자 수는 매달 다시 생기지 않습니다"
+      "recommended for Korean: the most accurate in our tests, but its free characters run out (not monthly)": "한국어에 추천: 테스트에서 가장 정확하지만 무료 글자 수는 매달 다시 생기지 않습니다",
+      "After each game, summarize its chat with an AI service": "게임이 끝날 때마다 AI 서비스로 채팅을 요약하기",
+      "Set up an AI model in Translation services first: the summary uses it.": "먼저 번역 서비스에서 AI 모델을 설정하세요. 요약은 그 모델이 씁니다.",
+      "Summary written by:": "요약 작성:",
+      "The game's chat is sent to this service once, when the game ends. It counts toward that service's usage.": "게임이 끝나면 게임 채팅이 이 서비스로 한 번 보내집니다. 이 서비스 사용량에 포함됩니다.",
+      "Chat summary": "채팅 요약",
+      "Writing the summary of the game's chat…": "게임 채팅 요약을 쓰는 중…",
+      "No summary this time: {why}": "이번에는 요약이 없습니다: {why}"
     },
     "es": {
       "Report a problem": "Reportar un problema",
@@ -552,7 +559,14 @@
       "Tip: DeepL was the most accurate translator into Korean in tests on real League chat. Its free plan gives 1,000,000 characters once, not every month, so keep Google after it.": "Consejo: DeepL fue el traductor más preciso al coreano en pruebas con chat real de League. Su plan gratis da 1.000.000 de caracteres una sola vez, no cada mes, así que deja Google después.",
       "Put DeepL before Azure and Google": "Poner DeepL antes de Azure y Google",
       "recommended for Korean; free characters run out": "recomendado para coreano; los caracteres gratis se acaban",
-      "recommended for Korean: the most accurate in our tests, but its free characters run out (not monthly)": "recomendado para coreano: el más preciso en nuestras pruebas, pero sus caracteres gratis se acaban (no son mensuales)"
+      "recommended for Korean: the most accurate in our tests, but its free characters run out (not monthly)": "recomendado para coreano: el más preciso en nuestras pruebas, pero sus caracteres gratis se acaban (no son mensuales)",
+      "After each game, summarize its chat with an AI service": "Después de cada partida, resumir su chat con un servicio de IA",
+      "Set up an AI model in Translation services first: the summary uses it.": "Primero configura un modelo de IA en Servicios de traducción: el resumen lo usa.",
+      "Summary written by:": "Resumen escrito por:",
+      "The game's chat is sent to this service once, when the game ends. It counts toward that service's usage.": "El chat de la partida se envía a este servicio una vez, al terminar la partida. Cuenta para el uso de ese servicio.",
+      "Chat summary": "Resumen del chat",
+      "Writing the summary of the game's chat…": "Escribiendo el resumen del chat de la partida…",
+      "No summary this time: {why}": "Esta vez no hay resumen: {why}"
     },
     "pt": {
       "Report a problem": "Reportar um problema",
@@ -825,7 +839,14 @@
       "Tip: DeepL was the most accurate translator into Korean in tests on real League chat. Its free plan gives 1,000,000 characters once, not every month, so keep Google after it.": "Dica: o DeepL foi o tradutor mais preciso para coreano em testes com chat real de League. O plano grátis dá 1.000.000 de caracteres uma única vez, não todo mês, então deixe o Google depois dele.",
       "Put DeepL before Azure and Google": "Colocar o DeepL antes do Azure e do Google",
       "recommended for Korean; free characters run out": "recomendado para coreano; os caracteres grátis acabam",
-      "recommended for Korean: the most accurate in our tests, but its free characters run out (not monthly)": "recomendado para coreano: o mais preciso nos nossos testes, mas os caracteres grátis acabam (não são mensais)"
+      "recommended for Korean: the most accurate in our tests, but its free characters run out (not monthly)": "recomendado para coreano: o mais preciso nos nossos testes, mas os caracteres grátis acabam (não são mensais)",
+      "After each game, summarize its chat with an AI service": "Depois de cada partida, resumir o chat com um serviço de IA",
+      "Set up an AI model in Translation services first: the summary uses it.": "Primeiro configure um modelo de IA em Serviços de tradução: o resumo usa ele.",
+      "Summary written by:": "Resumo escrito por:",
+      "The game's chat is sent to this service once, when the game ends. It counts toward that service's usage.": "O chat da partida é enviado a este serviço uma vez, quando a partida termina. Conta no uso desse serviço.",
+      "Chat summary": "Resumo do chat",
+      "Writing the summary of the game's chat…": "Escrevendo o resumo do chat da partida…",
+      "No summary this time: {why}": "Sem resumo desta vez: {why}"
     },
     "ja": {
       "Report a problem": "問題を報告",
@@ -1098,7 +1119,14 @@
       "Tip: DeepL was the most accurate translator into Korean in tests on real League chat. Its free plan gives 1,000,000 characters once, not every month, so keep Google after it.": "ヒント：実際のLoLチャットのテストでは、韓国語への翻訳は DeepL が最も正確でした。無料プランは毎月ではなく一度だけ1,000,000文字なので、その後ろに Google を置いてください。",
       "Put DeepL before Azure and Google": "DeepL を Azure と Google より前にする",
       "recommended for Korean; free characters run out": "韓国語におすすめ。無料の文字数はなくなります",
-      "recommended for Korean: the most accurate in our tests, but its free characters run out (not monthly)": "韓国語におすすめ：テストで最も正確ですが、無料の文字数はなくなります（毎月ではありません）"
+      "recommended for Korean: the most accurate in our tests, but its free characters run out (not monthly)": "韓国語におすすめ：テストで最も正確ですが、無料の文字数はなくなります（毎月ではありません）",
+      "After each game, summarize its chat with an AI service": "試合ごとに、そのチャットをAIサービスで要約する",
+      "Set up an AI model in Translation services first: the summary uses it.": "先に翻訳サービスでAIモデルを設定してください。要約はそのモデルが書きます。",
+      "Summary written by:": "要約の作成：",
+      "The game's chat is sent to this service once, when the game ends. It counts toward that service's usage.": "試合が終わると、試合のチャットがこのサービスに一度送られます。このサービスの使用量に含まれます。",
+      "Chat summary": "チャットの要約",
+      "Writing the summary of the game's chat…": "試合のチャットの要約を作成中…",
+      "No summary this time: {why}": "今回は要約がありません：{why}"
     },
     "zh": {
       "Report a problem": "报告问题",
@@ -1371,7 +1399,14 @@
       "Tip: DeepL was the most accurate translator into Korean in tests on real League chat. Its free plan gives 1,000,000 characters once, not every month, so keep Google after it.": "提示：在真实英雄联盟聊天的测试中，翻译成韩语时 DeepL 最准确。它的免费额度是一次性的 1,000,000 字符，不是每月，所以请把 Google 放在它后面。",
       "Put DeepL before Azure and Google": "把 DeepL 放在 Azure 和 Google 前面",
       "recommended for Korean; free characters run out": "推荐用于韩语；免费字符会用完",
-      "recommended for Korean: the most accurate in our tests, but its free characters run out (not monthly)": "推荐用于韩语：测试中最准确，但免费字符会用完（不是每月）"
+      "recommended for Korean: the most accurate in our tests, but its free characters run out (not monthly)": "推荐用于韩语：测试中最准确，但免费字符会用完（不是每月）",
+      "After each game, summarize its chat with an AI service": "每局结束后，用 AI 服务总结本局聊天",
+      "Set up an AI model in Translation services first: the summary uses it.": "请先在翻译服务中设置一个 AI 模型：总结会使用它。",
+      "Summary written by:": "总结撰写者：",
+      "The game's chat is sent to this service once, when the game ends. It counts toward that service's usage.": "对局结束时，本局聊天会发送给这个服务一次，并计入该服务的用量。",
+      "Chat summary": "聊天总结",
+      "Writing the summary of the game's chat…": "正在撰写本局聊天的总结…",
+      "No summary this time: {why}": "这次没有总结：{why}"
     }
   }
 }

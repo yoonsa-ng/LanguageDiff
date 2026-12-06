@@ -169,7 +169,6 @@ pub fn request(
     text: &str,
     names: &[(String, String)],
 ) -> (String, Vec<(String, String)>, Value) {
-    let model = ai.model();
     let mut system = system_prompt(target);
     if !names.is_empty() && target == "English" {
         let list: Vec<String> = names.iter().map(|(f, e)| format!("{f} = {e}")).collect();
@@ -182,7 +181,12 @@ Game names in this message and their official English names: {}", list.join("; "
         Some(lang) => format!("({lang}) {text}"),
         None => text.to_string(),
     };
-    let text = user.as_str();
+    chat_request(ai, &system, &user, 2048)
+}
+
+/// One request to the slot's model: (url, headers, body). Low effort where the vendor has it (Anthropic).
+pub fn chat_request(ai: &AiSettings, system: &str, user: &str, max_tokens: u32) -> (String, Vec<(String, String)>, Value) {
+    let model = ai.model();
     if ai.anthropic() {
         let mut headers = vec![
             ("x-api-key".to_string(), ai.key.clone()),
@@ -191,9 +195,9 @@ Game names in this message and their official English names: {}", list.join("; "
         ];
         let mut body = json!({
             "model": model,
-            "max_tokens": 2048,
+            "max_tokens": max_tokens,
             "system": system,
-            "messages": [{"role": "user", "content": text}],
+            "messages": [{"role": "user", "content": user}],
             // a chat line needs little thought, and low effort answers soonest
             "output_config": {"effort": "low"},
         });
@@ -212,25 +216,18 @@ Game names in this message and their official English names: {}", list.join("; "
             "model": model,
             "messages": [
                 {"role": "system", "content": system},
-                {"role": "user", "content": text},
+                {"role": "user", "content": user},
             ],
         });
         (ai.url(), headers, body)
     }
 }
 
-pub enum Reply {
-    Text(String),
-    Same,
-    /// declined, empty, or not a translation (an answer, an explanation)
-    Unusable(String),
-}
-
-/// Reads the vendor's answer.
-pub fn read_reply(ai: &AiSettings, text: &str, r: &Value) -> Reply {
+/// The text of the vendor's answer (thinking dropped), or why there is none.
+pub fn reply_text(ai: &AiSettings, r: &Value) -> Result<String, String> {
     let raw = if ai.anthropic() {
         if r["stop_reason"].as_str() == Some("refusal") {
-            return Reply::Unusable("declined".to_string());
+            return Err("declined".to_string());
         }
         r["content"]
             .as_array()
@@ -245,11 +242,35 @@ pub fn read_reply(ai: &AiSettings, text: &str, r: &Value) -> Reply {
             .unwrap_or_default()
     } else {
         if r["choices"][0]["finish_reason"].as_str() == Some("content_filter") {
-            return Reply::Unusable("declined".to_string());
+            return Err("declined".to_string());
         }
         r["choices"][0]["message"]["content"].as_str().unwrap_or("").to_string()
     };
-    clean(text, &raw)
+    let s = match raw.rfind("</think>") {
+        Some(i) => raw[i + "</think>".len()..].trim(),
+        None => raw.trim(),
+    };
+    if s.is_empty() {
+        Err("empty answer".to_string())
+    } else {
+        Ok(s.to_string())
+    }
+}
+
+pub enum Reply {
+    Text(String),
+    Same,
+    /// declined, empty, or not a translation (an answer, an explanation)
+    Unusable(String),
+}
+
+/// Reads the vendor's answer.
+pub fn read_reply(ai: &AiSettings, text: &str, r: &Value) -> Reply {
+    match reply_text(ai, r) {
+        Ok(raw) => clean(text, &raw),
+        Err(why) if why == "declined" => Reply::Unusable(why),
+        Err(_) => Reply::Unusable("empty answer".to_string()),
+    }
 }
 
 fn clean(text: &str, raw: &str) -> Reply {

@@ -229,6 +229,14 @@ impl SettingsApp {
         self.recap.show_recap(recap);
     }
 
+    /// the AI summary of the last game's chat; `open` shows the recap window for it
+    pub fn set_summary(&mut self, summary: Option<ld_core::phrases::ChatSummary>, open: bool) {
+        self.recap.summary = summary;
+        if open {
+            self.recap.open = true;
+        }
+    }
+
     fn save_config(&mut self) -> bool {
         if let Some(err) = self.validate_hotkeys() {
             self.hotkey_error = err;
@@ -1456,6 +1464,7 @@ impl SettingsApp {
             bool_checkbox(ui, &mut self.cfg["translation"]["tone_badges"], t("Show a badge for what each message is for: Shotcall, Question or Flame"));
             bool_checkbox(ui, &mut self.cfg["translation"]["tilt_radar"], t("Mark players whose messages keep getting angrier as Tilted"));
             bool_checkbox(ui, &mut self.cfg["translation"]["phrase_recap"], t("After each game, show the words and phrases to learn from its chat"));
+            self.draw_summary_option(ui);
         });
     }
 
@@ -1844,10 +1853,43 @@ impl SettingsApp {
         );
     }
 
+    /// After each game, a short summary of its chat by one of the AI services (the player picks which).
+    fn draw_summary_option(&mut self, ui: &mut egui::Ui) {
+        bool_checkbox(ui, &mut self.cfg["translation"]["chat_summary"], t("After each game, summarize its chat with an AI service"));
+        if !self.cfg["translation"]["chat_summary"].as_bool().unwrap_or(false) {
+            return;
+        }
+        let ready: Vec<(&str, String)> = ld_translate::ai::SLOTS
+            .iter()
+            .filter_map(|s| ai_chosen(&self.cfg, s).map(|what| (*s, what)))
+            .collect();
+        ui.indent("chat_summary_ai", |ui| {
+            if ready.is_empty() {
+                ui.label(egui::RichText::new(t("Set up an AI model in Translation services first: the summary uses it.")).small().weak());
+                return;
+            }
+            let chosen = self.cfg["translation"]["summary_ai"].as_str().unwrap_or("").to_string();
+            // a choice that is no longer set up falls back to the first one that is (as the engine does)
+            let shown = ready.iter().find(|(s, _)| *s == chosen).unwrap_or(&ready[0]);
+            ui.horizontal(|ui| {
+                ui.label(t("Summary written by:"));
+                egui::ComboBox::from_id_salt("summary_ai_pick").selected_text(shown.1.clone()).show_ui(ui, |ui| {
+                    for (slot, what) in &ready {
+                        if ui.selectable_label(*slot == shown.0, what).clicked() {
+                            self.cfg["translation"]["summary_ai"] = Value::String(slot.to_string());
+                        }
+                    }
+                });
+            });
+            ui.label(egui::RichText::new(t("The game's chat is sent to this service once, when the game ends. It counts toward that service's usage.")).small().weak());
+        });
+    }
+
     fn draw_recap_tab(&mut self, ui: &mut egui::Ui) {
         ui.heading(t("Recap"));
         ui.add_space(6.0);
         bool_checkbox(ui, &mut self.cfg["translation"]["phrase_recap"], t("After each game, show the words and phrases to learn from its chat"));
+        self.draw_summary_option(ui);
         if ui.button(t("Last game's phrases")).clicked() {
             let _ = self.action_tx.send(UiAction::OpenRecap);
         }

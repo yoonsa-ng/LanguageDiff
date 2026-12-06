@@ -374,13 +374,16 @@ struct AppRuntime {
     reopen_minimized: Option<bool>,
     /// a recap that came while the window was closed
     pending_recap: Option<ld_core::phrases::Recap>,
+    /// the AI summary of the last game's chat, and whether it came while the window was closed (to open it)
+    last_summary: Option<ld_core::phrases::ChatSummary>,
+    pending_summary: bool,
 }
 
 impl AppRuntime {
     /// Something needs the settings window: the player asked for it, a recap came, or a game it was closed for ended.
     fn wants_window(&self) -> bool {
         self.pending_show_settings || self.pending_open_recap || self.pending_open_report
-            || self.pending_recap.is_some() || self.reopen_minimized.is_some()
+            || self.pending_recap.is_some() || self.pending_summary || self.reopen_minimized.is_some()
     }
 
     fn drain(&mut self, settings: Option<&mut SettingsApp>, ctx: Option<&egui::Context>) {
@@ -449,6 +452,16 @@ impl AppRuntime {
                         app.open_recap(Some(recap));
                     } else {
                         self.pending_recap = Some(recap);
+                    }
+                }
+                EngineEvent::Summary(sum) => {
+                    use ld_core::phrases::ChatSummary;
+                    let done = !matches!(sum, ChatSummary::Writing);
+                    self.last_summary = Some(sum.clone());
+                    if let Some(&mut ref mut app) = settings {
+                        app.set_summary(Some(sum), done);
+                    } else if done {
+                        self.pending_summary = true;
                     }
                 }
                 EngineEvent::OverlayPic(name) => {
@@ -564,10 +577,15 @@ impl AppRuntime {
             if let Some(r) = self.pending_recap.take() {
                 app.open_recap(Some(r));
             }
+            if self.pending_summary {
+                self.pending_summary = false;
+                app.set_summary(self.last_summary.clone(), true);
+            }
             if self.pending_open_recap {
                 self.pending_open_recap = false;
                 let last = self.book.last();
                 app.open_recap(last);
+                app.set_summary(self.last_summary.clone(), false);
             }
             if self.pending_open_report {
                 self.pending_open_report = false;
@@ -793,6 +811,8 @@ fn main() {
         last_timers: Vec::new(),
         reopen_minimized: None,
         pending_recap: None,
+        last_summary: None,
+        pending_summary: false,
     }));
 
     if args.replay.is_some() {

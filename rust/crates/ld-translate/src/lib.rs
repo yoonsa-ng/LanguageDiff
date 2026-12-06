@@ -4,6 +4,7 @@ pub mod offline;
 pub mod opus_onnx;
 pub mod online;
 pub mod report_send;
+pub mod summary;
 
 pub use online::{Endpoints, Translator};
 

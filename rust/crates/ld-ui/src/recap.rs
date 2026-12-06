@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use ld_core::i18n::{t, t_fmt};
 use ld_core::languages::TARGETS;
-use ld_core::phrases::{PhraseBook, Recap, MASTERED};
+use ld_core::phrases::{ChatSummary, PhraseBook, Recap, MASTERED};
 
 pub fn recap_lang_options() -> Vec<(&'static str, &'static str)> {
     let mut out: Vec<(&'static str, &'static str)> = Vec::new();
@@ -33,6 +33,8 @@ pub struct RecapState {
     pub recap: Option<Recap>,
     pub marked_known: HashSet<String>,
     pub undo_order: Vec<(String, String)>, // (key, term)
+    /// the AI summary of the last game's chat (when the player turned it on)
+    pub summary: Option<ChatSummary>,
 }
 
 impl RecapState {
@@ -87,6 +89,30 @@ impl RecapState {
                 Some(w) => format!("{} — {}", t("Last game's phrases"), w),
                 None => t("Last game's phrases"),
             };
+            if let Some(sum) = &self.summary {
+                ui.heading(t("Chat summary"));
+                ui.add_space(4.0);
+                ui.group(|ui| {
+                    ui.set_min_width(ui.available_width());
+                    match sum {
+                        ChatSummary::Writing => {
+                            ui.horizontal(|ui| {
+                                ui.spinner();
+                                ui.label(t("Writing the summary of the game's chat…"));
+                            });
+                        }
+                        ChatSummary::Text(s) => {
+                            ui.label(s);
+                        }
+                        ChatSummary::Failed(why) => {
+                            ui.label(
+                                egui::RichText::new(t_fmt("No summary this time: {why}", &[("why", why)])).weak(),
+                            );
+                        }
+                    }
+                });
+                ui.add_space(10.0);
+            }
             ui.heading(title);
             ui.add_space(4.0);
             ui.label(

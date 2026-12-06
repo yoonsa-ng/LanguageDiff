@@ -295,6 +295,16 @@ fn is_false(b: &bool) -> bool {
     !*b
 }
 
+/// The AI summary of the last game's chat, shown above the phrase recap.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ChatSummary {
+    /// the game ended and the AI service is writing it
+    Writing,
+    Text(String),
+    /// why there is none (no AI service set up, an error…)
+    Failed(String),
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Recap {
     pub cards: Vec<RecapCard>,

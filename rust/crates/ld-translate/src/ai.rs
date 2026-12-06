@@ -49,12 +49,36 @@ pub struct AiSettings {
     pub model: String,
     /// only for "custom": the service's base address (…/v1) or its full chat address
     pub base_url: String,
+    /// send the line through the app's game lexicon first, as for translation services (off, the default: the model gets
+    /// the line as the player wrote it, with the official names of the game words in it beside it)
+    pub lexicon: bool,
+}
+
+/// The AI services a user can set up, each a service of its own in the list: a second (or third) one takes
+/// the line when the one before fails or runs out (a free plan's daily limit, say).
+pub const SLOTS: &[&str] = &["ai", "ai2", "ai3"];
+
+/// the config names of a slot's settings start with this: "ai_vendor", "ai2_vendor"…
+pub fn slot_prefix(slot: &str) -> String {
+    format!("{slot}_")
 }
 
 impl AiSettings {
     pub fn from_config(t: &Value) -> Self {
-        let s = |k: &str| t[k].as_str().unwrap_or("").trim().to_string();
-        Self { vendor: s("ai_vendor"), key: s("ai_api_key"), model: s("ai_model"), base_url: s("ai_base_url") }
+        Self::from_config_slot(t, "ai")
+    }
+
+    pub fn from_config_slot(t: &Value, slot: &str) -> Self {
+        let p = slot_prefix(slot);
+        let s = |k: &str| t[format!("{p}{k}")].as_str().unwrap_or("").trim().to_string();
+        Self {
+            vendor: s("vendor"),
+            key: s("api_key"),
+            model: s("model"),
+            base_url: s("base_url"),
+            // one choice for every AI service
+            lexicon: t["ai_lexicon"].as_bool().unwrap_or(false),
+        }
     }
 
     pub fn ready(&self) -> bool {
@@ -126,9 +150,23 @@ entirely in {target}, or is only names and numbers, reply with exactly: {SAME}"
 }
 
 /// Builds the request: (url, headers, body).
-pub fn request(ai: &AiSettings, src: Option<&str>, target: &str, text: &str) -> (String, Vec<(String, String)>, Value) {
+/// `names`: game names in the line with their official English names (only when translating into English),
+/// added after the fixed instructions so the start of the prompt stays the same for every line
+pub fn request(
+    ai: &AiSettings,
+    src: Option<&str>,
+    target: &str,
+    text: &str,
+    names: &[(String, String)],
+) -> (String, Vec<(String, String)>, Value) {
     let model = ai.model();
-    let system = system_prompt(target);
+    let mut system = system_prompt(target);
+    if !names.is_empty() && target == "English" {
+        let list: Vec<String> = names.iter().map(|(f, e)| format!("{f} = {e}")).collect();
+        system.push_str(&format!("
+
+Game names in this message and their official English names: {}", list.join("; ")));
+    }
     // the app's own guess at the language helps the model with short lines ("hola", "que malo")
     let user = match src.and_then(lang_name) {
         Some(lang) => format!("({lang}) {text}"),
@@ -255,7 +293,7 @@ mod tests {
 
     #[test]
     fn urls() {
-        let mut ai = AiSettings { vendor: "custom".into(), key: "k".into(), model: "m".into(), base_url: "http://x/v1/".into() };
+        let mut ai = AiSettings { vendor: "custom".into(), key: "k".into(), model: "m".into(), base_url: "http://x/v1/".into(), lexicon: true };
         assert_eq!(ai.url(), "http://x/v1/chat/completions");
         ai.base_url = "http://x/v1/chat/completions".into();
         assert_eq!(ai.url(), "http://x/v1/chat/completions");

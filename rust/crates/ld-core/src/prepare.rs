@@ -803,7 +803,7 @@ pub fn ko_normalise(text: &str) -> (String, String) {
 
 pub fn prepare(text: &str, src: &str) -> (String, String) {
     match src {
-        "es" => (gamelex::general(&normalise(text), "es"), String::new()),
+        "es" => (gamelex::general(&gamelex::entities(&normalise(text), "es"), "es"), String::new()),
         "ko" => ko_normalise(text),
         "zh" | "zh-TW" => (gamelex::zh_normalise(text), String::new()),
         "pt" => (gamelex::pt_normalise(text), String::new()),

@@ -63,6 +63,8 @@ pub struct Translator {
     pub endpoints: Endpoints,
     /// the AI model the user set up with their own key (backend "ai")
     pub ai: crate::ai::AiSettings,
+    /// a second and third AI service ("ai2", "ai3"), tried in their own places in the list
+    pub ai_more: Vec<crate::ai::AiSettings>,
     agent: ureq::Agent,
     /// AI models answer slower than translation services: their own, longer timeout (5 s: a chat line
     /// is stale after that, and a slow model then gives the line to the next service)
@@ -120,6 +122,7 @@ impl Translator {
             azure_region,
             endpoints: Endpoints::default(),
             ai: crate::ai::AiSettings::default(),
+            ai_more: Vec::new(),
             agent,
             ai_agent: crate::http_agent(Duration::from_secs(5), "LanguageDiff/1.0"),
             cache: HashMap::new(),
@@ -153,6 +156,7 @@ impl Translator {
             cfg["languages"]["target"].as_str().unwrap_or("en").to_string(),
         );
         tr.ai = crate::ai::AiSettings::from_config(t);
+        tr.ai_more = crate::ai::SLOTS[1..].iter().map(|s| crate::ai::AiSettings::from_config_slot(t, s)).collect();
         tr
     }
 
@@ -395,8 +399,24 @@ impl Translator {
         Ok(Some(ChainOutcome::Text(out)))
     }
 
-    fn call_ai(&mut self, text: &str, src: Option<&str>, to: &str) -> Result<Option<ChainOutcome>, BackendError> {
-        let (url, headers, body) = crate::ai::request(&self.ai, src, target_name(to), text);
+    /// the settings of AI service "ai", "ai2" or "ai3"
+    fn ai_for(&self, name: &str) -> Option<&crate::ai::AiSettings> {
+        match name {
+            "ai" => Some(&self.ai),
+            _ => {
+                let i = crate::ai::SLOTS.iter().position(|s| *s == name)?;
+                self.ai_more.get(i - 1)
+            }
+        }
+    }
+
+    fn call_ai(&mut self, name: &str, text: &str, src: Option<&str>, to: &str) -> Result<Option<ChainOutcome>, BackendError> {
+        let Some(ai) = self.ai_for(name).cloned() else {
+            return Ok(None);
+        };
+        // a line sent as written gets the official names of the game words in it beside it
+        let names = if ai.lexicon { Vec::new() } else { gamelex::name_hints(text, src.unwrap_or("")) };
+        let (url, headers, body) = crate::ai::request(&ai, src, target_name(to), text, &names);
         let mut req = self.ai_agent.post(&url).set("User-Agent", "LanguageDiff/1.0");
         for (k, v) in &headers {
             req = req.set(k, v);
@@ -407,20 +427,20 @@ impl Translator {
             Err(ureq::Error::Transport(t)) => return Err(BackendError::Other(t.to_string())),
         };
         if !url.starts_with("http://127.0.0.1") {
-            ld_core::usage::add("ai", text.chars().count() as u64);
+            ld_core::usage::add(name, text.chars().count() as u64);
         }
-        match crate::ai::read_reply(&self.ai, text, &r) {
+        match crate::ai::read_reply(&ai, text, &r) {
             crate::ai::Reply::Text(s) => Ok(Some(ChainOutcome::Text(s))),
             // models sometimes call a short foreign line "nothing to translate" ("de nada"): when the app
             // already knows the line is in another language, the next service takes it
             crate::ai::Reply::Same if src.is_some_and(|s| base(s) != base(to)) && text.chars().any(char::is_alphabetic) => {
-                self.last_error = Some("ai: left a foreign line untranslated".to_string());
+                self.last_error = Some(format!("{name}: left a foreign line untranslated"));
                 Ok(None)
             }
             crate::ai::Reply::Same => Ok(Some(ChainOutcome::Same)),
             // declined or not a translation: the next service in the list takes the line
             crate::ai::Reply::Unusable(why) => {
-                self.last_error = Some(format!("ai: {why}"));
+                self.last_error = Some(format!("{name}: {why}"));
                 Ok(None)
             }
         }
@@ -431,13 +451,18 @@ impl Translator {
             "deepl" => !self.deepl_key.is_empty(),
             "azure" => !self.azure_key.is_empty(),
             "google" => !self.google_key.is_empty(),
-            "ai" => self.ai.ready(),
+            n if n.starts_with("ai") => self.ai_for(n).is_some_and(|a| a.ready()),
             _ => false,
         };
         if !has_key {
             return Ok(None);
         }
-        let (prepared, laugh) = prepare(text, src.unwrap_or(""));
+        // an AI model can be given the line as written: it knows the slang and the game's names itself
+        let (prepared, laugh) = if self.ai_for(name).is_some_and(|a| !a.lexicon) {
+            (text.to_string(), String::new())
+        } else {
+            prepare(text, src.unwrap_or(""))
+        };
         if prepared.trim().is_empty() {
             return Ok(None);
         }
@@ -457,14 +482,16 @@ impl Translator {
             "deepl" => self.call_deepl(&prepared, src, to)?,
             "azure" => self.call_azure(&prepared, src, to)?,
             "google" => self.call_google(&prepared, src, to)?,
-            "ai" => self.call_ai(&prepared, src, to)?,
+            n if n.starts_with("ai") => self.call_ai(n, &prepared, src, to)?,
             _ => None,
         };
         match res {
             None => Ok(None),
             Some(ChainOutcome::Same) => Ok(Some(ChainOutcome::Same)),
             Some(ChainOutcome::Text(out)) => {
-                if same_text(&out, &prepared) {
+                // the same text back means "not translated" — unless the lexicon already made the line
+                // English ("Báculo del Vacío" -> "Void Staff")
+                if same_text(&out, &prepared) && same_text(&prepared, text) {
                     self.same_seen = true;
                     return Ok(None);
                 }

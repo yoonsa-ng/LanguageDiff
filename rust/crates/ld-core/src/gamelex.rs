@@ -217,7 +217,8 @@ pub fn ja_slang() -> &'static HashMap<String, &'static str> {
 }
 
 const KO_PARTICLES: &str = "은는이가을를에의도로으와과랑한좀만";
-const KO_SKIP: &[&str] = &["바이", "에코", "애니", "세트", "오른", "자야", "나르"];
+// also plain words: 회복 recovery (Heal), 방어막 any shield (Barrier)
+const KO_SKIP: &[&str] = &["바이", "에코", "애니", "세트", "오른", "자야", "나르", "회복", "방어막"];
 
 fn is_ko_particle(ch: char) -> bool {
     KO_PARTICLES.contains(ch)
@@ -245,10 +246,12 @@ fn names_for(lang: &str) -> HashMap<String, String> {
             }
         }
     }
-    if let Some(champs) = entry.get("champion").and_then(|v| v.as_object()) {
-        for (k, v) in champs {
-            if let Some(vs) = v.as_str() {
-                d.insert(k.clone(), vs.to_string());
+    for kind in ["spell", "champion"] {
+        if let Some(names) = entry.get(kind).and_then(|v| v.as_object()) {
+            for (k, v) in names {
+                if let Some(vs) = v.as_str() {
+                    d.insert(k.clone(), vs.to_string());
+                }
             }
         }
     }
@@ -277,6 +280,9 @@ fn names_for(lang: &str) -> HashMap<String, String> {
             d.insert(k, v);
         }
     } else if lang == "zh" || lang == "zh-TW" {
+        // a spell inside a slang phrase ("没闪现" no Flash) is left to the phrase
+        let slang = zh_slang();
+        d.retain(|k, _| !slang.iter().any(|(s, _)| s.contains(k.as_str())));
         for (k, v) in nick_zh() {
             d.insert(k.to_string(), v.to_string());
         }
@@ -294,24 +300,57 @@ fn lang_entities(lang: &str) -> Option<&'static LangEntities> {
     static CACHE: OnceLock<HashMap<String, LangEntities>> = OnceLock::new();
     let map = CACHE.get_or_init(|| {
         let mut m = HashMap::new();
-        for l in ["ko", "ru", "zh", "zh-TW", "ja"] {
+        for l in ["ko", "ru", "zh", "zh-TW", "ja", "es", "pt"] {
             let names = names_for(l);
             if names.is_empty() {
                 continue;
             }
             let alt = alt_pattern(names.keys().map(|s| s.as_str()));
+            // Spanish and Portuguese chat often drops accents and capitals ("baculo del vacio")
+            let latin_alt = || alt_pattern(names.keys().map(|s| s.as_str())).chars().map(accent_class).collect::<String>();
             let pat = match l {
+                "es" | "pt" => format!(r"(?i)(?<![\wÀ-ÿ])({})(?![\wÀ-ÿ])", latin_alt()),
                 "ko" => format!(r"(?<![가-힣])({alt})(?![가-힣])|(?<![가-힣])({alt})(?=[{KO_PARTICLES}])"),
                 "ru" => format!(r"(?i)(?<![\w])({alt})(?![\w])"),
                 _ => format!("({alt})"),
             };
             let rx = FancyRegex::new(&pat).expect("valid entity regex");
-            let low_names = names.iter().map(|(k, v)| (k.to_lowercase(), v.clone())).collect();
+            let low_names = names.iter().map(|(k, v)| (fold(k), v.clone())).collect();
             m.insert(l.to_string(), LangEntities { rx, names, low_names });
         }
         m
     });
     map.get(lang)
+}
+
+/// lower case without accents: "Báculo del Vacío" -> "baculo del vacio"
+fn fold(s: &str) -> String {
+    s.to_lowercase()
+        .chars()
+        .map(|c| match c {
+            'á' | 'à' | 'â' | 'ã' | 'ä' => 'a',
+            'é' | 'è' | 'ê' | 'ë' => 'e',
+            'í' | 'ì' | 'î' | 'ï' => 'i',
+            'ó' | 'ò' | 'ô' | 'õ' | 'ö' => 'o',
+            'ú' | 'ù' | 'û' | 'ü' => 'u',
+            'ç' => 'c',
+            _ => c,
+        })
+        .collect()
+}
+
+/// a letter of a name in a pattern that also matches it without its accent ("í" -> "[ií]")
+fn accent_class(c: char) -> String {
+    let set = match c.to_lowercase().next().unwrap_or(c) {
+        'a' | 'á' | 'à' | 'â' | 'ã' => "aáàâã",
+        'e' | 'é' | 'ê' => "eéê",
+        'i' | 'í' => "ií",
+        'o' | 'ó' | 'ô' | 'õ' => "oóôõ",
+        'u' | 'ú' | 'ü' => "uúü",
+        'c' | 'ç' => "cç",
+        _ => return c.to_string(),
+    };
+    format!("[{set}]")
 }
 
 fn spaced(s: &str, a: usize, b: usize, term: &str) -> String {
@@ -343,15 +382,44 @@ where
     out
 }
 
+/// The game names in a line with their official English names ("物理防禦" -> "Armor"), for an AI model that
+/// gets the line as written: a note beside the line instead of a rewrite of it.
+pub fn name_hints(text: &str, lang: &str) -> Vec<(String, String)> {
+    let key = if lang == "zh-CN" { "zh" } else { lang };
+    let mut out: Vec<(String, String)> = Vec::new();
+    if key.starts_with("zh") {
+        // the hand-written list's official names (Flash, Armor, Baron), not its slang meanings
+        for (k, v) in zh_slang() {
+            if v.starts_with(|c: char| c.is_ascii_uppercase()) && text.contains(k) && !out.iter().any(|(_, e)| e == v) {
+                out.push((k.to_string(), v.to_string()));
+            }
+        }
+    }
+    let Some(ent) = lang_entities(key) else {
+        return out;
+    };
+    for caps in ent.rx.captures_iter(text).flatten() {
+        let Some(m) = caps.get(1).or_else(|| caps.get(2)) else { continue };
+        let found = m.as_str();
+        let english = ent.names.get(found).or_else(|| ent.low_names.get(&fold(found))).cloned();
+        if let Some(e) = english {
+            if fold(&e) != fold(found) && !out.iter().any(|(f, _)| f == found) {
+                out.push((found.to_string(), e));
+            }
+        }
+    }
+    out
+}
+
 pub fn entities(text: &str, lang: &str) -> String {
     let key = if lang == "zh-CN" { "zh" } else { lang };
     let Some(ent) = lang_entities(key) else {
         return text.to_string();
     };
-    if key == "ru" {
+    if matches!(key, "ru" | "es" | "pt") {
         fancy_replace_all(&ent.rx, text, |caps| {
             let m = caps.get(0).unwrap().as_str();
-            ent.low_names.get(&m.to_lowercase()).cloned().unwrap_or_else(|| m.to_string())
+            ent.low_names.get(&fold(m)).cloned().unwrap_or_else(|| m.to_string())
         })
     } else {
         fancy_replace_all(&ent.rx, text, |caps| {
@@ -500,7 +568,7 @@ pub fn pt_normalise(text: &str) -> String {
         let k = caps.get(1).unwrap().as_str().to_lowercase();
         map.get(k.as_str()).copied().unwrap_or(k.as_str()).to_string()
     });
-    general(&replaced, "pt")
+    general(&entities(&replaced, "pt"), "pt")
 }
 
 fn keep_rx() -> Option<&'static FancyRegex> {
@@ -510,7 +578,7 @@ fn keep_rx() -> Option<&'static FancyRegex> {
         if let Some(obj) = lex_json().as_object() {
             for val in obj.values() {
                 if let Some(lang_obj) = val.as_object() {
-                    for kind in ["champion", "item"] {
+                    for kind in ["champion", "item", "spell"] {
                         if let Some(items) = lang_obj.get(kind).and_then(|v| v.as_object()) {
                             for v in items.values() {
                                 if let Some(s) = v.as_str() {

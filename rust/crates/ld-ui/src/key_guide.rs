@@ -31,27 +31,25 @@ impl KeyGuideState {
         self.open = true;
         self.service = service.to_string();
         self.key_input.clear();
-        self.region_input = normalize_region(current_region);
+        // for an AI service the second field is the company, not an Azure region
+        self.region_input = if is_ai(service) { "gemini".to_string() } else { normalize_region(current_region) };
     }
 
     /// Renders KeyGuide UI inside the given egui Context; returns Some((service, key, region))
     /// when the user confirms "Use this key".
     pub fn draw(&mut self, ctx: &egui::Context) -> Option<(String, String, String)> {
         let mut applied = None;
-        let name = match self.service.as_str() {
-            "azure" => "Microsoft Azure Translator",
-            "google" => "Google Cloud Translate",
-            _ => "DeepL",
-        };
+        let name = guide_name(&self.service);
 
         egui::CentralPanel::default().show(ctx, |ui| {
-            ui.heading(t_fmt("Get a free {name} key", &[("name", name)]));
+            ui.heading(t_fmt("Get a free {name} key", &[("name", &name)]));
             ui.add_space(4.0);
             ui.label(t("Follow the steps in order. Each button opens the page in your browser; come back here for the next step."));
             ui.add_space(6.0);
 
             egui::ScrollArea::vertical().show(ui, |ui| {
                 let steps = guide_steps(&self.service);
+                let paste_num = (steps.len() + 1).to_string();
                 for (idx, (title, body, url)) in steps.into_iter().enumerate() {
                     let step_num = idx + 1;
                     ui.group(|ui| {
@@ -91,17 +89,22 @@ impl KeyGuideState {
 
                 ui.group(|ui| {
                     ui.set_min_width(ui.available_width());
-                    let paste_num = if self.service == "azure" || self.service == "google" {
-                        "4"
-                    } else {
-                        "3"
-                    };
                     ui.strong(t_fmt(
                         "Step {n}: {title}",
-                        &[("n", paste_num), ("title", &t("Paste the key"))],
+                        &[("n", &paste_num), ("title", &t("Paste the key"))],
                     ));
                     ui.add_space(4.0);
                     egui::Grid::new("guide_paste_grid").num_columns(2).show(ui, |ui| {
+                        if is_ai(&self.service) {
+                            ui.label(t("Company:"));
+                            let shown = ld_translate::ai::vendor(&self.region_input).1;
+                            egui::ComboBox::from_id_salt("guide_ai_vendor").selected_text(shown).show_ui(ui, |ui| {
+                                for v in ld_translate::ai::VENDORS.iter().filter(|v| v.0 != "custom") {
+                                    ui.selectable_value(&mut self.region_input, v.0.to_string(), v.1);
+                                }
+                            });
+                            ui.end_row();
+                        }
                         ui.label(t("Key:"));
                         ui.add(
                             egui::TextEdit::singleline(&mut self.key_input)
@@ -143,11 +146,12 @@ impl KeyGuideState {
                     }
                     let can_use = !self.key_input.trim().is_empty();
                     if ui.add_enabled(can_use, egui::Button::new(t("Use this key"))).clicked() {
-                        applied = Some((
-                            self.service.clone(),
-                            self.key_input.trim().to_string(),
-                            normalize_region(&self.region_input),
-                        ));
+                        let second = if is_ai(&self.service) {
+                            self.region_input.clone()
+                        } else {
+                            normalize_region(&self.region_input)
+                        };
+                        applied = Some((self.service.clone(), self.key_input.trim().to_string(), second));
                         self.open = false;
                     }
                 });
@@ -158,8 +162,40 @@ impl KeyGuideState {
     }
 }
 
+/// "ai", "ai2", "ai3": the AI model services
+pub fn is_ai(service: &str) -> bool {
+    ld_translate::ai::SLOTS.contains(&service)
+}
+
+pub fn guide_name(service: &str) -> String {
+    match service {
+        "azure" => "Microsoft Azure Translator".to_string(),
+        "google" => "Google Cloud Translate".to_string(),
+        s if is_ai(s) => t("AI model"),
+        _ => "DeepL".to_string(),
+    }
+}
+
 fn guide_steps(service: &str) -> Vec<(String, String, Option<&'static str>)> {
-    if service == "azure" {
+    if is_ai(service) {
+        vec![
+            (
+                t("See which AI services are free right now"),
+                t("Free plans come and go. This list is kept up to date by its makers and shows each service's free limits. For a first key, two easy ones are Google Gemini (step 2) and OpenRouter (step 3): pick one. Free plans have a daily limit, and some use what you send to improve their models: read the plan's terms."),
+                Some("https://github.com/cheahjs/free-llm-api-resources"),
+            ),
+            (
+                t("Google Gemini: make a free key"),
+                t("Sign in with a Google account, press \"Create API key\" and copy it. Below, choose Google Gemini as the company. Leave the model empty in the settings: the app uses a fast model that is in the free plan."),
+                Some("https://aistudio.google.com/apikey"),
+            ),
+            (
+                t("Or OpenRouter: make a free key"),
+                t("Sign up at openrouter.ai, open \"Keys\" in your account menu, press \"Create\" and copy the key. Below, choose OpenRouter as the company. Free models' names end in \":free\": the button lists them; copy one into the Model field in the settings."),
+                Some("https://openrouter.ai/models?max_price=0"),
+            ),
+        ]
+    } else if service == "azure" {
         vec![
             (
                 t("Make a free Microsoft Azure account"),

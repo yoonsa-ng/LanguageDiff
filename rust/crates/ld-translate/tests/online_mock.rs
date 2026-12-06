@@ -445,6 +445,7 @@ fn ai_model_payload_reply_and_fallback() {
         key: "test-key".into(),
         model: "test-model".into(),
         base_url: format!("{base}/v1"),
+        lexicon: true,
     };
     let (out, ok) = tr.translate("hola amigo");
     assert!(ok);
@@ -463,4 +464,35 @@ fn ai_model_payload_reply_and_fallback() {
     assert!(!ok);
     assert_eq!(out, "hola que tal estas hoy");
     assert!(tr.last_error.as_deref().unwrap_or("").contains("not a translation"));
+}
+
+#[test]
+fn line_made_english_by_the_lexicon_is_kept() {
+    // the service gives back what it got: "Báculo del Vacío" was already "Void Staff" when sent
+    let (base_url, _log) = spawn_mock_server(|req| {
+        let v: Value = serde_json::from_str(&req.body).unwrap_or(json!([{"Text": ""}]));
+        let txt = v[0]["Text"].as_str().unwrap_or("").to_string();
+        (
+            200,
+            json!([{"detectedLanguage": {"language": "en", "score": 1.0}, "translations": [{"text": txt, "to": "en"}]}])
+                .to_string(),
+        )
+    });
+    let mut tr = Translator::new(
+        vec!["azure".into()],
+        String::new(),
+        String::new(),
+        "fake-azure-key".into(),
+        "eastus".into(),
+        "en".into(),
+    );
+    tr.set_endpoints(Endpoints {
+        azure_base: base_url.clone(),
+        deepl_free_base: base_url.clone(),
+        deepl_pro_base: base_url.clone(),
+        google_url: format!("{base_url}/google"),
+    });
+    let (out, ok) = tr.translate("compra el Báculo del Vacío");
+    assert!(ok, "{out}");
+    assert!(out.contains("Void Staff"), "{out}");
 }

@@ -256,7 +256,20 @@
       "✔ works — “{src}” → “{out}” ({ms} ms)": "✔ 작동함 — “{src}” → “{out}” ({ms} ms)",
       "✘ model or address not found": "✘ 모델 또는 주소를 찾을 수 없음",
       "✘ no answer": "✘ 응답 없음",
-      "Off unless you tick it in the list above. Each chat message is sent to the company you pick, under that company's terms: read them. The sender's name is not sent, but a name typed in a message is. Some cheap plans keep or train on what you send.": "위 목록에서 체크해야만 켜집니다. 채팅 메시지가 선택한 회사로 전송되며, 그 회사의 약관이 적용됩니다. 약관을 꼭 읽어 보세요. 보낸 사람의 이름은 전송되지 않지만, 메시지 안에 쓴 이름은 전송됩니다. 일부 저렴한 요금제는 보낸 내용을 보관하거나 학습에 사용합니다."
+      "Off unless you tick it in the list above. Each chat message is sent to the company you pick, under that company's terms: read them. The sender's name is not sent, but a name typed in a message is. Some cheap plans keep or train on what you send.": "위 목록에서 체크해야만 켜집니다. 채팅 메시지가 선택한 회사로 전송되며, 그 회사의 약관이 적용됩니다. 약관을 꼭 읽어 보세요. 보낸 사람의 이름은 전송되지 않지만, 메시지 안에 쓴 이름은 전송됩니다. 일부 저렴한 요금제는 보낸 내용을 보관하거나 학습에 사용합니다.",
+      "AI model {n} (your own key)": "AI 모델 {n} (본인 키)",
+      "Remove": "삭제",
+      "+ Add another AI service": "+ AI 서비스 하나 더 추가",
+      "For when the first one fails or runs out, such as a free plan's daily limit. Tick it in the list above.": "첫 번째 서비스가 실패하거나 무료 요금제의 하루 한도를 다 썼을 때를 대비합니다. 위 목록에서 체크하세요.",
+      "Fix game words with the app's dictionary before sending": "보내기 전에 앱의 게임 용어 사전으로 고치기",
+      "Get a free key…": "무료 키 받기…",
+      "AI model": "AI 모델",
+      "See which AI services are free right now": "지금 무료인 AI 서비스 확인하기",
+      "Free plans come and go. This list is kept up to date by its makers and shows each service's free limits. For a first key, two easy ones are Google Gemini (step 2) and OpenRouter (step 3): pick one. Free plans have a daily limit, and some use what you send to improve their models: read the plan's terms.": "무료 요금제는 생겼다 없어졌다 합니다. 이 목록은 만든 사람들이 최신으로 관리하며 서비스마다 무료 한도를 보여 줍니다. 처음 키를 받는다면 Google Gemini(2단계)와 OpenRouter(3단계)가 쉽습니다. 하나를 고르세요. 무료 요금제는 하루 한도가 있고, 일부는 보낸 내용을 모델 개선에 사용합니다. 요금제 약관을 읽어 보세요.",
+      "Google Gemini: make a free key": "Google Gemini: 무료 키 만들기",
+      "Sign in with a Google account, press \"Create API key\" and copy it. Below, choose Google Gemini as the company. Leave the model empty in the settings: the app uses a fast model that is in the free plan.": "Google 계정으로 로그인하고 \"Create API key\"를 눌러 키를 복사하세요. 아래에서 회사로 Google Gemini를 고르세요. 설정의 모델 칸은 비워 두세요. 앱이 무료 요금제에 포함된 빠른 모델을 씁니다.",
+      "Or OpenRouter: make a free key": "또는 OpenRouter: 무료 키 만들기",
+      "Sign up at openrouter.ai, open \"Keys\" in your account menu, press \"Create\" and copy the key. Below, choose OpenRouter as the company. Free models' names end in \":free\": the button lists them; copy one into the Model field in the settings.": "openrouter.ai에 가입하고 계정 메뉴에서 \"Keys\"를 연 뒤 \"Create\"를 눌러 키를 복사하세요. 아래에서 회사로 OpenRouter를 고르세요. 무료 모델 이름은 \":free\"로 끝납니다. 버튼을 누르면 목록이 나오니 하나를 설정의 모델 칸에 복사해 넣으세요."
     },
     "es": {
       "Report a problem": "Reportar un problema",
@@ -506,7 +519,20 @@
       "✔ works — “{src}” → “{out}” ({ms} ms)": "✔ funciona — “{src}” → “{out}” ({ms} ms)",
       "✘ model or address not found": "✘ no se encontró el modelo o la dirección",
       "✘ no answer": "✘ sin respuesta",
-      "Off unless you tick it in the list above. Each chat message is sent to the company you pick, under that company's terms: read them. The sender's name is not sent, but a name typed in a message is. Some cheap plans keep or train on what you send.": "Desactivado salvo que lo marques en la lista de arriba. Cada mensaje del chat se envía a la empresa que elijas, bajo sus condiciones: léelas. El nombre de quien escribe no se envía, pero un nombre escrito dentro del mensaje sí. Algunos planes baratos guardan lo que envías o lo usan para entrenar."
+      "Off unless you tick it in the list above. Each chat message is sent to the company you pick, under that company's terms: read them. The sender's name is not sent, but a name typed in a message is. Some cheap plans keep or train on what you send.": "Desactivado salvo que lo marques en la lista de arriba. Cada mensaje del chat se envía a la empresa que elijas, bajo sus condiciones: léelas. El nombre de quien escribe no se envía, pero un nombre escrito dentro del mensaje sí. Algunos planes baratos guardan lo que envías o lo usan para entrenar.",
+      "AI model {n} (your own key)": "Modelo de IA {n} (tu propia clave)",
+      "Remove": "Quitar",
+      "+ Add another AI service": "+ Añadir otro servicio de IA",
+      "For when the first one fails or runs out, such as a free plan's daily limit. Tick it in the list above.": "Para cuando el primero falle o se agote, como el límite diario de un plan gratis. Márcalo en la lista de arriba.",
+      "Fix game words with the app's dictionary before sending": "Corregir términos del juego con el diccionario de la app antes de enviar",
+      "Get a free key…": "Conseguir una clave gratis…",
+      "AI model": "modelo de IA",
+      "See which AI services are free right now": "Mira qué servicios de IA son gratis ahora",
+      "Free plans come and go. This list is kept up to date by its makers and shows each service's free limits. For a first key, two easy ones are Google Gemini (step 2) and OpenRouter (step 3): pick one. Free plans have a daily limit, and some use what you send to improve their models: read the plan's terms.": "Los planes gratis cambian con el tiempo. Esta lista la mantienen al día sus autores y muestra los límites gratis de cada servicio. Para una primera clave, dos fáciles son Google Gemini (paso 2) y OpenRouter (paso 3): elige uno. Los planes gratis tienen un límite diario, y algunos usan lo que envías para mejorar sus modelos: lee las condiciones del plan.",
+      "Google Gemini: make a free key": "Google Gemini: crea una clave gratis",
+      "Sign in with a Google account, press \"Create API key\" and copy it. Below, choose Google Gemini as the company. Leave the model empty in the settings: the app uses a fast model that is in the free plan.": "Inicia sesión con una cuenta de Google, pulsa \"Create API key\" y cópiala. Abajo, elige Google Gemini como empresa. Deja vacío el modelo en los ajustes: la app usa un modelo rápido incluido en el plan gratis.",
+      "Or OpenRouter: make a free key": "O OpenRouter: crea una clave gratis",
+      "Sign up at openrouter.ai, open \"Keys\" in your account menu, press \"Create\" and copy the key. Below, choose OpenRouter as the company. Free models' names end in \":free\": the button lists them; copy one into the Model field in the settings.": "Regístrate en openrouter.ai, abre \"Keys\" en el menú de tu cuenta, pulsa \"Create\" y copia la clave. Abajo, elige OpenRouter como empresa. Los nombres de los modelos gratis terminan en \":free\": el botón los muestra; copia uno en el campo Modelo de los ajustes."
     },
     "pt": {
       "Report a problem": "Reportar um problema",
@@ -756,7 +782,20 @@
       "✔ works — “{src}” → “{out}” ({ms} ms)": "✔ funciona — “{src}” → “{out}” ({ms} ms)",
       "✘ model or address not found": "✘ modelo ou endereço não encontrado",
       "✘ no answer": "✘ sem resposta",
-      "Off unless you tick it in the list above. Each chat message is sent to the company you pick, under that company's terms: read them. The sender's name is not sent, but a name typed in a message is. Some cheap plans keep or train on what you send.": "Desativado, a menos que você marque na lista acima. Cada mensagem do chat é enviada para a empresa que você escolher, sob os termos dela: leia-os. O nome de quem escreveu não é enviado, mas um nome digitado na mensagem é. Alguns planos baratos guardam o que você envia ou usam para treinamento."
+      "Off unless you tick it in the list above. Each chat message is sent to the company you pick, under that company's terms: read them. The sender's name is not sent, but a name typed in a message is. Some cheap plans keep or train on what you send.": "Desativado, a menos que você marque na lista acima. Cada mensagem do chat é enviada para a empresa que você escolher, sob os termos dela: leia-os. O nome de quem escreveu não é enviado, mas um nome digitado na mensagem é. Alguns planos baratos guardam o que você envia ou usam para treinamento.",
+      "AI model {n} (your own key)": "Modelo de IA {n} (sua própria chave)",
+      "Remove": "Remover",
+      "+ Add another AI service": "+ Adicionar outro serviço de IA",
+      "For when the first one fails or runs out, such as a free plan's daily limit. Tick it in the list above.": "Para quando o primeiro falhar ou acabar, como o limite diário de um plano grátis. Marque-o na lista acima.",
+      "Fix game words with the app's dictionary before sending": "Corrigir termos do jogo com o dicionário do app antes de enviar",
+      "Get a free key…": "Obter uma chave grátis…",
+      "AI model": "modelo de IA",
+      "See which AI services are free right now": "Veja quais serviços de IA estão grátis agora",
+      "Free plans come and go. This list is kept up to date by its makers and shows each service's free limits. For a first key, two easy ones are Google Gemini (step 2) and OpenRouter (step 3): pick one. Free plans have a daily limit, and some use what you send to improve their models: read the plan's terms.": "Planos grátis vêm e vão. Esta lista é mantida atualizada pelos autores e mostra os limites grátis de cada serviço. Para uma primeira chave, duas fáceis são Google Gemini (passo 2) e OpenRouter (passo 3): escolha uma. Planos grátis têm limite diário, e alguns usam o que você envia para melhorar seus modelos: leia os termos do plano.",
+      "Google Gemini: make a free key": "Google Gemini: crie uma chave grátis",
+      "Sign in with a Google account, press \"Create API key\" and copy it. Below, choose Google Gemini as the company. Leave the model empty in the settings: the app uses a fast model that is in the free plan.": "Entre com uma conta Google, clique em \"Create API key\" e copie a chave. Abaixo, escolha Google Gemini como empresa. Deixe o modelo vazio nas configurações: o app usa um modelo rápido que está no plano grátis.",
+      "Or OpenRouter: make a free key": "Ou OpenRouter: crie uma chave grátis",
+      "Sign up at openrouter.ai, open \"Keys\" in your account menu, press \"Create\" and copy the key. Below, choose OpenRouter as the company. Free models' names end in \":free\": the button lists them; copy one into the Model field in the settings.": "Cadastre-se em openrouter.ai, abra \"Keys\" no menu da sua conta, clique em \"Create\" e copie a chave. Abaixo, escolha OpenRouter como empresa. Os nomes dos modelos grátis terminam em \":free\": o botão mostra a lista; copie um para o campo Modelo nas configurações."
     },
     "ja": {
       "Report a problem": "問題を報告",
@@ -1006,7 +1045,20 @@
       "✔ works — “{src}” → “{out}” ({ms} ms)": "✔ 動作します — 「{src}」→「{out}」（{ms} ms）",
       "✘ model or address not found": "✘ モデルまたはアドレスが見つかりません",
       "✘ no answer": "✘ 応答なし",
-      "Off unless you tick it in the list above. Each chat message is sent to the company you pick, under that company's terms: read them. The sender's name is not sent, but a name typed in a message is. Some cheap plans keep or train on what you send.": "上のリストでチェックしない限りオフです。チャットのメッセージは選んだ会社に送られ、その会社の規約が適用されます。必ず規約を読んでください。送信者の名前は送られませんが、メッセージ内に書かれた名前は送られます。安いプランの中には、送った内容を保存したり学習に使ったりするものがあります。"
+      "Off unless you tick it in the list above. Each chat message is sent to the company you pick, under that company's terms: read them. The sender's name is not sent, but a name typed in a message is. Some cheap plans keep or train on what you send.": "上のリストでチェックしない限りオフです。チャットのメッセージは選んだ会社に送られ、その会社の規約が適用されます。必ず規約を読んでください。送信者の名前は送られませんが、メッセージ内に書かれた名前は送られます。安いプランの中には、送った内容を保存したり学習に使ったりするものがあります。",
+      "AI model {n} (your own key)": "AIモデル {n}（自分のキー）",
+      "Remove": "削除",
+      "+ Add another AI service": "+ AIサービスをもう1つ追加",
+      "For when the first one fails or runs out, such as a free plan's daily limit. Tick it in the list above.": "1つ目が失敗したり、無料プランの1日の上限に達したりしたときのためです。上のリストでチェックしてください。",
+      "Fix game words with the app's dictionary before sending": "送信前にアプリのゲーム用語辞書で直す",
+      "Get a free key…": "無料キーを取得…",
+      "AI model": "AIモデル",
+      "See which AI services are free right now": "今無料のAIサービスを確認する",
+      "Free plans come and go. This list is kept up to date by its makers and shows each service's free limits. For a first key, two easy ones are Google Gemini (step 2) and OpenRouter (step 3): pick one. Free plans have a daily limit, and some use what you send to improve their models: read the plan's terms.": "無料プランは増えたりなくなったりします。このリストは作成者が最新に保っていて、各サービスの無料枠が分かります。初めてなら Google Gemini（手順2）と OpenRouter（手順3）が簡単です。どちらかを選んでください。無料プランには1日の上限があり、送った内容をモデル改善に使うものもあります。プランの規約を読んでください。",
+      "Google Gemini: make a free key": "Google Gemini：無料キーを作る",
+      "Sign in with a Google account, press \"Create API key\" and copy it. Below, choose Google Gemini as the company. Leave the model empty in the settings: the app uses a fast model that is in the free plan.": "Googleアカウントでログインし、「Create API key」を押してキーをコピーします。下で会社に Google Gemini を選んでください。設定のモデル欄は空のままにしてください。アプリが無料プランに含まれる速いモデルを使います。",
+      "Or OpenRouter: make a free key": "または OpenRouter：無料キーを作る",
+      "Sign up at openrouter.ai, open \"Keys\" in your account menu, press \"Create\" and copy the key. Below, choose OpenRouter as the company. Free models' names end in \":free\": the button lists them; copy one into the Model field in the settings.": "openrouter.ai に登録し、アカウントメニューの「Keys」を開いて「Create」を押し、キーをコピーします。下で会社に OpenRouter を選んでください。無料モデルの名前は「:free」で終わります。ボタンで一覧が開くので、1つを設定のモデル欄にコピーしてください。"
     },
     "zh": {
       "Report a problem": "报告问题",
@@ -1256,7 +1308,20 @@
       "✔ works — “{src}” → “{out}” ({ms} ms)": "✔ 可以使用 — “{src}” → “{out}”（{ms} 毫秒）",
       "✘ model or address not found": "✘ 找不到模型或地址",
       "✘ no answer": "✘ 没有回应",
-      "Off unless you tick it in the list above. Each chat message is sent to the company you pick, under that company's terms: read them. The sender's name is not sent, but a name typed in a message is. Some cheap plans keep or train on what you send.": "除非在上面的列表中勾选，否则不会启用。每条聊天消息都会发送给你选择的公司，并受该公司条款约束，请务必阅读。发送者的名字不会被发送，但消息里写到的名字会。一些便宜的套餐会保存或用你发送的内容训练模型。"
+      "Off unless you tick it in the list above. Each chat message is sent to the company you pick, under that company's terms: read them. The sender's name is not sent, but a name typed in a message is. Some cheap plans keep or train on what you send.": "除非在上面的列表中勾选，否则不会启用。每条聊天消息都会发送给你选择的公司，并受该公司条款约束，请务必阅读。发送者的名字不会被发送，但消息里写到的名字会。一些便宜的套餐会保存或用你发送的内容训练模型。",
+      "AI model {n} (your own key)": "AI 模型 {n}（自己的密钥）",
+      "Remove": "删除",
+      "+ Add another AI service": "+ 再添加一个 AI 服务",
+      "For when the first one fails or runs out, such as a free plan's daily limit. Tick it in the list above.": "在第一个服务失败或用完时使用，例如免费套餐的每日限额。请在上面的列表中勾选它。",
+      "Fix game words with the app's dictionary before sending": "发送前用应用的游戏词典修正游戏用语",
+      "Get a free key…": "获取免费密钥…",
+      "AI model": "AI 模型",
+      "See which AI services are free right now": "查看现在有哪些免费的 AI 服务",
+      "Free plans come and go. This list is kept up to date by its makers and shows each service's free limits. For a first key, two easy ones are Google Gemini (step 2) and OpenRouter (step 3): pick one. Free plans have a daily limit, and some use what you send to improve their models: read the plan's terms.": "免费套餐时有时无。这个列表由作者持续更新，列出每个服务的免费额度。第一次获取密钥的话，Google Gemini（第 2 步）和 OpenRouter（第 3 步）比较简单：选一个即可。免费套餐有每日限额，有些会用你发送的内容改进模型：请阅读套餐条款。",
+      "Google Gemini: make a free key": "Google Gemini：创建免费密钥",
+      "Sign in with a Google account, press \"Create API key\" and copy it. Below, choose Google Gemini as the company. Leave the model empty in the settings: the app uses a fast model that is in the free plan.": "用 Google 账号登录，点击“Create API key”并复制密钥。在下面选择 Google Gemini 作为公司。设置里的模型留空：应用会使用免费套餐中的快速模型。",
+      "Or OpenRouter: make a free key": "或者 OpenRouter：创建免费密钥",
+      "Sign up at openrouter.ai, open \"Keys\" in your account menu, press \"Create\" and copy the key. Below, choose OpenRouter as the company. Free models' names end in \":free\": the button lists them; copy one into the Model field in the settings.": "在 openrouter.ai 注册，打开账户菜单中的“Keys”，点击“Create”并复制密钥。在下面选择 OpenRouter 作为公司。免费模型的名称以“:free”结尾：按钮会列出它们；复制一个到设置中的模型栏。"
     }
   }
 }

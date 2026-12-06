@@ -80,9 +80,12 @@ pub struct SettingsApp {
     azure_testing: bool,
     google_test_msg: String,
     google_testing: bool,
-    show_ai_key: bool,
-    ai_test_msg: String,
-    ai_testing: bool,
+    /// per AI service line ("ai", "ai2", "ai3"): show the key, the Test answer, a test running
+    show_ai_key: [bool; 3],
+    ai_test_msg: [String; 3],
+    ai_testing: [bool; 3],
+    /// how many AI service lines are shown (1 to 3)
+    ai_lines: usize,
     test_rx: mpsc::Receiver<KeyTestResult>,
     test_tx: mpsc::Sender<KeyTestResult>,
 
@@ -167,9 +170,10 @@ impl SettingsApp {
             azure_testing: false,
             google_test_msg: String::new(),
             google_testing: false,
-            show_ai_key: false,
-            ai_test_msg: String::new(),
-            ai_testing: false,
+            show_ai_key: [false; 3],
+            ai_test_msg: Default::default(),
+            ai_testing: [false; 3],
+            ai_lines: 1,
             test_rx,
             test_tx,
             offline_checks,
@@ -369,18 +373,19 @@ impl SettingsApp {
                 let message = if ok { format!("{message} ({ms} ms)") } else { message };
                 let _ = tx.send(KeyTestResult { service: "azure".to_string(), ok, message });
             });
-        } else if svc == "ai" {
-            let ai = ld_translate::ai::AiSettings::from_config(&cfg["translation"]);
+        } else if let Some(slot) = ai_slot_index(&svc) {
+            let ai = ld_translate::ai::AiSettings::from_config_slot(&cfg["translation"], &svc);
             if ai.key.is_empty() {
-                self.ai_test_msg = t("no key entered");
+                self.ai_test_msg[slot] = t("no key entered");
                 return;
             }
             if ai.url().is_empty() {
-                self.ai_test_msg = t("✘ enter the service's address");
+                self.ai_test_msg[slot] = t("✘ enter the service's address");
                 return;
             }
-            self.ai_testing = true;
-            self.ai_test_msg = t("testing…");
+            self.ai_testing[slot] = true;
+            self.ai_test_msg[slot] = t("testing…");
+            let svc = svc.to_string();
             std::thread::spawn(move || {
                 let mut tr = Translator::new(
                     vec!["ai".to_string()],
@@ -407,7 +412,7 @@ impl SettingsApp {
                 } else {
                     t("✘ no answer")
                 };
-                let _ = tx.send(KeyTestResult { service: "ai".to_string(), ok: ok && !out.is_empty(), message });
+                let _ = tx.send(KeyTestResult { service: svc, ok: ok && !out.is_empty(), message });
             });
         } else if svc == "google" {
             let key = cfg["translation"]["google_api_key"].as_str().unwrap_or("").trim().to_string();
@@ -451,6 +456,89 @@ impl SettingsApp {
         }
     }
 
+    /// one AI service line: company, address (other companies), model, key and Test
+    fn ai_slot_ui(&mut self, ui: &mut egui::Ui, slot: usize) {
+        use ld_translate::ai::{vendor, VENDORS};
+        let name = ld_translate::ai::SLOTS[slot];
+        let p = ld_translate::ai::slot_prefix(name);
+        let (k_vendor, k_model, k_url, k_key) =
+            (format!("{p}vendor"), format!("{p}model"), format!("{p}base_url"), format!("{p}api_key"));
+        let tr_cfg = &mut self.cfg["translation"];
+        let mut vid = tr_cfg[&k_vendor].as_str().unwrap_or("anthropic").to_string();
+        let before = vid.clone();
+        ui.horizontal(|ui| {
+            ui.label(t("Company:"));
+            egui::ComboBox::from_id_salt(format!("settings_{name}_vendor"))
+                .selected_text(if vendor(&vid).0 == "custom" { t("Other (OpenAI-compatible)") } else { vendor(&vid).1.to_string() })
+                .width(240.0)
+                .show_ui(ui, |ui| {
+                    for v in VENDORS {
+                        let label = if v.0 == "custom" { t("Other (OpenAI-compatible)") } else { v.1.to_string() };
+                        ui.selectable_value(&mut vid, v.0.to_string(), label);
+                    }
+                });
+        });
+        if vid != before {
+            // another company's model names mean nothing here
+            tr_cfg[&k_model] = Value::String(String::new());
+        }
+        tr_cfg[&k_vendor] = Value::String(vid.clone());
+        let v = vendor(&vid);
+        if v.0 == "custom" {
+            ui.horizontal(|ui| {
+                ui.label(t("Address:"));
+                let mut url = tr_cfg[&k_url].as_str().unwrap_or("").to_string();
+                if ui
+                    .add(egui::TextEdit::singleline(&mut url).hint_text("https://…/v1").desired_width(300.0))
+                    .changed()
+                {
+                    tr_cfg[&k_url] = Value::String(url);
+                }
+            });
+        }
+        ui.horizontal(|ui| {
+            ui.label(t("Model:"));
+            let mut model = tr_cfg[&k_model].as_str().unwrap_or("").to_string();
+            if ui
+                .add(egui::TextEdit::singleline(&mut model).hint_text(v.3).desired_width(240.0))
+                .changed()
+            {
+                tr_cfg[&k_model] = Value::String(model.clone());
+            }
+            if !v.4.is_empty() {
+                egui::ComboBox::from_id_salt(format!("settings_{name}_model"))
+                    .selected_text(t("choose…"))
+                    .show_ui(ui, |ui| {
+                        for m in v.4 {
+                            if ui.selectable_label(model == *m, *m).clicked() {
+                                tr_cfg[&k_model] = Value::String(m.to_string());
+                            }
+                        }
+                    });
+            }
+        });
+        ui.horizontal(|ui| {
+            ui.label(t("API key:"));
+            let mut key = self.cfg["translation"][&k_key].as_str().unwrap_or("").to_string();
+            if ui
+                .add(egui::TextEdit::singleline(&mut key).password(!self.show_ai_key[slot]).desired_width(240.0))
+                .changed()
+            {
+                self.cfg["translation"][&k_key] = Value::String(key);
+            }
+            ui.checkbox(&mut self.show_ai_key[slot], t("show"));
+            if ui.add_enabled(!self.ai_testing[slot], egui::Button::new(t("Test"))).clicked() {
+                self.spawn_key_test(name);
+            }
+            if ui.button(t("Get a free key…")).clicked() {
+                self.guide.open_for(name, "");
+            }
+        });
+        if !self.ai_test_msg[slot].is_empty() {
+            ui.add(egui::Label::new(&self.ai_test_msg[slot]).wrap());
+        }
+    }
+
     fn drain_key_tests(&mut self) {
         while let Ok(res) = self.test_rx.try_recv() {
             match res.service.as_str() {
@@ -466,11 +554,12 @@ impl SettingsApp {
                     self.google_testing = false;
                     self.google_test_msg = res.message;
                 }
-                "ai" => {
-                    self.ai_testing = false;
-                    self.ai_test_msg = res.message;
+                other => {
+                    if let Some(slot) = ai_slot_index(other) {
+                        self.ai_testing[slot] = false;
+                        self.ai_test_msg[slot] = res.message;
+                    }
                 }
-                _ => {}
             }
             let _ = res.ok;
         }
@@ -586,17 +675,7 @@ impl SettingsApp {
 
     fn draw_sub_viewports(&mut self, ctx: &egui::Context) {
         if self.guide.open {
-            let title = t_fmt(
-                "Get a free {name} key",
-                &[(
-                    "name",
-                    match self.guide.service.as_str() {
-                        "azure" => "Microsoft Azure Translator",
-                        "google" => "Google Cloud Translate",
-                        _ => "DeepL",
-                    },
-                )],
-            );
+            let title = t_fmt("Get a free {name} key", &[("name", &crate::key_guide::guide_name(&self.guide.service))]);
             let mut open = self.guide.open;
             let mut applied = None;
             let mut vb = egui::ViewportBuilder::default()
@@ -619,7 +698,14 @@ impl SettingsApp {
                 self.guide.open = false;
             }
             if let Some((svc, key, region)) = applied {
-                if svc == "azure" {
+                if crate::key_guide::is_ai(&svc) {
+                    // for an AI service the guide gives the company in place of a region
+                    let p = ld_translate::ai::slot_prefix(&svc);
+                    self.cfg["translation"][format!("{p}vendor")] = Value::String(region);
+                    self.cfg["translation"][format!("{p}model")] = Value::String(String::new());
+                    self.cfg["translation"][format!("{p}api_key")] = Value::String(key);
+                    self.spawn_key_test(&svc);
+                } else if svc == "azure" {
                     self.cfg["translation"]["azure_key"] = Value::String(key);
                     self.cfg["translation"]["azure_region"] = Value::String(region);
                     self.spawn_key_test("azure");
@@ -858,7 +944,18 @@ impl SettingsApp {
                 .map(|a| a.iter().filter_map(|v| v.as_str().map(String::from)).collect())
                 .unwrap_or_else(|| vec!["azure".into(), "deepl".into(), "argos".into()]);
             // Ensure google / known items appear in order selector cleanly
-            let all_known = ["azure", "deepl", "google", "ai", "argos"];
+            // an AI line that is set up or ticked stays shown
+            for (i, slot) in ld_translate::ai::SLOTS.iter().enumerate().skip(1) {
+                let p = ld_translate::ai::slot_prefix(slot);
+                let used = active.iter().any(|x| x == slot)
+                    || !self.cfg["translation"][format!("{p}api_key")].as_str().unwrap_or("").is_empty();
+                if used {
+                    self.ai_lines = self.ai_lines.max(i + 1);
+                }
+            }
+            let mut all_known: Vec<&str> = vec!["azure", "deepl", "google"];
+            all_known.extend(&ld_translate::ai::SLOTS[..self.ai_lines]);
+            all_known.push("argos");
             let mut order: Vec<String> = active.clone();
             for k in all_known {
                 if !order.iter().any(|x| x == k) {
@@ -874,14 +971,17 @@ impl SettingsApp {
                     "deepl" => "DeepL".to_string(),
                     "google" => "Google Translate".to_string(),
                     "ai" => t("AI model (your own key)"),
+                    "ai2" | "ai3" => t_fmt("AI model {n} (your own key)", &[("n", &svc[2..])]),
                     "argos" => t("Offline translator"),
                     other => other.to_string(),
                 };
                 ui.horizontal(|ui| {
                     if ui.checkbox(&mut enabled, label).changed() {
-                        if enabled && svc == "ai" && !active.iter().any(|x| x == svc) {
-                            // someone who sets up an AI model wants it to take the lines first
-                            active.insert(0, svc.clone());
+                        if enabled && svc.starts_with("ai") && !active.iter().any(|x| x == svc) {
+                            // someone who sets up an AI model wants it to take the lines first; a second
+                            // AI service goes right after the first
+                            let at = active.iter().rposition(|x| x.starts_with("ai")).map_or(0, |i| i + 1);
+                            active.insert(at, svc.clone());
                         } else if enabled && !active.iter().any(|x| x == svc) {
                             active.push(svc.clone());
                         } else if !enabled {
@@ -1073,9 +1173,8 @@ impl SettingsApp {
         });
 
         ui.add_space(6.0);
-        // AI model with the user's own key, from a vendor they pick
+        // AI model with the user's own key, from a vendor they pick (up to three, each its own line in the list)
         ui.group(|ui| {
-            use ld_translate::ai::{vendor, VENDORS};
             ui.set_min_width(ui.available_width());
             ui.strong(t("AI model (your own key)"));
             ui.label(
@@ -1083,77 +1182,47 @@ impl SettingsApp {
                     .small()
                     .weak(),
             );
-            let tr_cfg = &mut self.cfg["translation"];
-            let mut vid = tr_cfg["ai_vendor"].as_str().unwrap_or("anthropic").to_string();
-            let before = vid.clone();
-            ui.horizontal(|ui| {
-                ui.label(t("Company:"));
-                egui::ComboBox::from_id_salt("settings_ai_vendor")
-                    .selected_text(if vendor(&vid).0 == "custom" { t("Other (OpenAI-compatible)") } else { vendor(&vid).1.to_string() })
-                    .width(240.0)
-                    .show_ui(ui, |ui| {
-                        for v in VENDORS {
-                            let name = if v.0 == "custom" { t("Other (OpenAI-compatible)") } else { v.1.to_string() };
-                            ui.selectable_value(&mut vid, v.0.to_string(), name);
-                        }
-                    });
-            });
-            if vid != before {
-                // another company's model names mean nothing here
-                tr_cfg["ai_model"] = Value::String(String::new());
-            }
-            tr_cfg["ai_vendor"] = Value::String(vid.clone());
-            let v = vendor(&vid);
-            if v.0 == "custom" {
-                ui.horizontal(|ui| {
-                    ui.label(t("Address:"));
-                    let mut url = tr_cfg["ai_base_url"].as_str().unwrap_or("").to_string();
-                    if ui
-                        .add(egui::TextEdit::singleline(&mut url).hint_text("https://…/v1").desired_width(300.0))
-                        .changed()
-                    {
-                        tr_cfg["ai_base_url"] = Value::String(url);
-                    }
-                });
-            }
-            ui.horizontal(|ui| {
-                ui.label(t("Model:"));
-                let mut model = tr_cfg["ai_model"].as_str().unwrap_or("").to_string();
-                let hint = if v.3.is_empty() { String::new() } else { v.3.to_string() };
-                if ui
-                    .add(egui::TextEdit::singleline(&mut model).hint_text(hint).desired_width(240.0))
-                    .changed()
-                {
-                    tr_cfg["ai_model"] = Value::String(model.clone());
-                }
-                if !v.4.is_empty() {
-                    egui::ComboBox::from_id_salt("settings_ai_model")
-                        .selected_text(t("choose…"))
-                        .show_ui(ui, |ui| {
-                            for m in v.4 {
-                                if ui.selectable_label(model == *m, *m).clicked() {
-                                    tr_cfg["ai_model"] = Value::String(m.to_string());
+            for slot in 0..self.ai_lines {
+                if slot > 0 {
+                    ui.separator();
+                    ui.horizontal(|ui| {
+                        ui.strong(t_fmt("AI model {n} (your own key)", &[("n", &(slot + 1).to_string())]));
+                        if slot + 1 == self.ai_lines && ui.small_button(t("Remove")).clicked() {
+                            let name = ld_translate::ai::SLOTS[slot];
+                            let p = ld_translate::ai::slot_prefix(name);
+                            if let Some(tr) = self.cfg["translation"].as_object_mut() {
+                                for k in ["vendor", "api_key", "model", "base_url"] {
+                                    tr.remove(&format!("{p}{k}"));
                                 }
                             }
-                        });
+                            if let Some(list) = self.cfg["translation"]["backend"].as_array_mut() {
+                                list.retain(|v| v.as_str() != Some(name));
+                            }
+                            self.ai_test_msg[slot].clear();
+                            self.ai_lines -= 1;
+                        }
+                    });
+                    if slot >= self.ai_lines {
+                        break;
+                    }
                 }
-            });
-            ui.horizontal(|ui| {
-                ui.label(t("API key:"));
-                let mut key = self.cfg["translation"]["ai_api_key"].as_str().unwrap_or("").to_string();
-                if ui
-                    .add(egui::TextEdit::singleline(&mut key).password(!self.show_ai_key).desired_width(240.0))
-                    .changed()
-                {
-                    self.cfg["translation"]["ai_api_key"] = Value::String(key);
+                self.ai_slot_ui(ui, slot);
+            }
+            if self.ai_lines < ld_translate::ai::SLOTS.len() {
+                ui.add_space(2.0);
+                if ui.button(t("+ Add another AI service")).clicked() {
+                    self.ai_lines += 1;
                 }
-                ui.checkbox(&mut self.show_ai_key, t("show"));
-                if ui.add_enabled(!self.ai_testing, egui::Button::new(t("Test"))).clicked() {
-                    self.spawn_key_test("ai");
-                }
-            });
-            if !self.ai_test_msg.is_empty() {
-                ui.add(egui::Label::new(&self.ai_test_msg).wrap());
+                ui.label(
+                    egui::RichText::new(t("For when the first one fails or runs out, such as a free plan's daily limit. Tick it in the list above."))
+                        .small()
+                        .weak(),
+                );
+            }
+            ui.add_space(2.0);
+            let mut lex = self.cfg["translation"]["ai_lexicon"].as_bool().unwrap_or(AI_LEXICON_DEFAULT);
+            if ui.checkbox(&mut lex, t("Fix game words with the app's dictionary before sending")).changed() {
+                self.cfg["translation"]["ai_lexicon"] = Value::Bool(lex);
             }
             ui.label(
                 egui::RichText::new(t("Better with slang and screen-reading mistakes, but slower than the services above: about a second per line with small models, more with large ones. When it fails or gives an answer that isn't a translation, the next service in the list takes over. The company bills your account."))
@@ -2043,3 +2112,11 @@ fn lang_name(code: &str) -> &'static str {
         _ => "English",
     }
 }
+
+/// "ai" -> 0, "ai2" -> 1, "ai3" -> 2
+fn ai_slot_index(svc: &str) -> Option<usize> {
+    ld_translate::ai::SLOTS.iter().position(|s| *s == svc)
+}
+
+/// whether an AI model gets the line after the app's game dictionary, until the user chooses
+const AI_LEXICON_DEFAULT: bool = false;

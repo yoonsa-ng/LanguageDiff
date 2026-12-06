@@ -44,3 +44,22 @@ fn spanish_seen_in_a_game() {
     assert_eq!(ld_core::langdetect::detect("incarreables").0, "es");
     assert!(prep("voy top", "es").contains("I'm going top"));
 }
+
+#[test]
+fn english_chat_short_forms() {
+    use ld_core::prepare::prepare;
+    assert_eq!(prepare("dw", "en").0, "don't worry");
+    assert_eq!(prepare("dw we got this", "en").0, "don't worry we got this");
+    assert_eq!(prepare("idk ty", "en").0, "I don't know thank you");
+    // inside a word it stays
+    assert_eq!(prepare("dwarf", "en").0, "dwarf");
+}
+
+#[test]
+fn english_build_words() {
+    use ld_core::prepare::prepare;
+    assert_eq!(prepare("im going ad", "en").0, "im going attack damage");
+    assert_eq!(prepare("going AP", "en").0, "going ability power");
+    assert_eq!(prepare("ad carry", "en").0, "ADC");
+    assert_eq!(prepare("adc", "en").0, "adc");
+}

@@ -167,6 +167,12 @@ pub fn general_map() -> &'static HashMap<String, String> {
             // seen in a game (2026-12-06): "voy top" came back as "I'm going to the top" ("vete bot" stays with the
             // translator: it is "go bot" or "go away, bot", and only the game tells which)
             ("voy top", "I'm going top"), ("voy mid", "I'm going mid"), ("voy bot", "I'm going bot"),
+            // seen in a game (2026-12-06): "dw" reached Korean as it was; chat short forms the translators don't know
+            ("dw", "don't worry"), ("idk", "I don't know"), ("idc", "I don't care"), ("nvm", "never mind"),
+            ("ty", "thank you"), ("thx", "thanks"), ("tbh", "to be honest"), ("ofc", "of course"),
+            ("imo", "in my opinion"), ("wdym", "what do you mean"),
+            // "im going ad" came out as "going to advertise" (광고하러): the build words, spelled out
+            ("ad", "attack damage"), ("ap", "ability power"), ("ad carry", "ADC"), ("supp", "support"),
         ];
         let mut m: HashMap<String, String> = base.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
         for (k, v) in champ_short() {

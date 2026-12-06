@@ -39,3 +39,18 @@ fn champions_and_game_words_from_a_na_game() {
     assert_ne!(names_in("thresh hook", "ko"), "thresh hook");
     assert_eq!(names_in("bardic", "ko"), "bardic");
 }
+
+#[test]
+fn names_are_marked_for_the_translator() {
+    use ld_core::gamelex::{localise, protect, unprotect};
+    let k = "<span translate=\"no\" class=\"notranslate\">";
+    assert_eq!(protect("their adc has no flash", "ko").unwrap(), format!("their adc has no {k}Flash</span>"));
+    assert_eq!(protect("daddy will carry", "ko").unwrap(), format!("daddy will {k}캐리</span>"));
+    assert_eq!(protect("a < b & no varus", "ko").unwrap(), format!("a &lt; b &amp; no {k}Varus</span>"));
+    assert_eq!(protect("hello there", "ko"), None);
+    assert_eq!(protect("no flash", "en"), None);
+    // an answer as Google gives it
+    let back = unprotect(&format!("상대 원딜은 {k}Flash</span> 없어요"));
+    assert_eq!(localise(&back, "ko"), "상대 원딜은 점멸 없어요");
+    assert_eq!(localise(&unprotect(&format!("{k}정복자</span> {k}Garen</span> 은 좋습니다")), "ko"), "정복자 가렌은 좋습니다");
+}

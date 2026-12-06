@@ -174,6 +174,8 @@ pub fn general_map() -> &'static HashMap<String, String> {
             // "im going ad" came out as "going to advertise" (광고하러): the build words, spelled out
             ("ad", "attack damage"), ("ap", "ability power"), ("ad carry", "ADC"), ("supp", "support"),
             ("sup", "support"), ("conq", "Conqueror"), ("mad", "angry"),
+            // "can someone ward bot?" came back as building a "ward bot"
+            ("ward bot", "ward bot lane"), ("ward top", "ward top lane"), ("ward mid", "ward mid lane"),
         ];
         let mut m: HashMap<String, String> = base.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
         for (k, v) in champ_short() {
@@ -786,52 +788,103 @@ fn jargon(key: &str) -> &'static [(&'static str, &'static str)] {
     }
 }
 
-/// An English chat line going into another language: champions, summoner spells and items with a one-word name,
-/// in any case, since chat is rarely capitalised ("this varus", "no flash", "heal me"), and game words ("carry") are put in that language's own word before
-/// translating. A translator reads "varus" as a medical word (내반증) and "flash" as a camera flash (플래시);
-/// the localising after translation only catches a name the translator left in English.
-pub fn names_in(text: &str, target: &str) -> String {
-    struct NamesIn {
-        rx: Regex,
-        by_low: HashMap<String, (String, String)>,
-    }
+struct NamesIn {
+    rx: Regex,
+    // lower case -> (the name as the game writes it, or the game word; the word in the target language)
+    by_low: HashMap<String, (String, String)>,
+    jargon: std::collections::HashSet<String>,
+}
+
+fn names_table(target: &str) -> Option<&'static NamesIn> {
     static CACHE: OnceLock<std::sync::Mutex<HashMap<String, Option<&'static NamesIn>>>> = OnceLock::new();
     let key = to_key(target);
     if key == "en" || key.is_empty() {
-        return text.to_string();
+        return None;
     }
-    let found = {
-        let mut cache = CACHE.get_or_init(Default::default).lock().unwrap();
-        *cache.entry(key.clone()).or_insert_with(|| {
-            let mut by_low: HashMap<String, (String, String)> = HashMap::new();
-            if let Some(t) = to_names(&key) {
-                for (name, said) in &t.names {
-                    if !name.contains(' ') && !name.contains('\'') && name.chars().count() >= 2 {
-                        by_low.insert(name.to_lowercase(), (name.clone(), said.clone()));
-                    }
+    let mut cache = CACHE.get_or_init(Default::default).lock().unwrap();
+    *cache.entry(key.clone()).or_insert_with(|| {
+        let mut by_low: HashMap<String, (String, String)> = HashMap::new();
+        if let Some(t) = to_names(&key) {
+            for (name, said) in &t.names {
+                if !name.contains(' ') && !name.contains('\'') && name.chars().count() >= 2 {
+                    by_low.insert(name.to_lowercase(), (name.clone(), said.clone()));
                 }
             }
-            for (w, said) in jargon(&key) {
-                by_low.insert(w.to_string(), (w.to_string(), said.to_string()));
-            }
-            if by_low.is_empty() {
-                return None;
-            }
-            let alt = alt_pattern(by_low.keys().map(|s| s.as_str()));
-            let rx = Regex::new(&format!(r"(?i)\b({alt})\b")).ok()?;
-            Some(&*Box::leak(Box::new(NamesIn { rx, by_low })))
-        })
-    };
-    let Some(t) = found else {
+        }
+        let mut jargon_set = std::collections::HashSet::new();
+        for (w, said) in jargon(&key) {
+            by_low.insert(w.to_string(), (w.to_string(), said.to_string()));
+            jargon_set.insert(w.to_string());
+        }
+        if by_low.is_empty() {
+            return None;
+        }
+        let alt = alt_pattern(by_low.keys().map(|s| s.as_str()));
+        let rx = Regex::new(&format!(r"(?i)\b({alt})\b")).ok()?;
+        Some(&*Box::leak(Box::new(NamesIn { rx, by_low, jargon: jargon_set })))
+    })
+}
+
+/// An English chat line going into another language, with champions, summoner spells and one-word items in
+/// any case ("this varus", "no flash", "heal me") and game words ("carry") all put in that language's own words.
+/// Only used where nothing is left to translate ("flash" alone -> 점멸); a line with other words goes to the
+/// translator with `protect`, since Korean words inside an English line throw a translator off.
+pub fn names_in(text: &str, target: &str) -> String {
+    let Some(t) = names_table(target) else {
         return text.to_string();
     };
     t.rx
         .replace_all(text, |c: &regex::Captures| {
             let w = &c[1];
-            match t.by_low.get(&w.to_lowercase()) {
-                Some((_, said)) => said.clone(),
-                None => w.to_string(),
-            }
+            t.by_low.get(&w.to_lowercase()).map(|(_, said)| said.clone()).unwrap_or_else(|| w.to_string())
         })
         .into_owned()
+}
+
+const KEEP_OPEN: &str = "<span translate=\"no\" class=\"notranslate\">";
+
+/// The line as HTML for a translator that leaves marked words alone, with each name (as the game writes it,
+/// "Flash", "Varus") and game word (in the target language, "캐리") marked; None when the line has none.
+/// A translator reads "flash" as a camera flash (플래시) and "varus" as a medical word (내반증); with the name
+/// marked it keeps the sentence around it ("상대 원딜은 Flash 없어"), and `localise` then puts in 점멸.
+pub fn protect(text: &str, target: &str) -> Option<String> {
+    let t = names_table(target)?;
+    if !t.rx.is_match(text) {
+        return None;
+    }
+    let esc = |x: &str| x.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+    let mut out = String::with_capacity(text.len() + 64);
+    let mut last = 0;
+    for c in t.rx.captures_iter(text) {
+        let m = c.get(0).unwrap();
+        out.push_str(&esc(&text[last..m.start()]));
+        let low = c[1].to_lowercase();
+        let (name, said) = &t.by_low[&low];
+        let keep = if t.jargon.contains(&low) { said } else { name };
+        out.push_str(KEEP_OPEN);
+        out.push_str(&esc(keep));
+        out.push_str("</span>");
+        last = m.end();
+    }
+    out.push_str(&esc(&text[last..]));
+    Some(out)
+}
+
+/// A translator's HTML answer to `protect`ed text, back to plain text (the names stay as they were marked).
+pub fn unprotect(html: &str) -> String {
+    static TAG: OnceLock<Regex> = OnceLock::new();
+    let tag = TAG.get_or_init(|| Regex::new(r"</?span[^>]*>").unwrap());
+    let plain = tag.replace_all(html, "");
+    let mut s = plain
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&#x27;", "'")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&amp;", "&");
+    // a space the markup left before a Korean particle ("Flash 없어" is fine, "Garen 은" is not)
+    static PARTICLE: OnceLock<Regex> = OnceLock::new();
+    let particle = PARTICLE.get_or_init(|| Regex::new(r"([A-Za-z]) (은|는|이|가|을|를|에게|한테|의|도)(\s|$|[.,!?])").unwrap());
+    s = particle.replace_all(&s, "$1$2$3").into_owned();
+    s
 }

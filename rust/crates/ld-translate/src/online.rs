@@ -363,10 +363,12 @@ impl Translator {
         let Some(code) = service_code(to, "google") else {
             return Ok(None);
         };
+        // English into another language: champion and spell names and game words marked to be left alone
+        let marked = if src.is_none_or(|s| base(s) == "en") { gamelex::protect(text, to) } else { None };
         let mut form: Vec<(&str, String)> = vec![
-            ("q", text.to_string()),
+            ("q", marked.clone().unwrap_or_else(|| text.to_string())),
             ("target", code.to_string()),
-            ("format", "text".to_string()),
+            ("format", if marked.is_some() { "html" } else { "text" }.to_string()),
             ("key", self.google_key.clone()),
         ];
         if let Some(s) = src {
@@ -395,7 +397,8 @@ impl Translator {
         if src.is_none() && det == base(to) {
             return Ok(Some(ChainOutcome::Same));
         }
-        let out = item["translatedText"].as_str().unwrap_or("").to_string();
+        let raw = item["translatedText"].as_str().unwrap_or("");
+        let out = if marked.is_some() { gamelex::unprotect(raw) } else { raw.to_string() };
         Ok(Some(ChainOutcome::Text(out)))
     }
 
@@ -638,7 +641,6 @@ impl Translator {
             let mut out: Option<ChainOutcome> = None;
             if let Some(ChainOutcome::Text(en)) = self.chain(text, Some("es"), "en", None, false) {
                 let used_first = self.used.clone();
-                let en = gamelex::names_in(&en, &target);
                 if let Some(ChainOutcome::Text(t2)) = self.chain(&en, Some("en"), &target, None, false) {
                     self.used = match (&used_first, &self.used) {
                         (Some(u1), Some(u2)) => Some(format!("{u1}+{u2}")),
@@ -666,14 +668,13 @@ impl Translator {
             }
             out
         } else if base(&lang) == "en" {
-            // "no flash" would come back as a camera flash: the spell's own name goes in first
-            let with_spells = gamelex::names_in(text, &target);
-            if with_spells != text && !with_spells.chars().any(|c| c.is_ascii_alphabetic()) {
-                // nothing left to translate ("flash" alone)
+            let only_names = gamelex::names_in(text, &target);
+            if only_names != text && !only_names.chars().any(|c| c.is_ascii_alphabetic()) {
+                // nothing left to translate ("flash" alone -> 점멸)
                 self.used = Some("lexicon".to_string());
-                Some(ChainOutcome::Text(with_spells))
+                Some(ChainOutcome::Text(only_names))
             } else {
-                self.chain(&with_spells, if sure { Some(lang.as_str()) } else { None }, &target, Some(lang.as_str()), true)
+                self.chain(text, if sure { Some(lang.as_str()) } else { None }, &target, Some(lang.as_str()), true)
             }
         } else {
             self.chain(text, if sure { Some(lang.as_str()) } else { None }, &target, Some(lang.as_str()), true)

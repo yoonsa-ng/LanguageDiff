@@ -45,7 +45,7 @@ fn timer_box_snapshot() {
     let tv = |champ: &str, label: &str, state: &'static str, up: f64| ld_core::timers::TimerView {
         champ: champ.into(), spell: label.to_lowercase(), label: label.into(), rem: 100.0, state, up_at: Some(up),
     };
-    tb.refresh(vec![tv("Ahri", "Flash", "running", 612.0), tv("Lee Sin", "Ultimate", "running", 545.0), tv("Jinx", "Heal", "done", 400.0)]);
+    tb.refresh(vec![tv("Ahri", "Flash", "running", 612.0), tv("Lee Sin", "R2", "running", 545.0), tv("Aurelion Sol", "R3?", "running", 1001.0), tv("Jinx", "Heal", "done", 400.0)]);
     println!("timer box at {:?} width {}", tb.pos(), tb.width());
     tb.save_snapshot(std::path::Path::new(&out)).unwrap();
 }

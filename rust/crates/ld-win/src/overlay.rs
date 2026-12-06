@@ -1044,20 +1044,13 @@ fn render_and_upload(g: &mut OverlayInner) {
                 if done {
                     fill_round_rect(&mut pixmap, 6.0, y, wf - 12.0, rh, 4.0, [60, 200, 90, 110]);
                 }
-                let txt = timer_text(&tv);
+                // the time against the right edge (it stays in view); the champion and spell get the rest
+                let (left, right) = timer_parts(&tv);
                 let col = if done { [120, 255, 140, 255] } else { [255, 210, 90, 255] };
-                draw_text_cosmic(
-                    &mut pixmap,
-                    &mut g.font_sys,
-                    &mut g.swash,
-                    &txt,
-                    10.0,
-                    y,
-                    font_sz,
-                    true,
-                    col,
-                    true,
-                );
+                let rw = measure_width(&mut g.font_sys, &right, font_sz, true);
+                let left = fit_text(&mut g.font_sys, &left, font_sz, (wf - 20.0 - 14.0 - rw).max(0.0));
+                draw_text_cosmic(&mut pixmap, &mut g.font_sys, &mut g.swash, &left, 10.0, y, font_sz, true, col, true);
+                draw_text_cosmic(&mut pixmap, &mut g.font_sys, &mut g.swash, &right, wf - 10.0 - rw, y, font_sz, true, col, true);
             }
             RowKind::Gap => {}
             RowKind::Chat {
@@ -1156,46 +1149,65 @@ fn render_and_upload(g: &mut OverlayInner) {
     g.last_pixmap = Some(pixmap);
 }
 
-fn timer_text(tv: &TimerView) -> String {
-    format!(
-        "{} — {} — {}",
-        tv.champ,
-        tv.label,
-        if tv.state == "done" {
-            "READY".to_string()
-        } else {
-            match tv.up_at {
-                Some(u) => t_fmt("up at {time}", &[("time", &fmt_timer(u))]),
-                None => fmt_timer(tv.rem),
-            }
+/// A timer row in two parts: who and what on the left ("Garen — R2"), the time on the right ("up at 12:34").
+fn timer_parts(tv: &TimerView) -> (String, String) {
+    let left = format!("{} — {}", tv.champ, tv.label);
+    let right = if tv.state == "done" {
+        "READY".to_string()
+    } else {
+        match tv.up_at {
+            Some(u) => t_fmt("up at {time}", &[("time", &fmt_timer(u))]),
+            None => fmt_timer(tv.rem),
         }
-    )
+    };
+    (left, right)
+}
+
+/// The text cut to fit `max_w` pixels, ending in "…" when it was cut.
+fn fit_text(font_sys: &mut FontSystem, text: &str, font_sz: f32, max_w: f32) -> String {
+    if measure_width(font_sys, text, font_sz, true) <= max_w {
+        return text.to_string();
+    }
+    let chars: Vec<char> = text.chars().collect();
+    for n in (0..chars.len()).rev() {
+        let cut: String = chars[..n].iter().collect::<String>().trim_end().to_string() + "…";
+        if measure_width(font_sys, &cut, font_sz, true) <= max_w {
+            return cut;
+        }
+    }
+    String::new()
 }
 
 /// The timer box: one line per timer, in a box only as wide as the longest line, lined up on the right with
-/// the game clock. Nothing is drawn (the window is fully see-through) while no timer runs.
+/// the game clock. Each time sits against the right edge, so the times line up and stay in view: when the box
+/// is too narrow, the champion and spell are shortened instead. Nothing is drawn (the window is fully
+/// see-through) while no timer runs.
 fn render_timer_box(g: &mut OverlayInner, mut pixmap: Pixmap, w: u32, h: u32, font_sz: f32, lh: f32) {
+    const PAD: f32 = 10.0;
+    const GAP: f32 = 14.0;
     let wf = w as f32;
     let shown: Vec<TimerView> = g.timers.iter().take(TIMER_BOX_ROWS as usize).cloned().collect();
     if !shown.is_empty() {
-        let texts: Vec<String> = shown.iter().map(timer_text).collect();
-        let widest = texts
-            .iter()
-            .map(|t| measure_width(&mut g.font_sys, t, font_sz, true))
-            .fold(0.0_f32, f32::max);
-        let box_w = (widest + 20.0).min(wf);
+        let parts: Vec<(String, String)> = shown.iter().map(timer_parts).collect();
+        let left_w = parts.iter().map(|(l, _)| measure_width(&mut g.font_sys, l, font_sz, true)).fold(0.0_f32, f32::max);
+        let right_ws: Vec<f32> = parts.iter().map(|(_, r)| measure_width(&mut g.font_sys, r, font_sz, true)).collect();
+        let right_w = right_ws.iter().copied().fold(0.0_f32, f32::max);
+        let box_w = (left_w + GAP + right_w + 2.0 * PAD).min(wf);
         let box_h = (lh * shown.len() as f32 + 16.0).min(h as f32);
         let x0 = wf - box_w;
+        let left_room = (box_w - 2.0 * PAD - GAP - right_w).max(0.0);
         let bg_alpha = (255.0 * g.opacity).round().clamp(0.0, 255.0) as u8;
         fill_round_rect(&mut pixmap, x0, 0.0, box_w, box_h, 8.0, [12, 14, 20, bg_alpha]);
         let mut y = 8.0;
-        for (tv, txt) in shown.iter().zip(texts) {
+        for ((tv, (left, right)), rw) in shown.iter().zip(parts).zip(right_ws) {
             let done = tv.state == "done";
             if done {
                 fill_round_rect(&mut pixmap, x0 + 6.0, y, box_w - 12.0, lh, 4.0, [60, 200, 90, 110]);
             }
             let col = if done { [120, 255, 140, 255] } else { [255, 210, 90, 255] };
-            draw_text_cosmic(&mut pixmap, &mut g.font_sys, &mut g.swash, &txt, x0 + 10.0, y, font_sz, true, col, true);
+            let left = fit_text(&mut g.font_sys, &left, font_sz, left_room);
+            draw_text_cosmic(&mut pixmap, &mut g.font_sys, &mut g.swash, &left, x0 + PAD, y, font_sz, true, col, true);
+            draw_text_cosmic(&mut pixmap, &mut g.font_sys, &mut g.swash, &right, wf - PAD - rw, y, font_sz, true, col, true);
             y += lh;
         }
     }

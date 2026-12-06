@@ -1153,7 +1153,7 @@ fn render_and_upload(g: &mut OverlayInner) {
 fn timer_parts(tv: &TimerView) -> (String, String) {
     let left = format!("{} — {}", tv.champ, tv.label);
     let right = if tv.state == "done" {
-        "READY".to_string()
+        t("READY")
     } else {
         match tv.up_at {
             Some(u) => t_fmt("up at {time}", &[("time", &fmt_timer(u))]),

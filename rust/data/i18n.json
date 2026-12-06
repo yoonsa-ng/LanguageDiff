@@ -286,7 +286,14 @@
       "Writing the summary of the game's chat…": "게임 채팅 요약을 쓰는 중…",
       "No summary this time: {why}": "이번에는 요약이 없습니다: {why}",
       "<b>Welcome!</b> This app reads League of Legends chat from your screen, translates it, and shows enemy cooldown timers from pings. It only looks at screen pixels: nothing touches the game. Run League in <b>windowed</b> or <b>borderless</b> mode (not full screen). Turning on <b>chat timestamps</b> (in game: {path}) helps the app find the chat, but is not required.<br><br>Pick your language and add a free translation key. Changes save by themselves. You can come back here from the tray icon at any time.": "<b>환영합니다!</b> 이 앱은 화면의 리그 오브 레전드 채팅을 읽어 번역하고, 핑으로 적 쿨다운 타이머를 보여 줍니다. 화면 픽셀만 보며 게임에는 전혀 손대지 않습니다. 롤을 <b>창 모드</b>나 <b>테두리 없는 창</b> 모드로 실행하고 (전체 화면은 안 됩니다). <b>채팅 시간 표시</b>를 켜면 (게임 안에서: {path}) 채팅을 더 쉽게 찾지만, 꼭 켤 필요는 없습니다.<br><br>언어를 고르고 무료 번역 키를 넣으세요. 바꾼 내용은 자동으로 저장됩니다. 트레이 아이콘에서 언제든 이 창으로 돌아올 수 있습니다.",
-      "The key goes into the settings and is tested there. It is saved automatically.": "키는 설정에 들어가고 그곳에서 테스트됩니다. 자동으로 저장됩니다."
+      "The key goes into the settings and is tested there. It is saved automatically.": "키는 설정에 들어가고 그곳에서 테스트됩니다. 자동으로 저장됩니다.",
+      "Tracked spells": "추적할 스펠",
+      "Cooldown overrides (seconds)": "쿨다운 직접 설정 (초)",
+      "Add override": "설정 추가",
+      "Clear": "지우기",
+      "Capture monitor:": "캡처할 모니터:",
+      "Current version: {version}": "현재 버전: {version}",
+      "READY": "준비됨"
     },
     "es": {
       "Report a problem": "Reportar un problema",
@@ -566,7 +573,14 @@
       "Writing the summary of the game's chat…": "Escribiendo el resumen del chat de la partida…",
       "No summary this time: {why}": "Esta vez no hay resumen: {why}",
       "<b>Welcome!</b> This app reads League of Legends chat from your screen, translates it, and shows enemy cooldown timers from pings. It only looks at screen pixels: nothing touches the game. Run League in <b>windowed</b> or <b>borderless</b> mode (not full screen). Turning on <b>chat timestamps</b> (in game: {path}) helps the app find the chat, but is not required.<br><br>Pick your language and add a free translation key. Changes save by themselves. You can come back here from the tray icon at any time.": "<b>¡Bienvenido!</b> Esta app lee el chat de League of Legends en tu pantalla, lo traduce y muestra los enfriamientos enemigos a partir de los pings. Solo mira los píxeles de la pantalla: no toca el juego. Juega League en modo <b>ventana</b> o <b>sin bordes</b> (no en pantalla completa). Activar las <b>marcas de tiempo del chat</b> (en el juego: {path}) ayuda a encontrar el chat, pero no es obligatorio.<br><br>Elige tu idioma y añade una clave de traducción gratuita. Los cambios se guardan solos. Puedes volver aquí desde el icono de la bandeja cuando quieras.",
-      "The key goes into the settings and is tested there. It is saved automatically.": "La clave se pone en los ajustes y se prueba allí. Se guarda automáticamente."
+      "The key goes into the settings and is tested there. It is saved automatically.": "La clave se pone en los ajustes y se prueba allí. Se guarda automáticamente.",
+      "Tracked spells": "Hechizos a seguir",
+      "Cooldown overrides (seconds)": "Enfriamientos personalizados (segundos)",
+      "Add override": "Añadir",
+      "Clear": "Borrar",
+      "Capture monitor:": "Monitor a capturar:",
+      "Current version: {version}": "Versión actual: {version}",
+      "READY": "LISTO"
     },
     "pt": {
       "Report a problem": "Reportar um problema",
@@ -846,7 +860,14 @@
       "Writing the summary of the game's chat…": "Escrevendo o resumo do chat da partida…",
       "No summary this time: {why}": "Sem resumo desta vez: {why}",
       "<b>Welcome!</b> This app reads League of Legends chat from your screen, translates it, and shows enemy cooldown timers from pings. It only looks at screen pixels: nothing touches the game. Run League in <b>windowed</b> or <b>borderless</b> mode (not full screen). Turning on <b>chat timestamps</b> (in game: {path}) helps the app find the chat, but is not required.<br><br>Pick your language and add a free translation key. Changes save by themselves. You can come back here from the tray icon at any time.": "<b>Bem-vindo!</b> Este app lê o chat do League of Legends na sua tela, traduz e mostra as recargas inimigas a partir dos pings. Ele só olha os pixels da tela: nada toca no jogo. Rode o League no modo <b>janela</b> ou <b>sem bordas</b> (não em tela cheia). Ativar os <b>horários no chat</b> (no jogo: {path}) ajuda o app a achar o chat, mas não é obrigatório.<br><br>Escolha seu idioma e adicione uma chave de tradução gratuita. As alterações são salvas automaticamente. Você pode voltar aqui pelo ícone da bandeja a qualquer momento.",
-      "The key goes into the settings and is tested there. It is saved automatically.": "A chave vai para as configurações e é testada lá. Ela é salva automaticamente."
+      "The key goes into the settings and is tested there. It is saved automatically.": "A chave vai para as configurações e é testada lá. Ela é salva automaticamente.",
+      "Tracked spells": "Feitiços rastreados",
+      "Cooldown overrides (seconds)": "Recargas personalizadas (segundos)",
+      "Add override": "Adicionar",
+      "Clear": "Limpar",
+      "Capture monitor:": "Monitor capturado:",
+      "Current version: {version}": "Versão atual: {version}",
+      "READY": "PRONTO"
     },
     "ja": {
       "Report a problem": "問題を報告",
@@ -1126,7 +1147,14 @@
       "Writing the summary of the game's chat…": "試合のチャットの要約を作成中…",
       "No summary this time: {why}": "今回は要約がありません：{why}",
       "<b>Welcome!</b> This app reads League of Legends chat from your screen, translates it, and shows enemy cooldown timers from pings. It only looks at screen pixels: nothing touches the game. Run League in <b>windowed</b> or <b>borderless</b> mode (not full screen). Turning on <b>chat timestamps</b> (in game: {path}) helps the app find the chat, but is not required.<br><br>Pick your language and add a free translation key. Changes save by themselves. You can come back here from the tray icon at any time.": "<b>ようこそ!</b> このアプリは画面上のリーグ・オブ・レジェンドのチャットを読み取って翻訳し、ピンから敵のクールダウンタイマーを表示します。画面のピクセルを見るだけで、ゲームには一切触れません。LoLを<b>ウィンドウ</b>または<b>ボーダーレス</b>モードで起動し(フルスクリーン以外)。<b>チャットのタイムスタンプ</b>をオンにすると(ゲーム内: {path})チャットを見つけやすくなりますが、必須ではありません。<br><br>言語を選んで無料の翻訳キーを入れてください。変更は自動で保存されます。トレイアイコンからいつでもここに戻れます。",
-      "The key goes into the settings and is tested there. It is saved automatically.": "キーは設定に入り、そこでテストされます。自動で保存されます。"
+      "The key goes into the settings and is tested there. It is saved automatically.": "キーは設定に入り、そこでテストされます。自動で保存されます。",
+      "Tracked spells": "追跡するスペル",
+      "Cooldown overrides (seconds)": "クールダウンの手動設定（秒）",
+      "Add override": "追加",
+      "Clear": "クリア",
+      "Capture monitor:": "キャプチャするモニター：",
+      "Current version: {version}": "現在のバージョン：{version}",
+      "READY": "使用可能"
     },
     "zh": {
       "Report a problem": "报告问题",
@@ -1406,7 +1434,14 @@
       "Writing the summary of the game's chat…": "正在撰写本局聊天的总结…",
       "No summary this time: {why}": "这次没有总结：{why}",
       "<b>Welcome!</b> This app reads League of Legends chat from your screen, translates it, and shows enemy cooldown timers from pings. It only looks at screen pixels: nothing touches the game. Run League in <b>windowed</b> or <b>borderless</b> mode (not full screen). Turning on <b>chat timestamps</b> (in game: {path}) helps the app find the chat, but is not required.<br><br>Pick your language and add a free translation key. Changes save by themselves. You can come back here from the tray icon at any time.": "<b>欢迎!</b>这个应用会读取屏幕上的英雄联盟聊天并翻译,还能根据信号显示敌方冷却计时。它只看屏幕像素,完全不碰游戏。请用<b>窗口</b>或<b>无边框</b>模式运行英雄联盟(不要全屏)。打开<b>聊天时间戳</b>(游戏内:{path})能帮助应用找到聊天,但不是必须的。<br><br>选择你的语言并填入免费的翻译密钥。更改会自动保存。之后随时可以从托盘图标回到这里。",
-      "The key goes into the settings and is tested there. It is saved automatically.": "密钥会填入设置并在那里测试。它会自动保存。"
+      "The key goes into the settings and is tested there. It is saved automatically.": "密钥会填入设置并在那里测试。它会自动保存。",
+      "Tracked spells": "追踪的技能",
+      "Cooldown overrides (seconds)": "自定义冷却时间（秒）",
+      "Add override": "添加",
+      "Clear": "清除",
+      "Capture monitor:": "捕获的显示器：",
+      "Current version: {version}": "当前版本：{version}",
+      "READY": "就绪"
     }
   }
 }

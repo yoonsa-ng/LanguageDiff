@@ -1624,7 +1624,7 @@ impl SettingsApp {
         ui.add_space(10.0);
         ui.group(|ui| {
             ui.set_min_width(ui.available_width());
-            ui.strong("Tracked spells");
+            ui.strong(t("Tracked spells"));
             let current_val = self.cfg["timers"]["spells"].clone();
             let mut mode = match &current_val {
                 Value::String(s) if s == "all" => "all",
@@ -1671,7 +1671,7 @@ impl SettingsApp {
         ui.add_space(8.0);
         ui.group(|ui| {
             ui.set_min_width(ui.available_width());
-            ui.strong("Cooldown overrides (seconds)");
+            ui.strong(t("Cooldown overrides (seconds)"));
             let mut ov_map: Map<String, Value> = self.cfg["timers"]["overrides"]
                 .as_object()
                 .cloned()
@@ -1696,7 +1696,7 @@ impl SettingsApp {
             ui.horizontal(|ui| {
                 ui.add(egui::TextEdit::singleline(&mut self.new_ov_key).hint_text("Spell (e.g. Flash or Ahri R)").desired_width(180.0));
                 ui.add(egui::TextEdit::singleline(&mut self.new_ov_secs).desired_width(70.0));
-                if ui.button("Add override").clicked() {
+                if ui.button(t("Add override")).clicked() {
                     let k = self.new_ov_key.trim().to_string();
                     if let Ok(s) = self.new_ov_secs.trim().parse::<f64>() {
                         if !k.is_empty() && s > 0.0 {
@@ -1753,7 +1753,7 @@ impl SettingsApp {
                 if ui.add_sized([180.0, 24.0], egui::Button::new(btn_text)).clicked() {
                     self.listening_hotkey = Some(k.to_string());
                 }
-                if ui.small_button("Clear").clicked() {
+                if ui.small_button(t("Clear")).clicked() {
                     self.cfg["hotkeys"][k] = Value::String(String::new());
                     if is_listening {
                         self.listening_hotkey = None;
@@ -1851,7 +1851,7 @@ impl SettingsApp {
             });
             ui.end_row();
 
-            ui.label("Capture monitor:");
+            ui.label(t("Capture monitor:"));
             let mut mon = self.cfg["capture"]["monitor"].as_u64().unwrap_or(1) as usize;
             let mon_desc = self
                 .monitors
@@ -2113,7 +2113,7 @@ impl eframe::App for SettingsApp {
             ui.horizontal(|ui| {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     ui.label(
-                        egui::RichText::new(format!("Current version: {}", ld_core::version::VERSION))
+                        egui::RichText::new(t_fmt("Current version: {version}", &[("version", ld_core::version::VERSION)]))
                             .small()
                             .weak(),
                     );

@@ -719,6 +719,8 @@ fn main() {
     );
     logger::info(&format!("Starting {APP_NAME} {VERSION}"));
     // a crash in any thread goes into the log (the app has no console to print it to), so bug reports show it
+    // made-up words and misspellings stay out of the phrase recap
+    ld_core::phrases::set_word_check(ld_win::spell::is_word);
     std::panic::set_hook(Box::new(|info| {
         let thread = std::thread::current();
         logger::error(&format!("crash in thread {}: {info}", thread.name().unwrap_or("unnamed")));

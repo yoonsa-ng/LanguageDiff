@@ -6,10 +6,13 @@ use std::time::Duration;
 
 use crate::ai::{self, AiSettings, SLOTS};
 
-/// One chat line of the game: who wrote it, what they wrote, and the app's translation (empty when it was not translated).
-#[derive(Debug, Clone)]
+/// One chat line of the game: who wrote it, the champion they played and the chat it was in ("Team", "All"; empty
+/// when not read), what they wrote, and the app's translation (empty when it was not translated).
+#[derive(Debug, Clone, Default)]
 pub struct ChatLine {
     pub name: String,
+    pub champ: String,
+    pub scope: String,
     pub text: String,
     pub translation: String,
 }
@@ -32,24 +35,31 @@ pub fn system_prompt(target: &str) -> String {
     format!(
         "You summarize the in-game chat of one League of Legends game for a player, in {target}. The lines were read \
 off the screen (a few may have reading mistakes); each has the player's name, what they wrote, and sometimes a machine \
-translation. Write 3 to 6 short bullet points in {target}: what happened in the chat (plans and calls, blame and \
+translation. A line may start with [Team] (your team's chat, so the writer is on your team) or [All] (chat both teams see), and the champion the writer played is in brackets after the name: say who played what when it helps (\"Kestrel (Varus) called dragon\"). Write 3 to 6 short bullet points in {target}: what happened in the chat (plans and calls, blame and \
 arguments, jokes, who was friendly or tilted), with player names as written. Keep the tone honest: say when someone \
 insulted or flamed, without repeating slurs. Only use what is in the chat; do not guess at the game itself. Reply with \
 the bullet points only, each starting with \"- \"."
     )
 }
 
-/// The chat as the model reads it: one line each, "name: text (= translation)".
+/// The chat as the model reads it: one line each, "[Team] name (champion): text (= translation)".
 pub fn chat_text(lines: &[ChatLine]) -> String {
     let start = lines.len().saturating_sub(MAX_LINES);
     lines[start..]
         .iter()
         .map(|l| {
-            let name = if l.name.is_empty() { "?" } else { l.name.as_str() };
+            let mut who = String::new();
+            if !l.scope.is_empty() {
+                who.push_str(&format!("[{}] ", l.scope));
+            }
+            who.push_str(if l.name.is_empty() { "?" } else { l.name.as_str() });
+            if !l.champ.is_empty() {
+                who.push_str(&format!(" ({})", l.champ));
+            }
             if l.translation.is_empty() || l.translation == l.text {
-                format!("{name}: {}", l.text)
+                format!("{who}: {}", l.text)
             } else {
-                format!("{name}: {} (= {})", l.text, l.translation)
+                format!("{who}: {} (= {})", l.text, l.translation)
             }
         })
         .collect::<Vec<_>>()
@@ -84,7 +94,7 @@ mod tests {
     use serde_json::json;
 
     fn line(name: &str, text: &str, tr: &str) -> ChatLine {
-        ChatLine { name: name.into(), text: text.into(), translation: tr.into() }
+        ChatLine { name: name.into(), text: text.into(), translation: tr.into(), ..Default::default() }
     }
 
     #[test]
@@ -118,7 +128,7 @@ mod live {
     fn live() {
         let path = std::env::var("LD_CONFIG").expect("LD_CONFIG");
         let cfg: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
-        let l = |n: &str, t: &str, tr: &str| ChatLine { name: n.into(), text: t.into(), translation: tr.into() };
+        let l = |n: &str, t: &str, tr: &str| ChatLine { name: n.into(), text: t.into(), translation: tr.into(), ..Default::default() };
         let chat = [
             l("Kurai", "jungla no ayuda nunca", "jungle never helps"),
             l("Kurai", "reportad al jg", "report the jg"),
@@ -134,5 +144,17 @@ mod live {
         let got = summarize(&cfg["translation"], &choice, &target, &chat);
         println!("slot {slot:?}, {} ms\n{got:?}", t0.elapsed().as_millis());
         assert!(got.is_ok());
+    }
+}
+
+#[cfg(test)]
+mod who_played_what {
+    use super::*;
+    #[test]
+    fn lines_carry_the_chat_and_the_champion() {
+        let l = ChatLine { name: "Kestrel".into(), champ: "Varus".into(), scope: "Team".into(), text: "go dragon".into(), translation: String::new() };
+        assert_eq!(chat_text(&[l]), "[Team] Kestrel (Varus): go dragon");
+        let l = ChatLine { name: "Ondina".into(), text: "gg".into(), ..Default::default() };
+        assert_eq!(chat_text(&[l]), "Ondina: gg");
     }
 }

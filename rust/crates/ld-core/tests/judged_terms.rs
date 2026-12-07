@@ -131,3 +131,20 @@ fn readme_phrase_book() {
     let r = book.finish(None::<fn(&str, &str) -> Option<String>>, None);
     println!("{:?}", r.map(|r| r.cards.iter().map(|c| format!("{} = {}", c.term, c.meaning)).collect::<Vec<_>>()));
 }
+
+#[test]
+fn words_the_dictionary_does_not_know_are_not_recap_phrases() {
+    fn check(w: &str, _lang: &str) -> Option<bool> {
+        Some(!matches!(w, "herro" | "wasnt"))
+    }
+    ld_core::phrases::set_word_check(check);
+    let dir = std::env::temp_dir().join(format!("ld_book_{}", std::process::id()));
+    let _ = std::fs::create_dir_all(&dir);
+    let book = ld_core::phrases::PhraseBook::open(dir.join("phrasebook.json"));
+    book.add("herro there", "hello there", "en", true);
+    book.add("it wasnt me, honestly", "not me", "en", true);
+    let r = book.finish(None::<fn(&str, &str) -> Option<String>>, None);
+    let terms: Vec<String> = r.map(|r| r.cards.into_iter().map(|c| c.term).collect()).unwrap_or_default();
+    assert!(!terms.iter().any(|t| t == "herro" || t == "wasnt"), "{terms:?}");
+    let _ = std::fs::remove_dir_all(&dir);
+}

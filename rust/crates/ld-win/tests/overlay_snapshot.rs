@@ -89,3 +89,18 @@ fn readme_overlay_picture() {
     ov.set_in_game(Some(true), false);
     ov.save_snapshot(std::path::Path::new(&out)).unwrap();
 }
+
+#[test]
+fn windows_spell_checker_knows_words() {
+    use ld_win::spell::is_word;
+    // only where Windows has the English dictionary (it does on a normal install)
+    if is_word("hello", "en").is_none() {
+        return;
+    }
+    assert_eq!(is_word("hello", "en"), Some(true));
+    assert_eq!(is_word("free", "en"), Some(true));
+    assert_eq!(is_word("herro", "en"), Some(false));
+    assert_eq!(is_word("wasnt", "en"), Some(false));
+    assert_eq!(is_word("hello", "xx"), None);
+    println!("es {:?} pt {:?} fr {:?} de {:?}", is_word("hola", "es"), is_word("obrigado", "pt"), is_word("bonjour", "fr"), is_word("danke", "de"));
+}

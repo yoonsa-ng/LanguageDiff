@@ -99,6 +99,18 @@ fn game_words_set() -> &'static HashSet<&'static str> {
     })
 }
 
+/// A dictionary check for recap words, set by the app (Windows' spell checker): Some(false) keeps a word out of
+/// the recap ("herro", "wasnt"); None (no dictionary for that language) lets it in.
+static WORD_CHECK: OnceLock<fn(&str, &str) -> Option<bool>> = OnceLock::new();
+
+pub fn set_word_check(f: fn(&str, &str) -> Option<bool>) {
+    let _ = WORD_CHECK.set(f);
+}
+
+fn not_a_word(w: &str, lang: &str) -> bool {
+    WORD_CHECK.get().and_then(|f| f(w, lang)) == Some(false)
+}
+
 fn is_game_word(w: &str) -> bool {
     game_words_set().contains(w)
         || gamelex::general_map().contains_key(w)
@@ -437,6 +449,7 @@ impl PhraseBook {
                 if stop.map(|s| s.contains(w.as_str())).unwrap_or(false)
                     || unique_chars.len() < 2
                     || is_game_word(&w)
+                    || not_a_word(&w, &lang)
                 {
                     continue;
                 }

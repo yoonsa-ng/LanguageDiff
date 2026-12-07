@@ -979,6 +979,8 @@ fn run_loop(
                         if cfg["translation"]["chat_summary"].as_bool().unwrap_or(false) {
                             chat_log.push(ld_translate::summary::ChatLine {
                                 name: name.clone(),
+                                champ: champ.clone(),
+                                scope: scope.clone().unwrap_or_default(),
                                 text: msg.clone(),
                                 translation: if tr_ok { tr_text.clone() } else { String::new() },
                             });

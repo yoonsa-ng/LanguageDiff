@@ -140,6 +140,17 @@ settings with every key removed to `REPORT_URL` in `app/version.py`: a Cloudflar
   The recordings are not in the repository (they are full of other players' names and chat).
 - `tools/sim_live.py <video> <start> <seconds>`: a recording through the whole pipeline.
 
+## README pictures
+
+Made-up, friendly chat only, with no real player names and no keys in view.
+
+- Overlay: `LD_PICS_IN=<lines.json> LD_PICS_OUT=<out.png> cargo test --release -p ld-win --test overlay_snapshot
+  readme_overlay_picture -- --ignored` (lines with `ts`, `name`, `champ`, `scope`, `orig`, `text`; translate them
+  first with the `bench_services` test). Timer box: `LD_SNAP_TIMERS=<out.png>`, test `timer_box_snapshot`.
+- Window: run a copy of the app with its own `config.json` (fake keys). `LD_SETTINGS_TAB=translation` opens a tab,
+  `LD_DEMO_SUMMARY=<file>` shows that text as the last game's chat summary, and `LD_DEMO_RECAP=1` opens the last
+  game's recap. `LD_BOOK=<phrasebook.json>` with the ignored test `readme_phrase_book` makes a phrase book to show.
+
 ## Fonts
 
 Latin text is Segoe UI (Windows). Korean is drawn in [Pretendard](https://github.com/orioncactus/pretendard)

@@ -148,3 +148,19 @@ fn words_the_dictionary_does_not_know_are_not_recap_phrases() {
     assert!(!terms.iter().any(|t| t == "herro" || t == "wasnt"), "{terms:?}");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn spanish_league_slang_gets_explained_cards() {
+    let dir = std::env::temp_dir().join(format!("ld_book_es_{}", std::process::id()));
+    let _ = std::fs::create_dir_all(&dir);
+    let book = ld_core::phrases::PhraseBook::open(dir.join("phrasebook.json"));
+    book.add("son incarreables", "they are uncarryable", "es", true);
+    book.add("el jungla esta feedeando", "the jungler is feeding", "es", true);
+    book.add("me gankearon otra vez", "they ganked me again", "es", true);
+    let r = book.finish(None::<fn(&str, &str) -> Option<String>>, None).unwrap();
+    for t in ["incarreable", "jungla", "feedear", "gankear"] {
+        let c = r.cards.iter().find(|c| c.term == t).unwrap_or_else(|| panic!("no card for {t}"));
+        assert!(!c.literal.is_empty() && !c.meaning.is_empty(), "{t} has no explanation");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}

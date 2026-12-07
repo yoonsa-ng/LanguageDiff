@@ -79,7 +79,8 @@ fn stop_words() -> &'static HashMap<&'static str, HashSet<&'static str>> {
             "en",
             "the and for are but not you your all any can had her was one our out his has him how its let
             who did get got this that with have from they will just what when there their them then than been
-            were would could should into some like only also very much more here"
+            were would could should into some like only also very much more here why yes now too way see
+            well want know think going come back still even never always really okay yeah sure"
                 .split_whitespace()
                 .collect(),
         );
@@ -93,7 +94,7 @@ fn game_words_set() -> &'static HashSet<&'static str> {
         "mid bot top adc jg jgl jungle sup supp support ff afk lag ult ulti flash main otp gank ganks
         farm lane team op nerf buff ward wards drag dragon baron nash herald gg wp gj ez ggwp lol xd ok okay noob feed
         feeder int inting tilt carry push tp ignite smite heal exhaust ghost barrier cleanse tower inhib nexus elder
-        soul grubs rift report lp elo mmr rank ranked solo duo flex"
+        soul grubs rift report lp elo mmr rank ranked solo duo flex free"
             .split_whitespace()
             .collect()
     })

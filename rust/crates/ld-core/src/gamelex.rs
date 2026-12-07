@@ -176,6 +176,9 @@ pub fn general_map() -> &'static HashMap<String, String> {
             ("sup", "support"), ("conq", "Conqueror"), ("mad", "angry"),
             // "can someone ward bot?" came back as building a "ward bot"
             ("ward bot", "ward bot lane"), ("ward top", "ward top lane"), ("ward mid", "ward mid lane"),
+            // "why go top?" came back as 맨 위로 (to the very top)
+            ("go top", "go top lane"), ("go mid", "go mid lane"), ("go bot", "go bot lane"),
+            ("free drag", "free dragon"), ("free soul", "free dragon soul"),
         ];
         let mut m: HashMap<String, String> = base.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
         for (k, v) in champ_short() {
@@ -687,17 +690,27 @@ pub fn whole_in(text: &str, target: &str) -> Option<&'static str> {
                 (Regex::new(r"(?i)^(?:let'?s\s+)?go\s+(?:drag|dragon|drake)[\s!.]*$").unwrap(), "용 가자"),
                 (Regex::new(r"(?i)^(?:let'?s\s+)?go\s+(?:baron|nash|nashor)[\s!.]*$").unwrap(), "바론 가자"),
                 (Regex::new(r"(?i)^(?:let'?s\s+)?go\s+(?:herald|harold)[\s!.]*$").unwrap(), "전령 가자"),
-                (Regex::new(r"(?i)^top\s+diff[\s!.]*$").unwrap(), "탑 차이"),
-                (Regex::new(r"(?i)^(?:jg|jgl|jungle|jungler)\s+diff[\s!.]*$").unwrap(), "정글 차이"),
-                (Regex::new(r"(?i)^mid\s+diff[\s!.]*$").unwrap(), "미드 차이"),
-                (Regex::new(r"(?i)^(?:adc|bot|ad)\s+diff[\s!.]*$").unwrap(), "원딜 차이"),
-                (Regex::new(r"(?i)^(?:sup|supp|support)\s+diff[\s!.]*$").unwrap(), "서폿 차이"),
+                (Regex::new(r"(?i)^top\s+(?:diff|gap)[\s!.]*$").unwrap(), "탑 차이"),
+                (Regex::new(r"(?i)^(?:jg|jgl|jungle|jungler)\s+(?:diff|gap)[\s!.]*$").unwrap(), "정글 차이"),
+                (Regex::new(r"(?i)^mid\s+(?:diff|gap)[\s!.]*$").unwrap(), "미드 차이"),
+                (Regex::new(r"(?i)^(?:adc|bot|ad)\s+(?:diff|gap)[\s!.]*$").unwrap(), "원딜 차이"),
+                (Regex::new(r"(?i)^(?:sup|supp|support)\s+(?:diff|gap)[\s!.]*$").unwrap(), "서폿 차이"),
+                (Regex::new(r"(?i)^(?:ez+|izi|easy|ez game|so ez)[\s!.]*$").unwrap(), "쉽네"),
             ]
         }),
         _ => return None,
     };
     let t = text.trim();
     table.iter().find(|(rx, _)| rx.is_match(t)).map(|(_, said)| *said)
+}
+
+/// Words a translator gets wrong for League chat in the target language, swapped in its answer.
+pub fn post_fix(text: &str, target: &str) -> String {
+    match to_key(target).as_str() {
+        // "free drag?" came back as 무료 드래곤 (free of charge): a player says 공짜
+        "ko" => text.replace("무료", "공짜"),
+        _ => text.to_string(),
+    }
 }
 
 pub fn whole(text: &str) -> Option<&'static str> {
@@ -776,13 +789,18 @@ pub fn localise(text: &str, target: &str) -> String {
 }
 
 /// Game words a translator takes in their everyday sense, with the word players of that language use.
-fn jargon(key: &str) -> &'static [(&'static str, &'static str)] {
+/// (word, the target language's word, whether it is a noun). A verb goes to the translator already in the target
+/// language ("daddy will 캐리" -> 아빠는 캐리 할 거예요); a noun goes in English, marked, and is swapped after
+/// ("that gank" -> 그 gank 때문에 -> 그 갱 때문에), since a Korean noun inside an English line throws Google off.
+fn jargon(key: &str) -> &'static [(&'static str, &'static str, bool)] {
     match key {
-        // seen in a game (2026-12-06): "carry" came back as 안아줄게 (carry in arms), "feed him" as 먹이를 줬어
+        // seen in games (2026-12-06): "carry" came back as 안아줄게 (carry in arms), "feed him" as 먹이를 줬어,
+        // "support gap" as 지원 격차
         "ko" => &[
-            ("carry", "캐리"), ("carrying", "캐리"), ("carried", "캐리"), ("carries", "캐리"),
-            ("conqueror", "정복자"), ("feed", "피딩"), ("feeding", "피딩"), ("feeder", "피더"),
-            ("gank", "갱"), ("ganked", "갱 당함"), ("ganking", "갱"),
+            ("carry", "캐리", false), ("carrying", "캐리", false), ("carried", "캐리", false), ("carries", "캐리", false),
+            ("feed", "피딩", false), ("feeding", "피딩", false),
+            ("conqueror", "정복자", true), ("feeder", "피더", true), ("gank", "갱", true), ("ganks", "갱", true),
+            ("ganked", "갱 당함", false), ("ganking", "갱", true), ("support", "서폿", true), ("jungler", "정글러", true),
         ],
         _ => &[],
     }
@@ -793,6 +811,8 @@ struct NamesIn {
     // lower case -> (the name as the game writes it, or the game word; the word in the target language)
     by_low: HashMap<String, (String, String)>,
     jargon: std::collections::HashSet<String>,
+    // game words kept in English for the translator: the word -> the target language's word, put in after
+    after: HashMap<String, String>,
 }
 
 fn names_table(target: &str) -> Option<&'static NamesIn> {
@@ -812,16 +832,21 @@ fn names_table(target: &str) -> Option<&'static NamesIn> {
             }
         }
         let mut jargon_set = std::collections::HashSet::new();
-        for (w, said) in jargon(&key) {
+        let mut after = HashMap::new();
+        for (w, said, noun) in jargon(&key) {
             by_low.insert(w.to_string(), (w.to_string(), said.to_string()));
-            jargon_set.insert(w.to_string());
+            if *noun {
+                after.insert(w.to_string(), said.to_string());
+            } else {
+                jargon_set.insert(w.to_string());
+            }
         }
         if by_low.is_empty() {
             return None;
         }
         let alt = alt_pattern(by_low.keys().map(|s| s.as_str()));
         let rx = Regex::new(&format!(r"(?i)\b({alt})\b")).ok()?;
-        Some(&*Box::leak(Box::new(NamesIn { rx, by_low, jargon: jargon_set })))
+        Some(&*Box::leak(Box::new(NamesIn { rx, by_low, jargon: jargon_set, after })))
     })
 }
 
@@ -860,7 +885,13 @@ pub fn protect(text: &str, target: &str) -> Option<String> {
         out.push_str(&esc(&text[last..m.start()]));
         let low = c[1].to_lowercase();
         let (name, said) = &t.by_low[&low];
-        let keep = if t.jargon.contains(&low) { said } else { name };
+        let keep = if t.jargon.contains(&low) {
+            said
+        } else if t.after.contains_key(&low) {
+            &low
+        } else {
+            name
+        };
         out.push_str(KEEP_OPEN);
         out.push_str(&esc(keep));
         out.push_str("</span>");
@@ -870,11 +901,23 @@ pub fn protect(text: &str, target: &str) -> Option<String> {
     Some(out)
 }
 
-/// A translator's HTML answer to `protect`ed text, back to plain text (the names stay as they were marked).
-pub fn unprotect(html: &str) -> String {
+/// A translator's HTML answer to `protect`ed text, back to plain text: names stay as they were marked (`localise`
+/// puts in the target language's names), game words kept in English get the target language's word.
+pub fn unprotect(html: &str, target: &str) -> String {
+    static KEPT: OnceLock<Regex> = OnceLock::new();
     static TAG: OnceLock<Regex> = OnceLock::new();
+    let kept = KEPT.get_or_init(|| Regex::new(r"<span[^>]*>([^<]*)</span>").unwrap());
     let tag = TAG.get_or_init(|| Regex::new(r"</?span[^>]*>").unwrap());
-    let plain = tag.replace_all(html, "");
+    let swapped = match names_table(target) {
+        Some(t) if !t.after.is_empty() => kept
+            .replace_all(html, |c: &regex::Captures| {
+                let w = &c[1];
+                t.after.get(&w.to_lowercase()).cloned().unwrap_or_else(|| w.to_string())
+            })
+            .into_owned(),
+        _ => html.to_string(),
+    };
+    let plain = tag.replace_all(&swapped, "");
     let mut s = plain
         .replace("&quot;", "\"")
         .replace("&#39;", "'")

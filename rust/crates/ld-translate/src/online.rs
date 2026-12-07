@@ -398,7 +398,7 @@ impl Translator {
             return Ok(Some(ChainOutcome::Same));
         }
         let raw = item["translatedText"].as_str().unwrap_or("");
-        let out = if marked.is_some() { gamelex::unprotect(raw) } else { raw.to_string() };
+        let out = if marked.is_some() { gamelex::unprotect(raw, to) } else { raw.to_string() };
         Ok(Some(ChainOutcome::Text(out)))
     }
 
@@ -674,7 +674,11 @@ impl Translator {
                 self.used = Some("lexicon".to_string());
                 Some(ChainOutcome::Text(only_names))
             } else {
-                self.chain(text, if sure { Some(lang.as_str()) } else { None }, &target, Some(lang.as_str()), true)
+                // a shouted line goes in lower case: "DONT GANK US" came back as "don't gank the United States"
+                let letters: Vec<char> = text.chars().filter(|c| c.is_alphabetic()).collect();
+                let shouted = letters.len() >= 4 && letters.iter().all(|c| !c.is_lowercase());
+                let text_in = if shouted { text.to_lowercase() } else { text.to_string() };
+                self.chain(&text_in, if sure { Some(lang.as_str()) } else { None }, &target, Some(lang.as_str()), true)
             }
         } else {
             self.chain(text, if sure { Some(lang.as_str()) } else { None }, &target, Some(lang.as_str()), true)
@@ -689,7 +693,7 @@ impl Translator {
         match outcome {
             Some(ChainOutcome::Text(s)) => {
                 // game names in the target language's own words, not the English ones
-                let s = gamelex::localise(&s, &target);
+                let s = gamelex::post_fix(&gamelex::localise(&s, &target), &target);
                 self.cache.insert(cache_key, s.clone());
                 (s, true)
             }

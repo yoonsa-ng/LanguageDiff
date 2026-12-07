@@ -50,7 +50,18 @@ fn names_are_marked_for_the_translator() {
     assert_eq!(protect("hello there", "ko"), None);
     assert_eq!(protect("no flash", "en"), None);
     // an answer as Google gives it
-    let back = unprotect(&format!("상대 원딜은 {k}Flash</span> 없어요"));
+    let back = unprotect(&format!("상대 원딜은 {k}Flash</span> 없어요"), "ko");
     assert_eq!(localise(&back, "ko"), "상대 원딜은 점멸 없어요");
-    assert_eq!(localise(&unprotect(&format!("{k}정복자</span> {k}Garen</span> 은 좋습니다")), "ko"), "정복자 가렌은 좋습니다");
+    assert_eq!(localise(&unprotect(&format!("{k}정복자</span> {k}Garen</span> 은 좋습니다"), "ko"), "ko"), "정복자 가렌은 좋습니다");
+}
+
+#[test]
+fn nouns_stay_english_for_the_translator_and_are_swapped_after() {
+    use ld_core::gamelex::{post_fix, protect, unprotect};
+    let k = "<span translate=\"no\" class=\"notranslate\">";
+    assert_eq!(protect("worried about that gank", "ko").unwrap(), format!("worried about that {k}gank</span>"));
+    assert_eq!(unprotect(&format!("저요? 전 그 {k}gank</span> 때문에 걱정했어요."), "ko"), "저요? 전 그 갱 때문에 걱정했어요.");
+    assert_eq!(unprotect(&format!("{k}support</span> 차이"), "ko"), "서폿 차이");
+    assert_eq!(post_fix("무료 드래곤?", "ko"), "공짜 드래곤?");
+    assert_eq!(post_fix("무료 드래곤?", "es"), "무료 드래곤?");
 }

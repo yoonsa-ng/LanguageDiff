@@ -164,3 +164,14 @@ fn spanish_league_slang_gets_explained_cards() {
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn lines_from_the_second_na_game() {
+    use ld_core::gamelex::whole_in;
+    use ld_core::prepare::prepare;
+    assert_eq!(whole_in("supp gap", "ko"), Some("서폿 차이"));
+    assert_eq!(whole_in("jungle gap", "ko"), Some("정글 차이"));
+    assert_eq!(whole_in("ez", "ko"), Some("쉽네"));
+    assert_eq!(prepare("why go top?", "en").0, "why go top lane?");
+    assert_eq!(prepare("free drag?", "en").0, "free dragon?");
+}

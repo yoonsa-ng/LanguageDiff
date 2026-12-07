@@ -152,7 +152,7 @@ impl SettingsApp {
             .into_iter()
             .collect();
 
-        Self {
+        let mut me = Self {
             saved_cfg: cfg.clone(),
             cfg,
             tab: SettingsTab::Languages,
@@ -205,6 +205,32 @@ impl SettingsApp {
             action_tx,
             on_tick,
             fonts_installed: false,
+        };
+        me.demo_from_env();
+        me
+    }
+
+    /// For the README's pictures (developer use, never set by the app): LD_SETTINGS_TAB opens a tab
+    /// (languages, translation, overlay, timers, hotkeys, performance, recap), LD_DEMO_SUMMARY=<file> shows that
+    /// text as the last game's chat summary, LD_DEMO_RECAP opens the last game's recap.
+    fn demo_from_env(&mut self) {
+        if let Ok(tab) = std::env::var("LD_SETTINGS_TAB") {
+            self.tab = match tab.as_str() {
+                "translation" => SettingsTab::Translation,
+                "overlay" => SettingsTab::Overlay,
+                "timers" => SettingsTab::Timers,
+                "hotkeys" => SettingsTab::Hotkeys,
+                "performance" => SettingsTab::Performance,
+                "recap" => SettingsTab::Recap,
+                _ => SettingsTab::Languages,
+            };
+        }
+        if let Some(text) = std::env::var("LD_DEMO_SUMMARY").ok().and_then(|p| std::fs::read_to_string(p).ok()) {
+            self.recap.summary = Some(ld_core::phrases::ChatSummary::Text(text.trim().to_string()));
+        }
+        if std::env::var("LD_DEMO_RECAP").is_ok() {
+            let last = self.book.last();
+            self.recap.show_recap(last);
         }
     }
 

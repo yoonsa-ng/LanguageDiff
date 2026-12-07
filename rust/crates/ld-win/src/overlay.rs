@@ -1025,7 +1025,7 @@ fn render_and_upload(g: &mut OverlayInner) {
     for (kind, rh) in rows {
         match kind {
             RowKind::Status(s) => {
-                let txt = format!("LoL chat: {}", t(&s));
+                let txt = format!("LanguageDiff: {}", t(&s));
                 draw_text_cosmic(
                     &mut pixmap,
                     &mut g.font_sys,

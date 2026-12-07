@@ -107,3 +107,27 @@ fn feeding_someone_in_korean() {
     // longer lines go to the translator (with 피딩 put in)
     assert_eq!(whole_in("im sure i wanted to feed him", "ko"), None);
 }
+
+/// LD_BOOK=<phrasebook.json>: a phrase book with one game of friendly Spanish chat, for the README's recap picture.
+#[test]
+#[ignore]
+fn readme_phrase_book() {
+    let book = ld_core::phrases::PhraseBook::open(std::path::PathBuf::from(std::env::var("LD_BOOK").unwrap()));
+    let lines = [
+        ("vamos al dragon", "let's go to dragon"),
+        ("vamos al dragon ya", "let's go to dragon now"),
+        ("cuidado mid, no hay vision", "careful mid, there's no vision"),
+        ("buena jugada", "good play"),
+        ("buena jugada equipo", "good play team"),
+        ("no tengo flash", "I don't have Flash"),
+        ("ayuda bot por favor", "help bot please"),
+        ("cuidado con el jungla", "watch out for the jungler"),
+        ("bien jugado", "well played"),
+        ("que buena partida", "what a good game"),
+    ];
+    for (o, s) in lines {
+        book.add(o, s, "es", true);
+    }
+    let r = book.finish(None::<fn(&str, &str) -> Option<String>>, None);
+    println!("{:?}", r.map(|r| r.cards.iter().map(|c| format!("{} = {}", c.term, c.meaning)).collect::<Vec<_>>()));
+}

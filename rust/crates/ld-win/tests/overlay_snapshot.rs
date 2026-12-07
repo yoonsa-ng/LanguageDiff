@@ -56,3 +56,36 @@ fn timer_box_snapshot() {
     println!("timer box at {:?} width {}", tb.pos(), tb.width());
     tb.save_snapshot(std::path::Path::new(&out)).unwrap();
 }
+
+/// LD_PICS_IN=<lines.json> LD_PICS_OUT=<out.png>: the overlay with the given lines, for the README's pictures.
+/// Each line: {"ts","name","champ","scope","orig","text","translated","backend"}.
+#[test]
+#[ignore]
+fn readme_overlay_picture() {
+    let lines: Vec<serde_json::Value> =
+        serde_json::from_str(&std::fs::read_to_string(std::env::var("LD_PICS_IN").expect("LD_PICS_IN")).unwrap()).unwrap();
+    let out = std::env::var("LD_PICS_OUT").expect("LD_PICS_OUT");
+    unsafe {
+        let _ = windows::Win32::UI::HiDpi::SetProcessDpiAwarenessContext(
+            windows::Win32::UI::HiDpi::DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
+        );
+    }
+    let cfg = json!({"overlay": {"width": 560, "font_size": 13, "max_lines": 8, "x": 2000, "y": 1300,
+        "anchor": "bottom", "only_in_game": true, "hide_from_capture": false},
+        "translation": {"show_original": true, "tone_badges": true}});
+    let ov = Overlay::new(&cfg, (0, 0, 7680, 2160), |_, _| {}).unwrap();
+    for l in &lines {
+        let s = |k: &str| l[k].as_str().unwrap_or("").to_string();
+        let text = s("text");
+        let orig = s("orig");
+        ov.add_line(OverlayLine {
+            ts: Some(s("ts")), name: s("name"), champ: Some(s("champ")).filter(|c| !c.is_empty()),
+            scope: Some(s("scope")), tone: ld_core::tone::tag(&text, Some(&orig)).map(|t| t.to_string()),
+            original: orig, text, translated: l["translated"].as_bool().unwrap_or(true),
+            backend: Some(s("backend")), uid: None, replaces: None, tilted: false, t_arrived: 0.0,
+        });
+    }
+    ov.set_status("running");
+    ov.set_in_game(Some(true), false);
+    ov.save_snapshot(std::path::Path::new(&out)).unwrap();
+}

@@ -1,8 +1,9 @@
 use windows::core::PCWSTR;
-use windows::Win32::Foundation::{HWND, RECT};
+use windows::Win32::Foundation::{HWND, POINT, RECT};
+use windows::Win32::Graphics::Gdi::ClientToScreen;
 use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_EXTENDED_FRAME_BOUNDS};
 use windows::Win32::UI::WindowsAndMessaging::{
-    FindWindowW, GetForegroundWindow, GetWindowRect, IsIconic, IsWindowVisible,
+    FindWindowW, GetClientRect, GetForegroundWindow, GetWindowRect, IsIconic, IsWindowVisible,
 };
 
 pub const GAME_CLASS: &str = "RiotWindowClass";
@@ -74,6 +75,25 @@ pub fn game_open() -> bool {
 /// The game's window is the one in front (what the screen shows of it is the game, not something over it).
 pub fn game_foreground() -> bool {
     find_game_hwnd().map(|h| unsafe { GetForegroundWindow() } == h).unwrap_or(false)
+}
+
+/// The game's picture alone, without a window frame or title bar (x, y, w, h on the monitor at
+/// `mon_left`,`mon_top`): a frame's straight edges look like the game's own.
+pub fn game_client_rect(mon_left: i32, mon_top: i32) -> Option<(i32, i32, i32, i32)> {
+    unsafe {
+        let hwnd = find_game_hwnd()?;
+        if IsIconic(hwnd).as_bool() || !IsWindowVisible(hwnd).as_bool() {
+            return None;
+        }
+        let mut r = RECT::default();
+        GetClientRect(hwnd, &mut r).ok()?;
+        let mut p = POINT { x: 0, y: 0 };
+        if !ClientToScreen(hwnd, &mut p).as_bool() {
+            return None;
+        }
+        let (w, h) = (r.right - r.left, r.bottom - r.top);
+        (w >= 200 && h >= 200).then_some((p.x - mon_left, p.y - mon_top, w, h))
+    }
 }
 
 /// The game is open but minimized (or hidden).

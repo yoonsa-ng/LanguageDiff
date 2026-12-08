@@ -453,7 +453,10 @@ fn run_loop(
             let front = game_foreground();
             if front && now - tft_view_check >= TFT_VIEW_EVERY {
                 tft_view_check = now;
-                if let Some(gr) = game_rect(mon_lt.0, mon_lt.1, Some(mon_sz)) {
+                let inside = ld_win::gamewin::game_client_rect(mon_lt.0, mon_lt.1).filter(|r| {
+                    r.0 >= 0 && r.1 >= 0 && (r.0 + r.2) as usize <= mon_sz.0 && (r.1 + r.3) as usize <= mon_sz.1
+                });
+                if let Some(gr) = inside {
                     let (t, b) = ld_vision::detect::tft_view_strips(gr.2.max(0) as usize, gr.3.max(0) as usize);
                     let grab = |s: (usize, usize, usize, usize)| {
                         source.grab(Some((gr.0.max(0) as usize + s.0, gr.1.max(0) as usize + s.1, s.2, s.3)))

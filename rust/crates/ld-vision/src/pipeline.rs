@@ -41,7 +41,14 @@ pub fn text_color(img: &Frame, box_rect: (f64, f64, f64, f64)) -> Option<(bool, 
     if sats.len() < 5 {
         return None;
     }
-    Some((median_f64(sats) < 70.0, median_f64(hues)))
+    // white text: a good share of the bright pixels are white, even when a bright, coloured game scene behind
+    // the text (TFT shows its chat over the board, no dark box) adds coloured ones
+    let white = sats.iter().filter(|&&s| s < 70.0).count() as f64 / sats.len() as f64;
+    if white >= 0.35 {
+        return Some((true, 0.0));
+    }
+    let coloured: Vec<f64> = hues.iter().zip(&sats).filter(|(_, &s)| s >= 70.0).map(|(&h, _)| h).collect();
+    Some((false, median_f64(if coloured.is_empty() { hues } else { coloured })))
 }
 
 pub fn same_color(img: &Frame, box_a: (f64, f64, f64, f64), box_b: (f64, f64, f64, f64)) -> bool {

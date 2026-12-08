@@ -76,3 +76,20 @@ fn korean_words_that_start_with_a_game_word_stay() {
     // the game words themselves still are
     assert!(ko_normalise("궁 없음").0.contains("ult"));
 }
+
+#[test]
+fn tft_chat_lines_have_no_champion() {
+    use ld_core::classify::{canon, classify, LineInfo};
+    match classify(&canon("12:04 [All] Kestrel: hola a todos"), None) {
+        LineInfo::Player { name, champ, msg, scope, .. } => {
+            assert_eq!((name.as_str(), champ.as_str(), msg.as_str()), ("Kestrel", "", "hola a todos"));
+            assert_eq!(scope.as_deref(), Some("All"));
+        }
+        other => panic!("{other:?}"),
+    }
+    // League lines are as before
+    assert!(matches!(classify(&canon("12:04 [All] Kestrel (Ahri): hola"), None), LineInfo::Player { champ, .. } if champ == "Ahri"));
+    // no tag or no time: not chat
+    assert!(!matches!(classify(&canon("Kestrel: hola"), None), LineInfo::Player { .. }));
+    assert!(!matches!(classify(&canon("[All] Kestrel: hola"), None), LineInfo::Player { .. }));
+}

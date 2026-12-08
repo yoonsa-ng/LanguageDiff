@@ -906,6 +906,26 @@ pub fn classify_with(line: &str, roster: Option<&Roster>, need_ts: bool) -> Line
         };
     }
 
+    // Teamfight Tactics: players have no champion ("[All] Name: message"). Only with the chat tag, so a League
+    // system line ("Name: ...") never counts
+    static TFT_RX: OnceLock<Regex> = OnceLock::new();
+    let tft_rx = TFT_RX.get_or_init(|| {
+        Regex::new(r"^\[(?P<scope>All|Team|Party)\]\s*(?P<name>[^\[\]():]{2,24}?)\s*:\s*(?P<msg>\S.*)$").unwrap()
+    });
+    if let Some(caps) = tft_rx.captures(&t) {
+        let msg = strip_stray(caps.name("msg").unwrap().as_str().trim());
+        let name = caps.name("name").unwrap().as_str().trim().to_string();
+        if (ts.is_some() || !need_ts) && !system.is_match(&msg) && !name.is_empty() {
+            return LineInfo::Player {
+                name,
+                champ: String::new(),
+                msg,
+                scope: Some(caps.name("scope").unwrap().as_str().to_string()),
+                ts: ts.unwrap_or_default(),
+            };
+        }
+    }
+
     if system.is_match(&t) {
         return LineInfo::System;
     }

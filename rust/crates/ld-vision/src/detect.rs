@@ -90,7 +90,9 @@ impl ChatRegion {
         let rx = (self.x - 6).max(0) as usize;
         let ry = top.max(0) as usize;
         let rw = self.width.max(1) as usize;
-        let rh = ((self.bottom - top) as f64 + 1.2 * self.pitch).max(1.0) as usize;
+        // measured from where the area really starts: a chat near the top of the screen (TFT) must not push
+        // the area down below the chat, into the typing box and the trait list
+        let rh = ((self.bottom - top.max(0)) as f64 + 1.2 * self.pitch).max(1.0) as usize;
         (rx, ry, rw, rh)
     }
 }

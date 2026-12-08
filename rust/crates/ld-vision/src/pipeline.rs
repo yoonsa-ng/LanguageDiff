@@ -151,6 +151,12 @@ fn assemble_chat_lines(
         ts_rows.iter().map(|r| r.x + r.w).fold(0.0_f64, f64::max)
     };
 
+    // where timestamped lines start: a wrapped row starts there too (TFT's typing box and trait list do not)
+    let ts_x = {
+        let xs: Vec<f64> = ts_rows.iter().map(|r| r.x).collect();
+        if xs.is_empty() { None } else { Some(median_f64(xs)) }
+    };
+
     struct Draft {
         raw: String,
         score: f64,
@@ -169,6 +175,7 @@ fn assemble_chat_lines(
             if let Some(prev) = drafts.last_mut() {
                 if r.cy - prev.cy < 1.6 * region.pitch
                     && prev.right >= wrap_w - 4.0 * region.pitch
+                    && !(crate::detect::is_tft() && ts_x.is_some_and(|tx| (r.x - tx).abs() > 0.5 * region.pitch))
                     // TFT chat text is always white over a busy board, so the colour test only misleads there
                     && (crate::detect::is_tft() || same_color(
                         crop,

@@ -169,7 +169,8 @@ fn assemble_chat_lines(
             if let Some(prev) = drafts.last_mut() {
                 if r.cy - prev.cy < 1.6 * region.pitch
                     && prev.right >= wrap_w - 4.0 * region.pitch
-                    && same_color(
+                    // TFT chat text is always white over a busy board, so the colour test only misleads there
+                    && (crate::detect::is_tft() || same_color(
                         crop,
                         (
                             prev.right - 4.0 * region.pitch,
@@ -178,7 +179,7 @@ fn assemble_chat_lines(
                             (prev.y - y) as f64 + region.pitch,
                         ),
                         (r.x, r.y, r.x + r.w, r.y + r.h),
-                    )
+                    ))
                 {
                     prev.raw.push(' ');
                     prev.raw.push_str(&r.text);

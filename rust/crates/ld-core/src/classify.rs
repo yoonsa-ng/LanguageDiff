@@ -910,7 +910,7 @@ pub fn classify_with(line: &str, roster: Option<&Roster>, need_ts: bool) -> Line
     // system line ("Name: ...") never counts
     static TFT_RX: OnceLock<Regex> = OnceLock::new();
     let tft_rx = TFT_RX.get_or_init(|| {
-        Regex::new(r"^\[(?P<scope>All|Team|Party)\]\s*(?P<name>[^\[\]():]{2,24}?)\s*:\s*(?P<msg>\S.*)$").unwrap()
+        Regex::new(r"^\[(?P<scope>All|Team|Party)\]\s*(?P<name>[^\[\]():;]{2,24}?)\s*[:;]\s*(?P<msg>\S.*)$").unwrap()
     });
     if let Some(caps) = tft_rx.captures(&t) {
         let msg = strip_stray(caps.name("msg").unwrap().as_str().trim());

@@ -27,6 +27,7 @@ fn tft_wrapped_line() {
         }
         Err(_) => detect_chat(&frame, None, Some(2), None, None, false).expect("no chat found"),
     };
+    ld_vision::detect::set_tft(std::env::var("LD_TFT").is_ok());
     println!("region {region:?}");
     let (x, y, w, h) = region.rect(12);
     let crop = frame.crop(x, y, w, h);

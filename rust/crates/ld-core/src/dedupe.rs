@@ -114,7 +114,8 @@ impl LineTracker {
                 && chars[0].1.is_ascii_digit()
                 && chars[1].1.is_ascii_digit()
             {
-                return &text[chars[6].0..];
+                // a bare time ("00:36 ") has no message after it
+                return chars.get(6).map(|c| &text[c.0..]).unwrap_or("");
             }
         }
         text

@@ -158,6 +158,41 @@ pub fn load() -> Value {
 /// Writes the settings so a crash or power loss part way never leaves a half-written file: the new settings go
 /// to a temporary file first, the old ones become the backup, then the new file takes their place.
 pub fn save_to(cfg: &Value, path: &Path) -> std::io::Result<()> {
+    let _g = SAVE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    write_file(cfg, path)
+}
+
+/// One save at a time: the settings window, the engine (calibration) and the overlay (dragged) all save, and two
+/// saves at once would share the temporary file.
+static SAVE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// Changes a part of the saved settings and keeps the rest as it is on disk: for the parts the app changes by
+/// itself (the calibration, the dragged overlay), so its own, older copy of the settings never undoes what the
+/// settings window saved.
+pub fn update_saved(path: &Path, change: impl FnOnce(&mut Value)) -> std::io::Result<()> {
+    let _g = SAVE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let mut cfg = load_from(path);
+    change(&mut cfg);
+    write_file(&cfg, path)
+}
+
+pub fn update(change: impl FnOnce(&mut Value)) -> std::io::Result<()> {
+    update_saved(&crate::paths::config_path(), change)
+}
+
+/// Saves the settings window's settings, keeping the calibration the engine saved meanwhile (the window's copy
+/// of it is older).
+pub fn save_from_window(cfg: &Value) -> std::io::Result<()> {
+    update(|disk| {
+        let calib = disk["calibration"].take();
+        *disk = cfg.clone();
+        if calib.is_object() {
+            disk["calibration"] = calib;
+        }
+    })
+}
+
+fn write_file(cfg: &Value, path: &Path) -> std::io::Result<()> {
     use std::io::Write;
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;

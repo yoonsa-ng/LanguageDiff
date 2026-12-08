@@ -26,13 +26,15 @@ yue yun za zai zan zang zao ze zei zen zeng zha zhai zhan zhang zhao zhe zhei zh
 zhui zhun zhuo zi zong zou zu zuan zui zun zuo";
 
 /// Chat abbreviations of pinyin (sb = 傻逼): a line with one is pinyin.
-const ABBREV: &[&str] = &["sb", "cnm", "cnmb", "nmsl", "nmb", "mdzz", "tmd", "wdnmd", "xswl", "yyds", "nt", "zz", "rnm"];
+const ABBREV: &[&str] = &["sb", "cnm", "cnmb", "nmsl", "nmb", "mdzz", "tmd", "wdnmd", "xswl", "yyds", "zz", "rnm"];
+// (not "nt": in English chat it is "nice try" far more often)
 
 /// Words a pinyin line may hold that say nothing either way: League and chat words in English, kept as written.
 const NEUTRAL: &[&str] = &[
     "gg", "ff", "ok", "okk", "lol", "xd", "jg", "jungle", "jungler", "mid", "top", "bot", "adc", "ad", "ap", "sup", "supp",
     "support", "drake", "dragon", "baron", "herald", "gank", "ganks", "tower", "push", "lane", "ult", "flash", "tp", "go",
     "gogo", "gogogo", "plz", "pls", "noob", "report", "afk", "mia", "ss", "lag", "wp", "ty", "team",
+    "nt", "duo", "ai",
 ];
 
 /// English (and Spanish) words that are also pinyin syllables: they don't make a line pinyin by themselves.
@@ -40,7 +42,7 @@ const NOT_SIGNAL: &[&str] = &[
     "a", "an", "ban", "bang", "can", "die", "fan", "gang", "hang", "he", "hen", "long", "man", "me", "men", "pan", "pen",
     "sun", "ten", "tie", "lie", "pie", "run", "gun", "she", "you", "ma", "mama", "papa", "ha", "haha", "hahaha", "hehe",
     "la", "le", "lo", "te", "se", "si", "de", "que", "en", "ya", "e", "o", "ni", "ping", "mana", "huge", "change", "china",
-    "banana", "zen", "yang", "sofa", "panda", "tofu", "kung", "fu", "dang", "bin", "wan", "sang", "hung", "ding",
+    "banana", "zen", "yang", "sofa", "panda", "tofu", "kung", "fu", "dang", "bin", "wan", "sang", "hung", "ding", "che",
     // Spanish and Portuguese chat words that split into pinyin
     "pasa", "nada", "casa", "cada", "tanque", "dale", "sale", "ayuda", "dame", "nao", "lento", "mi", "tu", "pa",
 ];

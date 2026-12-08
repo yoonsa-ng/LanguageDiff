@@ -94,12 +94,13 @@ pub fn cooldown_of(
     }
     let data = cd();
     if spell == "R" {
-        let ranks = &data.r_ranks[champ];
+        // 0 for a champion or spell the cooldown list does not have (a misread name): no timer starts for it
+        let Some(ranks) = data.r_ranks.get(champ) else { return 0.0 };
         let eff_level = level.or_else(|| game_secs.map(level_at));
         let rank = eff_level.map(|lv| r_rank(champ, lv)).unwrap_or(1);
-        return ranks[rank - 1];
+        return ranks.get(rank.saturating_sub(1)).or(ranks.last()).copied().unwrap_or(0.0);
     }
-    data.summoners[spell]
+    data.summoners.get(spell).copied().unwrap_or(0.0)
 }
 
 pub fn spell_label(champ: &str, spell: &str, rank: Option<usize>, seen: bool) -> String {
@@ -204,6 +205,9 @@ impl Timers {
         }
         let when = game_ts.or(now_game);
         let mut dur = cooldown_of(champ, spell, Some(&self.overrides), when, level);
+        if dur <= 0.0 {
+            return false;
+        }
         if spell == "R" && cooldown_of(champ, spell, Some(&self.overrides), None, None) < MIN_R {
             return false;
         }

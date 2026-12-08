@@ -532,7 +532,11 @@ impl Translator {
                 Ok(None) => continue,
                 Err(BackendError::HttpStatus(code)) => {
                     self.last_error = Some(format!("{name} HTTP {code}"));
-                    let until = if matches!(code, 401 | 403 | 456) {
+                    // a wrong key or no quota left stays off until the settings change; Google also answers 403 to
+                    // a short burst over its per-minute limit, so it rests 5 minutes instead
+                    let until = if code == 403 && name == "google" {
+                        (self.clock)() + 300.0
+                    } else if matches!(code, 401 | 403 | 456) {
                         f64::INFINITY
                     } else {
                         (self.clock)() + 60.0
@@ -546,8 +550,9 @@ impl Translator {
             }
         }
 
-        if allow_offline && !self.same_seen && backends.iter().any(|b| b == "argos") {
-            let eff_src = src.or(guess).unwrap_or("");
+        // (not pinyin: the offline Chinese models read Chinese characters, not Latin letters)
+        let eff_src = src.or(guess).unwrap_or("");
+        if allow_offline && !self.same_seen && eff_src != "zh-Latn" && backends.iter().any(|b| b == "argos") {
             match crate::offline::translate_offline(text, eff_src, to) {
                 Ok(Some(out)) => {
                     self.used = Some("argos".to_string());
@@ -568,11 +573,18 @@ impl Translator {
             return cached.clone();
         }
         let target = self.target.clone();
+        self.same_seen = false;
         let val = match self.chain(text, Some(src), &target, None, true) {
             Some(ChainOutcome::Text(s)) => Some(s),
             _ => None,
         };
-        self.word_cache.insert(key, val.clone());
+        // a word no service could do now (offline, timed out) is tried again next time
+        if val.is_some() {
+            if self.word_cache.len() >= 5000 {
+                self.word_cache.clear(); // a long session: start the cache again rather than grow
+            }
+            self.word_cache.insert(key, val.clone());
+        }
         val
     }
 
@@ -633,6 +645,9 @@ impl Translator {
         if lang == ld_core::pinyin::CODE && base(&target) == "en" {
             if let Some(g) = ld_core::pinyin::gloss(text) {
                 self.used = Some("lexicon".to_string());
+                if self.cache.len() >= 5000 {
+                    self.cache.clear(); // a long session: start the cache again rather than grow
+                }
                 self.cache.insert(cache_key, g.clone());
                 return (g, true);
             }
@@ -694,6 +709,9 @@ impl Translator {
             Some(ChainOutcome::Text(s)) => {
                 // game names in the target language's own words, not the English ones
                 let s = gamelex::post_fix(&gamelex::localise(&s, &target), &target);
+                if self.cache.len() >= 5000 {
+                    self.cache.clear(); // a long session: start the cache again rather than grow
+                }
                 self.cache.insert(cache_key, s.clone());
                 (s, true)
             }

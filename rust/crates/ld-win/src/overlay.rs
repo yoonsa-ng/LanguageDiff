@@ -383,6 +383,7 @@ impl Overlay {
 
     pub fn set_in_game(&self, state: Option<bool>, lobby_over: bool) {
         let mut g = self.inner.lock().unwrap();
+        let before = (g.in_game, g.lines.len());
         if lobby_over {
             g.lines.retain(|l| l.scope.as_deref() != Some("Lobby"));
             g.in_game = Some(false);
@@ -392,8 +393,12 @@ impl Overlay {
             }
             g.in_game = state;
         }
-        g.last_sig.clear();
+        // the engine says this on every read, about twice a second: draw again only when it changed something
         update_visible(&g);
+        if (g.in_game, g.lines.len()) == before {
+            return;
+        }
+        g.last_sig.clear();
         let timers = g.timers.clone();
         drop(g);
         self.refresh(timers);
@@ -623,7 +628,24 @@ fn create_overlay_window(inner: &Arc<Mutex<OverlayInner>>) -> Result<HWND, Strin
     }
 }
 
-unsafe extern "system" fn overlay_wndproc(
+unsafe extern "system" fn overlay_wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+    // a panic must not unwind into Windows: log it (the panic hook does) and let Windows handle the message
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| overlay_wndproc_inner(hwnd, msg, wparam, lparam)))
+        .unwrap_or_else(|_| DefWindowProcW(hwnd, msg, wparam, lparam))
+}
+
+/// The overlay's state for its window procedure, or None while this thread already holds it: Windows sends some
+/// messages (the cursor, a move) from inside the window calls the overlay makes while holding it, and waiting for
+/// it there would wait forever.
+fn try_inner(arc: &Mutex<OverlayInner>) -> Option<std::sync::MutexGuard<'_, OverlayInner>> {
+    match arc.try_lock() {
+        Ok(g) => Some(g),
+        Err(std::sync::TryLockError::Poisoned(e)) => Some(e.into_inner()),
+        Err(std::sync::TryLockError::WouldBlock) => None,
+    }
+}
+
+unsafe fn overlay_wndproc_inner(
     hwnd: HWND,
     msg: u32,
     wparam: WPARAM,
@@ -639,7 +661,7 @@ unsafe extern "system" fn overlay_wndproc(
         let arc = std::mem::ManuallyDrop::new(Arc::from_raw(ptr));
         match msg {
             WM_LBUTTONDOWN => {
-                let mut g = arc.lock().unwrap();
+                let Some(mut g) = try_inner(&arc) else { return LRESULT(0) };
                 if g.move_mode {
                     let mut pt = POINT::default();
                     let _ = windows::Win32::UI::WindowsAndMessaging::GetCursorPos(&mut pt);
@@ -651,7 +673,7 @@ unsafe extern "system" fn overlay_wndproc(
                 return LRESULT(0);
             }
             WM_MOUSEMOVE => {
-                let g = arc.lock().unwrap();
+                let Some(g) = try_inner(&arc) else { return LRESULT(0) };
                 if g.move_mode {
                     if let Some((dx, dy)) = g.drag_offset {
                         let mut pt = POINT::default();
@@ -671,7 +693,7 @@ unsafe extern "system" fn overlay_wndproc(
             }
             WM_LBUTTONUP => {
                 let (moved_pos, cb) = {
-                    let mut g = arc.lock().unwrap();
+                    let Some(mut g) = try_inner(&arc) else { return LRESULT(0) };
                     if g.drag_offset.take().is_some() {
                         let _ = windows::Win32::UI::Input::KeyboardAndMouse::ReleaseCapture();
                         remember_dragged(&mut g);
@@ -684,13 +706,14 @@ unsafe extern "system" fn overlay_wndproc(
                 };
                 if let (Some((nx, ny)), Some(f)) = (moved_pos, cb) {
                     f(nx, ny);
-                    arc.lock().unwrap().on_moved = Some(f);
+                    if let Some(mut g) = try_inner(&arc) {
+                        g.on_moved = Some(f);
+                    }
                 }
                 return LRESULT(0);
             }
             WM_SETCURSOR => {
-                let g = arc.lock().unwrap();
-                if g.move_mode {
+                if try_inner(&arc).map(|g| g.move_mode).unwrap_or(false) {
                     if let Ok(cur) = LoadCursorW(None, windows::Win32::UI::WindowsAndMessaging::IDC_SIZEALL) {
                         SetCursor(cur);
                         return LRESULT(1);
@@ -1234,9 +1257,14 @@ fn upload_layered(hwnd: HWND, pixmap: &Pixmap) {
             ..Default::default()
         };
         let mut bits: *mut std::ffi::c_void = std::ptr::null_mut();
-        if let Ok(hbm) = CreateDIBSection(hdc_mem, &bi, DIB_RGB_COLORS, &mut bits, None, 0) {
+        let made = CreateDIBSection(hdc_mem, &bi, DIB_RGB_COLORS, &mut bits, None, 0);
+        if made.is_ok() && bits.is_null() {
+            // Windows made the bitmap but gave no pixels (out of GDI memory): skip this picture
+            let _ = DeleteObject(made.as_ref().unwrap().clone());
+        }
+        if let (Ok(hbm), false) = (made, bits.is_null()) {
             let old = SelectObject(hdc_mem, hbm);
-            let dst = std::slice::from_raw_parts_mut(bits as *mut u8, (w * h * 4) as usize);
+            let dst = std::slice::from_raw_parts_mut(bits as *mut u8, (w as usize) * (h as usize) * 4);
             let src = pixmap.data();
             for (d, s) in dst.chunks_exact_mut(4).zip(src.chunks_exact(4)) {
                 // tiny-skia is premultiplied RGBA; Win32 UpdateLayeredWindow expects premultiplied BGRA
@@ -1341,7 +1369,13 @@ pub fn start_calibration(
     Ok(())
 }
 
-unsafe extern "system" fn calib_wndproc(
+unsafe extern "system" fn calib_wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+    // a panic must not unwind into Windows: log it (the panic hook does) and let Windows handle the message
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| calib_wndproc_inner(hwnd, msg, wparam, lparam)))
+        .unwrap_or_else(|_| DefWindowProcW(hwnd, msg, wparam, lparam))
+}
+
+unsafe fn calib_wndproc_inner(
     hwnd: HWND,
     msg: u32,
     wparam: WPARAM,

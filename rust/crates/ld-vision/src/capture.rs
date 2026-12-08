@@ -84,6 +84,9 @@ impl Frame {
     }
 
     pub fn resize_bilinear(&self, new_w: usize, new_h: usize) -> Self {
+        if self.is_empty() || new_w == 0 || new_h == 0 {
+            return Self::zeros(new_w, new_h);
+        }
         let mut out = vec![0u8; new_w * new_h * 3];
         let sx = self.width as f32 / new_w as f32;
         let sy = self.height as f32 / new_h as f32;
@@ -120,6 +123,9 @@ impl Frame {
     }
 
     pub fn resize_bicubic(&self, new_w: usize, new_h: usize) -> Self {
+        if self.is_empty() || new_w == 0 || new_h == 0 {
+            return Self::zeros(new_w, new_h);
+        }
         // Catmull-Rom cubic interpolation matching OpenCV INTER_CUBIC (a = -0.75)
         #[inline]
         fn weight(x: f32) -> f32 {
@@ -194,6 +200,9 @@ impl Frame {
     }
 
     pub fn resize_area(&self, new_w: usize, new_h: usize) -> Self {
+        if self.is_empty() || new_w == 0 || new_h == 0 {
+            return Self::zeros(new_w, new_h);
+        }
         let mut out = vec![0u8; new_w * new_h * 3];
         let sx = self.width as f32 / new_w as f32;
         let sy = self.height as f32 / new_h as f32;

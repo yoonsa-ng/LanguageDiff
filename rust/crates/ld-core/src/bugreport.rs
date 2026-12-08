@@ -17,8 +17,10 @@ pub fn clean_config(cfg: &Value) -> Value {
         Value::Object(map) => {
             let mut out = serde_json::Map::new();
             for (k, v) in map {
-                if v.is_object() {
+                if v.is_object() || v.is_array() {
                     out.insert(k.clone(), clean_config(v));
+                } else if k.to_lowercase().ends_with("url") {
+                    out.insert(k.clone(), v.as_str().map(|u| Value::String(bare_url(u))).unwrap_or_else(|| v.clone()));
                 } else {
                     let low = k.to_lowercase();
                     let is_secret = SECRET_WORDS.iter().any(|w| low.contains(w));
@@ -39,7 +41,23 @@ pub fn clean_config(cfg: &Value) -> Value {
             }
             Value::Object(out)
         }
+        Value::Array(items) => Value::Array(items.iter().map(clean_config).collect()),
         _ => cfg.clone(),
+    }
+}
+
+/// A web address without what could hold a key: no user and password before the host, no ?query or #part.
+pub fn bare_url(url: &str) -> String {
+    let cut = url.find(['?', '#']).map(|i| &url[..i]).unwrap_or(url);
+    match cut.find("://") {
+        Some(i) => {
+            let (scheme, rest) = cut.split_at(i + 3);
+            let host_end = rest.find('/').unwrap_or(rest.len());
+            let host = &rest[..host_end];
+            let host = host.rsplit_once('@').map(|(_, h)| h).unwrap_or(host);
+            format!("{scheme}{host}{}", &rest[host_end..])
+        }
+        None => cut.to_string(),
     }
 }
 
@@ -107,7 +125,9 @@ pub fn zip_bytes(cfg: &Value, include_log: bool, log_limit: Option<usize>, info_
 
             // pictures of the chat box and the overlay (the "chat pictures" setting)
             let stored = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
-            for p in report_pics() {
+            // only while the setting is on: pictures saved before it was turned off stay out
+            let pics = if cfg["chat_pictures"].as_bool().unwrap_or(true) { report_pics() } else { Vec::new() };
+            for p in pics {
                 let Ok(data) = std::fs::read(&p) else { continue };
                 if let Some(name) = p.file_name().and_then(|n| n.to_str()) {
                     zw.start_file(format!("chat_pics/{name}"), stored)?;
@@ -143,9 +163,9 @@ pub fn report_pics() -> Vec<PathBuf> {
     out
 }
 
-pub fn make_report_file(cfg: &Value, info_text: &str) -> std::io::Result<PathBuf> {
+pub fn make_report_file(cfg: &Value, include_log: bool, info_text: &str) -> std::io::Result<PathBuf> {
     let out = desktop_dir().join(file_name());
-    let bytes = zip_bytes(cfg, true, None, info_text)?;
+    let bytes = zip_bytes(cfg, include_log, None, info_text)?;
     std::fs::write(&out, bytes)?;
     Ok(out)
 }

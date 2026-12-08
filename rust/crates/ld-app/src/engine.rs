@@ -6,7 +6,6 @@ use std::time::{Duration, Instant};
 
 use crate::logger;
 use ld_core::classify::{LineInfo, Roster};
-use ld_core::config::save;
 use ld_core::dedupe::{ts_secs, LineTracker, TrackedLine};
 use ld_core::langdetect::{base, detect};
 use ld_core::lobby::LobbyChat;
@@ -20,7 +19,7 @@ use ld_vision::lobby_win::{chat_rect, client_rect, read_lines as read_lobby_line
 use ld_vision::ocr::set_scripts;
 use ld_vision::pipeline::{read_crop, read_crop_rows};
 use ld_vision::scoreboard::{area_rect, read_scoreboard, Scoreboard};
-use ld_win::gamewin::{game_open, game_rect};
+use ld_win::gamewin::{game_minimized, game_open, game_rect};
 use ld_win::overlay::OverlayLine;
 
 const BOTTOM_LINES: usize = 6;
@@ -182,15 +181,11 @@ fn text_mask_for(crop: &Frame) -> Vec<u8> {
     if crop.is_empty() {
         return Vec::new();
     }
-    let hsv = crop.to_hsv();
-    let n = crop.width * crop.height;
-    let mut mask = vec![0u8; n];
-    for i in 0..n {
-        if hsv[i * 3 + 2] >= 150 {
-            mask[i] = 255;
-        }
-    }
-    mask
+    // bright pixels: the HSV value is just the largest of the three colours, so no full HSV conversion
+    crop.bgr
+        .chunks_exact(3)
+        .map(|p| if p[0].max(p[1]).max(p[2]) >= 150 { 255 } else { 0 })
+        .collect()
 }
 
 fn mask_diff_pct(a: &[u8], b: &[u8]) -> f64 {
@@ -273,8 +268,14 @@ fn save_region_cfg(cfg: &mut Value, w: usize, h: usize, r: &ChatRegion) {
         cfg["calibration"] = json!({});
     }
     if let Ok(v) = serde_json::to_value(r) {
-        cfg["calibration"][key] = v;
-        let _ = save(cfg);
+        cfg["calibration"][key.clone()] = v.clone();
+        // only the calibration: the engine's copy of the other settings may be older than what is on disk
+        let _ = ld_core::config::update(|disk| {
+            if !disk["calibration"].is_object() {
+                disk["calibration"] = json!({});
+            }
+            disk["calibration"][key] = v;
+        });
     }
 }
 
@@ -299,7 +300,7 @@ fn run_loop(
     let mut translator = Translator::from_config(&cfg);
     let mut tracker = LineTracker::new(&["player"], clock.clone());
     let mut radar = TiltRadar::new();
-    let mut timers = build_timers(&cfg, clock);
+    let mut timers = build_timers(&cfg, clock.clone());
     let mut roster = Roster::new(2);
     let mut scoreboard = Scoreboard::new();
     let mut lobby_chat = LobbyChat::new();
@@ -374,7 +375,17 @@ fn run_loop(
                     emit_status("chat found");
                 }
                 EngineCommand::UpdateConfig(new_cfg) => {
+                    // the engine's calibration is the newest: the window's settings may have an older one
+                    let calib = cfg["calibration"].take();
                     cfg = new_cfg;
+                    if let Some(mine) = calib.as_object() {
+                        if !cfg["calibration"].is_object() {
+                            cfg["calibration"] = json!({});
+                        }
+                        for (k, v) in mine {
+                            cfg["calibration"][k] = v.clone();
+                        }
+                    }
                     set_scripts(&parse_scripts(&cfg));
                     translator = Translator::from_config(&cfg);
                     timers = build_timers(&cfg, {
@@ -441,6 +452,11 @@ fn run_loop(
             near_fails = 0;
             scoreboard = Scoreboard::new();
             roster = Roster::new(2);
+            // nothing of this game carries into the next: its timers, tilt and lines already seen
+            timers = build_timers(&cfg, clock.clone());
+            radar = TiltRadar::new();
+            tracker = LineTracker::new(&["player"], clock.clone());
+            shown_msgs.clear();
             let _ = event_tx.send(EngineEvent::GameOver);
             let _ = event_tx.send(EngineEvent::InGame(None));
             let lines = std::mem::take(&mut chat_log);
@@ -592,6 +608,11 @@ fn run_loop(
                 None => logger::info("game window open but not visible yet: waiting for it"),
             }
             logged_game_rect = Some(g_rect);
+        }
+        // the game is minimized (alt-tabbed): what is on the screen now is something else, so read nothing
+        if !replay_mode && g_rect.is_none() && game_minimized() {
+            std::thread::sleep(Duration::from_millis(500));
+            continue;
         }
         if !was_in_game {
             was_in_game = true;

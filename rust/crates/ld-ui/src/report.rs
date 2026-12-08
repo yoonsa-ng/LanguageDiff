@@ -51,6 +51,9 @@ impl ReportState {
     }
 
     pub fn draw(&mut self, ctx: &egui::Context, cfg: &Value, info_text: &str) {
+        if !cfg["chat_pictures"].as_bool().unwrap_or(true) {
+            self.pics.clear(); // the report leaves them out
+        }
         if let Some(ref rx) = self.rx {
             if let Ok(res) = rx.try_recv() {
                 self.sending = false;
@@ -146,7 +149,7 @@ impl ReportState {
             ui.add_space(10.0);
             ui.horizontal(|ui| {
                 if ui.add_enabled(!self.sending, egui::Button::new(t("Save to Desktop instead…"))).clicked() {
-                    match make_report_file(cfg, info_text) {
+                    match make_report_file(cfg, self.include_log, info_text) {
                         Ok(path) => {
                             show_in_explorer(&path);
                             self.saved_file = path.file_name().map(|s| s.to_string_lossy().to_string());

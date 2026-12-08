@@ -130,10 +130,13 @@ static class Launcher
                 string digest = a.TryGetValue("digest", out dg) ? dg as string : null;
                 if (digest == null || !digest.StartsWith("sha256:"))
                     return null;    // nothing to check the download against
+                string url = (string)a["browser_download_url"];
+                if (!FromGitHub(url))
+                    return null;    // only a download from GitHub itself, over HTTPS
                 return new Target
                 {
                     Version = ver,
-                    Url = (string)a["browser_download_url"],
+                    Url = url,
                     Page = (string)rel["html_url"],
                     Sha256 = digest.Substring(7),
                     Size = Convert.ToInt64(a["size"]),
@@ -142,6 +145,37 @@ static class Launcher
         }
         catch { }    // offline, slow, or not the answer expected: start what is here
         return null;
+    }
+
+    static bool FromGitHub(string url)
+    {
+        Uri u;
+        if (!Uri.TryCreate(url, UriKind.Absolute, out u) || u.Scheme != Uri.UriSchemeHttps)
+            return false;
+        string h = u.Host.ToLowerInvariant();
+        return h == "github.com" || h.EndsWith(".github.com") || h.EndsWith(".githubusercontent.com");
+    }
+
+    // unpacks only into dir: a file whose name points outside it stops the unpacking
+    static void Unpack(string zip, string dir)
+    {
+        string root = Path.GetFullPath(dir).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        using (var z = ZipFile.OpenRead(zip))
+        {
+            foreach (var e in z.Entries)
+            {
+                string dest = Path.GetFullPath(Path.Combine(root, e.FullName));
+                if (!dest.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+                    throw new Exception("The download has a file that does not belong in it, so it was not opened.");
+                if (e.FullName.EndsWith("/") || e.FullName.EndsWith("\\"))
+                {
+                    Directory.CreateDirectory(dest);
+                    continue;
+                }
+                Directory.CreateDirectory(Path.GetDirectoryName(dest));
+                e.ExtractToFile(dest, true);
+            }
+        }
     }
 
     // older versions this launcher unpacked: only folders under %LOCALAPPDATA%\LanguageDiff\app
@@ -211,7 +245,7 @@ static class Launcher
                         throw new Exception("The download is not the expected file (its SHA-256 does not match), so it was not opened.");
                     if (Directory.Exists(t.Dir))
                         Directory.Delete(t.Dir, true);           // a half-unpacked earlier try
-                    ZipFile.ExtractToDirectory(zip, t.Dir);
+                    Unpack(zip, t.Dir);
                     File.WriteAllText(Path.Combine(t.Dir, ".complete"), t.Sha256);
                 });
                 Ok = true;

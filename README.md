@@ -3,7 +3,7 @@
 <h1 align="center">LanguageDiff</h1>
 
 <p align="center"><b>Live chat translation for League of Legends.</b><br>
-Reads the in-game chat from your screen and shows it in your language, right under the chat box.</p>
+Reads the in-game chat from your screen and shows it in your language, right next to the chat box.</p>
 
 <p align="center"><a href="#download"><b>Download for Windows</b></a></p>
 
@@ -108,7 +108,7 @@ Your keys and settings stay on your PC (`%APPDATA%\LanguageDiff`). Only typed pl
 your language is sent to the translation service you chose; pings, system lines and your-language chat never
 leave your PC. If you turn on the chat summary, the game's typed chat is sent once, when the game ends, to the AI
 service you picked for it. Otherwise the app only goes online to download the offline language packs you tick
-(from Argos and Hugging Face), and to send a report when you press Send in Report a problem. A report holds the
+(from Hugging Face), and to send a report when you press Send in Report a problem. A report holds the
 app's log (the chat lines it read) and, unless you turn off "Save chat pictures for bug reports" in Settings,
 pictures of the chat box and of LanguageDiff's overlay from your last games (only those two, never the rest of the
 screen). Your keys are never in a report.

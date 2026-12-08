@@ -5,7 +5,9 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use windows::core::{HSTRING, PCWSTR};
 use windows::Win32::Globalization::{ISpellChecker, ISpellCheckerFactory, ISpellingError, SpellCheckerFactory};
-use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED};
+use windows::Win32::System::Com::{
+    CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED,
+};
 
 /// The language tags Windows' dictionaries go by, for the app's language codes.
 fn tag(lang: &str) -> Option<&'static str> {
@@ -24,27 +26,49 @@ fn tag(lang: &str) -> Option<&'static str> {
     })
 }
 
+/// This thread's checkers, one per language (COM objects stay on the thread that made them; None when Windows has
+/// no dictionary for it), and whether this thread started COM for them, to end it after them.
+#[derive(Default)]
+struct Checkers {
+    com_started: bool,
+    by_lang: HashMap<String, Option<ISpellChecker>>,
+}
+
+impl Drop for Checkers {
+    fn drop(&mut self) {
+        self.by_lang.clear();
+        if self.com_started {
+            unsafe { CoUninitialize() };
+        }
+    }
+}
+
 thread_local! {
-    // one checker per language on this thread (COM objects stay on the thread that made them); None when Windows
-    // has no dictionary for it
-    static CHECKERS: RefCell<HashMap<String, Option<ISpellChecker>>> = RefCell::new(HashMap::new());
+    static CHECKERS: RefCell<Checkers> = RefCell::new(Checkers::default());
 }
 
 fn checker(lang: &str) -> Option<ISpellChecker> {
     CHECKERS.with(|c| {
-        c.borrow_mut()
-            .entry(lang.to_string())
-            .or_insert_with(|| unsafe {
-                let t = tag(lang)?;
-                let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
-                let f: ISpellCheckerFactory = CoCreateInstance(&SpellCheckerFactory, None, CLSCTX_INPROC_SERVER).ok()?;
-                let h = HSTRING::from(t);
-                if !f.IsSupported(PCWSTR(h.as_ptr())).ok()?.as_bool() {
-                    return None;
-                }
-                f.CreateSpellChecker(PCWSTR(h.as_ptr())).ok()
-            })
-            .clone()
+        let mut c = c.borrow_mut();
+        if let Some(found) = c.by_lang.get(lang) {
+            return found.clone();
+        }
+        if !c.com_started {
+            // S_OK or S_FALSE: this thread now has COM (once) and ends it when the thread ends; another mode
+            // already set on this thread works too, but is not ours to end
+            c.com_started = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.is_ok();
+        }
+        let made = (|| unsafe {
+            let t = tag(lang)?;
+            let f: ISpellCheckerFactory = CoCreateInstance(&SpellCheckerFactory, None, CLSCTX_INPROC_SERVER).ok()?;
+            let h = HSTRING::from(t);
+            if !f.IsSupported(PCWSTR(h.as_ptr())).ok()?.as_bool() {
+                return None;
+            }
+            f.CreateSpellChecker(PCWSTR(h.as_ptr())).ok()
+        })();
+        c.by_lang.insert(lang.to_string(), made.clone());
+        made
     })
 }
 

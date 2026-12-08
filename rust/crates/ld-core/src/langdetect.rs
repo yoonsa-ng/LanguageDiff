@@ -152,14 +152,19 @@ fn pt_marks() -> &'static HashSet<&'static str> {
     static SET: OnceLock<HashSet<&'static str>> = OnceLock::new();
     SET.get_or_init(|| {
         [
-            "vc", "vcs", "vlw", "tmj", "blz", "nao", "não", "voce", "você", "vocês", "tbm", "mlk",
+            "vlw", "tmj", "blz", "nao", "não", "voce", "você", "vocês", "tbm", "mlk",
             "krl", "pqp", "agr", "dnv", "pfv", "pfvr", "cmg", "ctz", "ngm", "msm", "obrigado",
-            "valeu", "fdp", "slk", "também", "muito", "jogo", "ganhar", "perder", "obg",
+            "valeu", "fdp", "slk", "também", "muito", "jogo", "ganhar", "obg",
         ]
         .into_iter()
         .collect()
     })
 }
+
+/// English words that come with "vc" (voice chat): "join vc", "are you in vc", "get in vc".
+const ENGLISH_NEAR_VC: &[&str] = &[
+    "join", "in", "on", "get", "the", "you", "are", "come", "hop", "discord", "voice", "chat", "leave", "mic", "talk", "u",
+];
 
 pub fn detect(text: &str) -> (String, bool) {
     static HANGUL: OnceLock<Regex> = OnceLock::new();
@@ -178,7 +183,8 @@ pub fn detect(text: &str) -> (String, bool) {
     let words_rx = WORDS.get_or_init(|| Regex::new(r"[^\W\d_]{2,}").unwrap());
     let pt_laugh = PT_LAUGH.get_or_init(|| FancyRegex::new(r"(?i)(?<![a-z])k{4,}(?![a-z])").unwrap());
 
-    let c_ja = kana.find_iter(text).count();
+    // ツ, ・ and ー alone are faces and dots (¯\_(ツ)_/¯), not Japanese
+    let c_ja = kana.find_iter(text).filter(|m| !matches!(m.as_str(), "ツ" | "・" | "ー" | "ｰ" | "･")).count();
     let c_ko = hangul.find_iter(text).count();
     let c_zh = han.find_iter(text).count();
     let c_ru = cyr.find_iter(text).count();
@@ -195,7 +201,11 @@ pub fn detect(text: &str) -> (String, bool) {
 
     let words: Vec<&str> = words_rx.find_iter(text).map(|m| m.as_str()).collect();
     let marks = pt_marks();
-    if words.iter().any(|w| marks.contains(w.to_lowercase().as_str()))
+    // "vc" is "você", but in English "voice chat" ("join vc"): Portuguese only with no English word beside it
+    let vc_pt = words.iter().any(|w| matches!(w.to_lowercase().as_str(), "vc" | "vcs"))
+        && !words.iter().any(|w| ENGLISH_NEAR_VC.contains(&w.to_lowercase().as_str()));
+    if vc_pt
+        || words.iter().any(|w| marks.contains(w.to_lowercase().as_str()))
         || pt_laugh.is_match(text).unwrap_or(false)
     {
         return ("pt".to_string(), true);

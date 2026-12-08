@@ -1,5 +1,12 @@
-# your API keys and settings: never upload
+# your API keys and settings: never upload (and their backup, half-saved and unreadable copies)
 config.json
+config.json.bak
+config.json.tmp
+config.unreadable-*.json
+# what the app keeps while running from source
+phrasebook.json
+usage.json
+windows.json
 # logs (contain chat lines read from games)
 logs/
 *.log

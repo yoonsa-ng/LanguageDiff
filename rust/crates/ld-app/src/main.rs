@@ -12,7 +12,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::sync::{mpsc, Arc, Mutex};
+use std::sync::{mpsc, Arc};
 use std::time::{Duration, Instant};
 use tiny_skia::{Color, Pixmap, Rect, Transform};
 use windows::core::PCWSTR;
@@ -25,7 +25,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 
 use engine::{EngineCommand, EngineEvent, EngineHandle, GamePos};
 use ld_core::bugreport::system_info;
-use ld_core::config::{load, save};
+use ld_core::config::load;
 use ld_core::i18n::{set_language, t};
 use ld_core::paths::phrasebook_path;
 use ld_core::phrases::PhraseBook;
@@ -333,6 +333,15 @@ fn follow_chat(ov: &Overlay, cfg: &Value, gp: &GamePos) {
     }
 }
 
+fn set_dragged(c: &mut Value, x: i32, y: i32) {
+    if !c["overlay"].is_object() {
+        c["overlay"] = json!({});
+    }
+    c["overlay"]["x"] = json!(x);
+    c["overlay"]["y"] = json!(y);
+    c["overlay"]["auto_position"] = Value::Bool(false);
+}
+
 struct AppRuntime {
     cfg: Value,
     source: Arc<dyn FrameSource>,
@@ -343,6 +352,7 @@ struct AppRuntime {
     hotkeys: Option<Hotkeys>,
     hotkey_tx: Sender<String>,
     hotkey_rx: Receiver<String>,
+    drag_rx: mpsc::Receiver<(i32, i32)>,
     tray_rx: Receiver<TrayAction>,
     engine_rx: Receiver<EngineEvent>,
     engine_handle: EngineHandle,
@@ -430,8 +440,15 @@ impl AppRuntime {
             || self.pending_recap.is_some() || self.pending_summary || self.reopen_minimized.is_some()
     }
 
-    fn drain(&mut self, settings: Option<&mut SettingsApp>, ctx: Option<&egui::Context>) {
+    fn drain(&mut self, mut settings: Option<&mut SettingsApp>, ctx: Option<&egui::Context>) {
         self.restart_engine_if_crashed();
+        while let Ok((x, y)) = self.drag_rx.try_recv() {
+            set_dragged(&mut self.cfg, x, y);
+            if let Some(app) = settings.as_deref_mut() {
+                set_dragged(&mut app.cfg, x, y);
+                set_dragged(&mut app.saved_cfg, x, y);
+            }
+        }
         // 1. Engine events
         let mut latest_timers = None;
         while let Ok(ev) = self.engine_rx.try_recv() {
@@ -655,6 +672,7 @@ impl AppRuntime {
     }
 
     fn apply_new_config(&mut self, new_cfg: Value) {
+        let old_mon = self.cfg["capture"]["monitor"].as_u64();
         self.cfg = new_cfg.clone();
         self.overlay.apply_settings(&self.cfg);
         self.timer_box.apply_settings(&self.cfg);
@@ -667,6 +685,24 @@ impl AppRuntime {
         }
         self.hotkeys.take();
         self.hotkeys = Some(Hotkeys::start(hk_map, self.hotkey_tx.clone()));
+        let new_mon = self.cfg["capture"]["monitor"].as_u64();
+        if !self.replay && new_mon != old_mon {
+            // another screen to read: a new engine on it (the old one reads only the screen it started on)
+            logger::info(&format!("capture monitor changed to {}: reading that screen now", new_mon.unwrap_or(1)));
+            self.engine_handle.stop();
+            self.source = Arc::new(ScreenSource::new(new_mon.unwrap_or(1) as usize));
+            self.engine_handle = EngineHandle::spawn(
+                new_cfg,
+                Box::new(SharedSource(self.source.clone())),
+                self.book.clone(),
+                self.engine_tx.clone(),
+                false,
+            );
+            if self.paused {
+                let _ = self.engine_handle.cmd_tx.send(EngineCommand::TogglePause);
+            }
+            return;
+        }
         let _ = self.engine_handle.cmd_tx.send(EngineCommand::UpdateConfig(new_cfg));
     }
 
@@ -754,8 +790,9 @@ fn main() {
         Arc::new(ScreenSource::new(mon_idx))
     };
 
-    let cfg_for_drag = Arc::new(Mutex::new(cfg.clone()));
-    let cfg_drag_cb = cfg_for_drag.clone();
+    // the dragged overlay's place: saved by itself (the rest of the settings as they are on disk), and told to the
+    // app so its copy of the settings, and the settings window's, have it too
+    let (drag_tx, drag_rx) = mpsc::channel::<(i32, i32)>();
     let overlay = Overlay::new(
         &cfg,
         (
@@ -765,11 +802,8 @@ fn main() {
             active_mon.height as i32,
         ),
         move |x, y| {
-            let mut c = cfg_drag_cb.lock().unwrap();
-            c["overlay"]["x"] = json!(x);
-            c["overlay"]["y"] = json!(y);
-            c["overlay"]["auto_position"] = Value::Bool(false);
-            let _ = save(&c);
+            let _ = ld_core::config::update(|c| set_dragged(c, x, y));
+            let _ = drag_tx.send((x, y));
         },
     )
     .expect("create overlay");
@@ -820,6 +854,7 @@ fn main() {
         hotkeys,
         hotkey_tx,
         hotkey_rx,
+        drag_rx,
         tray_rx,
         engine_rx,
         engine_handle,

@@ -32,7 +32,7 @@ fn lock_state() -> &'static Mutex<LoggerState> {
 }
 
 pub fn init(enabled: bool, echo_stderr: bool) {
-    let mut g = lock_state().lock().unwrap();
+    let mut g = lock_state().lock().unwrap_or_else(|e| e.into_inner());
     g.enabled = enabled;
     g.echo_stderr = echo_stderr;
     if enabled {
@@ -42,7 +42,7 @@ pub fn init(enabled: bool, echo_stderr: bool) {
 }
 
 pub fn set_enabled(enabled: bool) {
-    let mut g = lock_state().lock().unwrap();
+    let mut g = lock_state().lock().unwrap_or_else(|e| e.into_inner());
     g.enabled = enabled;
     if enabled && g.writer.is_none() {
         let _ = std::fs::create_dir_all(&g.dir);
@@ -86,7 +86,7 @@ fn rotate_files(dir: &PathBuf) {
 fn write_line(level: &str, msg: &str) {
     let stamp = Local::now().format("%Y-%m-%d %H:%M:%S");
     let line = format!("[{stamp}] {level}: {msg}\n");
-    let mut g = lock_state().lock().unwrap();
+    let mut g = lock_state().lock().unwrap_or_else(|e| e.into_inner());
     if g.echo_stderr {
         eprint!("{line}");
     }

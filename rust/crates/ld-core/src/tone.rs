@@ -68,7 +68,9 @@ fn thanks_rx() -> &'static Regex {
 
 fn wordy_rx() -> &'static Regex {
     static RX: OnceLock<Regex> = OnceLock::new();
-    RX.get_or_init(|| Regex::new(r"^[a-zA-Z]+$").unwrap())
+    // scripts written with spaces between words: a flame word in them must be a whole word ("рак" is not in
+    // "дракон"); Korean, Chinese and Japanese have no spaces to go by
+    RX.get_or_init(|| Regex::new(r"^[\p{Latin}\p{Cyrillic}]+$").unwrap())
 }
 
 pub fn flames_count(text: &str, original: Option<&str>) -> usize {

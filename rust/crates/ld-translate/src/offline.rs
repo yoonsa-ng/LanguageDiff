@@ -510,9 +510,10 @@ pub fn download_pack_to(
                 let mut entry = zw.by_index(i).map_err(|e| e.to_string())?;
                 let raw_name = entry.name().map_err(|e| e.to_string())?.to_string();
                 let rel = Path::new(&raw_name);
+                // only names that stay inside the folder: no .., and no root or drive (C:\) at the start
                 if raw_name.starts_with('/')
                     || raw_name.starts_with('\\')
-                    || rel.components().any(|c| matches!(c, Component::ParentDir))
+                    || rel.components().any(|c| !matches!(c, Component::Normal(_) | Component::CurDir))
                 {
                     return Err("unexpected file in the language pack".to_string());
                 }

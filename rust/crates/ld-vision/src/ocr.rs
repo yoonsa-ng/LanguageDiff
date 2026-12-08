@@ -103,7 +103,7 @@ fn scripts_lock() -> &'static Mutex<Vec<String>> {
 }
 
 pub fn set_scripts(read: &[String]) {
-    let mut g = scripts_lock().lock().unwrap();
+    let mut g = scripts_lock().lock().unwrap_or_else(|e| e.into_inner());
     g.clear();
     for k in read {
         if matches!(k.as_str(), "korean" | "cjk" | "cyrillic") {
@@ -113,7 +113,7 @@ pub fn set_scripts(read: &[String]) {
 }
 
 pub fn current_scripts() -> Vec<String> {
-    scripts_lock().lock().unwrap().clone()
+    scripts_lock().lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
 pub fn models_dir() -> Option<PathBuf> {
@@ -189,7 +189,7 @@ pub fn get_ocr(threads: Option<usize>) -> Result<&'static Mutex<OcrEngine>, Stri
     let cpus = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4);
     let t = threads.unwrap_or_else(|| (cpus / 2).max(2));
     let cache = OCR_CACHE.get_or_init(|| Mutex::new(HashMap::new()));
-    let mut g = cache.lock().unwrap();
+    let mut g = cache.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(&eng) = g.get(&t) {
         return Ok(eng);
     }
@@ -210,7 +210,7 @@ pub fn get_rec(script: &str, threads: Option<usize>) -> Result<&'static Mutex<Re
         _ => return Err(format!("unknown script {script}")),
     };
     let cache = REC_CACHE.get_or_init(|| Mutex::new(HashMap::new()));
-    let mut g = cache.lock().unwrap();
+    let mut g = cache.lock().unwrap_or_else(|e| e.into_inner());
     let key = (script.to_string(), t);
     if let Some(&m) = g.get(&key) {
         return Ok(m);
@@ -607,7 +607,7 @@ fn second_read(
     }
     for script in scripts {
         let Ok(rec_mtx) = get_rec(script, threads) else { continue };
-        let Ok(res) = rec_mtx.lock().unwrap().recognize(&crops) else { continue };
+        let Ok(res) = rec_mtx.lock().unwrap_or_else(|e| e.into_inner()).recognize(&crops) else { continue };
         for (&i, (t, sc)) in todo.iter().zip(res) {
             if t.trim().is_empty() {
                 continue;
@@ -862,7 +862,7 @@ fn strip_read(
             break;
         }
         let Ok(rec_mtx) = get_rec(script, threads) else { continue };
-        let Ok(res) = rec_mtx.lock().unwrap().recognize(&crops) else { continue };
+        let Ok(res) = rec_mtx.lock().unwrap_or_else(|e| e.into_inner()).recognize(&crops) else { continue };
         for (n, (t, sc)) in res.into_iter().enumerate() {
             let tr = t.trim().to_string();
             if !tr.is_empty() && sc > best[n].1 {
@@ -1107,7 +1107,7 @@ fn fragments_from(
     let eng_mtx = get_ocr(threads)?;
     let scripts = current_scripts();
     let (mut boxes, mut txts, mut scores) = {
-        let mut eng = eng_mtx.lock().unwrap();
+        let mut eng = eng_mtx.lock().unwrap_or_else(|e| e.into_inner());
         let boxes = match given_boxes {
             Some(b) => b,
             None => eng.detect(img, det_min.unwrap_or(DET_MIN))?,

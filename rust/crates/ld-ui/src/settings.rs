@@ -10,7 +10,6 @@ use crate::fonts::{install_fonts, load_app_icon_rgba};
 use crate::key_guide::KeyGuideState;
 use crate::recap::{recap_lang_label, recap_lang_options, RecapState};
 use crate::report::ReportState;
-use ld_core::config::save;
 use ld_core::i18n::{set_language, t, t_fmt, UI_LANGUAGES};
 use ld_core::languages::{target_name, READ, TARGETS};
 use ld_core::phrases::{PhraseBook, Recap, MASTERED};
@@ -306,7 +305,7 @@ impl SettingsApp {
         }
         let ui_lang = self.cfg["app"]["ui_language"].as_str().unwrap_or("auto");
         set_language(ui_lang);
-        let _ = save(&self.cfg);
+        let _ = ld_core::config::save_from_window(&self.cfg);
         self.saved_cfg = self.cfg.clone();
         self.saved_flash_until = Some(Instant::now() + std::time::Duration::from_secs(2));
         let _ = self.action_tx.send(UiAction::Saved(self.cfg.clone()));
@@ -1652,17 +1651,25 @@ impl SettingsApp {
             ui.set_min_width(ui.available_width());
             ui.strong(t("Tracked spells"));
             let current_val = self.cfg["timers"]["spells"].clone();
+            // "Custom list" stays picked while its spells happen to match a preset (it is remembered for this window)
+            let custom_id = egui::Id::new("timers_spells_custom");
+            let picked_custom = ui.data(|d| d.get_temp::<bool>(custom_id)).unwrap_or(false);
+            let names: Vec<&str> = current_val.as_array().map(|a| a.iter().filter_map(|v| v.as_str()).collect()).unwrap_or_default();
             let mut mode = match &current_val {
                 Value::String(s) if s == "all" => "all",
+                Value::Array(_) if picked_custom => "custom",
+                Value::Array(_) if names == ["Flash", "R"] => "flash_r",
+                Value::Array(_) if names == ["Flash"] => "flash_only",
                 Value::Array(_) => "custom",
                 _ => "all",
             };
             ui.horizontal(|ui| {
-                ui.radio_value(&mut mode, "all", "All summoners & Ultimates (all)");
-                ui.radio_value(&mut mode, "flash_r", "Flash + Ultimates only");
-                ui.radio_value(&mut mode, "flash_only", "Flash only");
-                ui.radio_value(&mut mode, "custom", "Custom list");
+                ui.radio_value(&mut mode, "all", t("All summoner spells and ultimates"));
+                ui.radio_value(&mut mode, "flash_r", t("Flash and ultimates only"));
+                ui.radio_value(&mut mode, "flash_only", t("Flash only"));
+                ui.radio_value(&mut mode, "custom", t("Custom list"));
             });
+            ui.data_mut(|d| d.insert_temp(custom_id, mode == "custom"));
             match mode {
                 "all" => self.cfg["timers"]["spells"] = Value::String("all".to_string()),
                 "flash_r" => {
@@ -1720,7 +1727,7 @@ impl SettingsApp {
                 ov_map.remove(&k);
             }
             ui.horizontal(|ui| {
-                ui.add(egui::TextEdit::singleline(&mut self.new_ov_key).hint_text("Spell (e.g. Flash or Ahri R)").desired_width(180.0));
+                ui.add(egui::TextEdit::singleline(&mut self.new_ov_key).hint_text(t("Spell (e.g. Flash or Ahri R)")).desired_width(180.0));
                 ui.add(egui::TextEdit::singleline(&mut self.new_ov_secs).desired_width(70.0));
                 if ui.button(t("Add override")).clicked() {
                     let k = self.new_ov_key.trim().to_string();
@@ -1770,9 +1777,9 @@ impl SettingsApp {
                 let val = self.cfg["hotkeys"][k].as_str().unwrap_or("").to_string();
                 let is_listening = self.listening_hotkey.as_deref() == Some(k);
                 let btn_text = if is_listening {
-                    "Press keys… (Esc = cancel)".to_string()
+                    t("Press keys… (Esc = cancel)")
                 } else if val.is_empty() {
-                    "(none)".to_string()
+                    t("(none)")
                 } else {
                     val.clone()
                 };
@@ -1800,7 +1807,7 @@ impl SettingsApp {
         ui.heading(t("Performance"));
         ui.add_space(6.0);
         ui.label(
-            egui::RichText::new(t("The app runs at low priority on 2 CPU cores so the game always comes first. Lower these only if you notice slowdowns."))
+            egui::RichText::new(t("The app runs at low priority on at most 4 CPU cores so the game always comes first. Lower these only if you notice slowdowns."))
                 .small()
                 .weak(),
         );
@@ -1882,8 +1889,8 @@ impl SettingsApp {
             let mon_desc = self
                 .monitors
                 .get(mon.saturating_sub(1))
-                .map(|m| format!("Monitor {mon} ({}x{})", m.width, m.height))
-                .unwrap_or_else(|| format!("Monitor {mon}"));
+                .map(|m| format!("{} ({}x{})", t_fmt("Monitor {n}", &[("n", &mon.to_string())]), m.width, m.height))
+                .unwrap_or_else(|| t_fmt("Monitor {n}", &[("n", &mon.to_string())]));
             egui::ComboBox::from_id_salt("monitor_combo")
                 .selected_text(mon_desc)
                 .show_ui(ui, |ui| {
@@ -1891,8 +1898,8 @@ impl SettingsApp {
                         let lbl = self
                             .monitors
                             .get(idx - 1)
-                            .map(|m| format!("Monitor {idx} ({}x{})", m.width, m.height))
-                            .unwrap_or_else(|| format!("Monitor {idx}"));
+                            .map(|m| format!("{} ({}x{})", t_fmt("Monitor {n}", &[("n", &idx.to_string())]), m.width, m.height))
+                            .unwrap_or_else(|| t_fmt("Monitor {n}", &[("n", &idx.to_string())]));
                         ui.selectable_value(&mut mon, idx, lbl);
                     }
                 });
@@ -1901,7 +1908,7 @@ impl SettingsApp {
         });
 
         ui.add_space(6.0);
-        bool_checkbox(ui, &mut self.cfg["debug_log"], "Write debug log file (debug.log)".to_string());
+        bool_checkbox(ui, &mut self.cfg["debug_log"], t("Write debug log file (debug.log)"));
         bool_checkbox(ui, &mut self.cfg["chat_pictures"], t("Save chat pictures for bug reports"));
         ui.label(
             egui::RichText::new(t("Keeps pictures of the chat box and of this app's overlay (the last 40 of each, a few MB), so a bug report shows what was on screen next to what the app read and showed. They stay on this PC unless you send a report."))
@@ -1938,7 +1945,7 @@ impl SettingsApp {
                     }
                 });
             });
-            ui.label(egui::RichText::new(t("The game's chat is sent to this service once, when the game ends. It counts toward that service's usage.")).small().weak());
+            ui.label(egui::RichText::new(t("The game's chat, with each player's name and champion, is sent to this service once, when the game ends. It counts toward that service's usage.")).small().weak());
         });
     }
 

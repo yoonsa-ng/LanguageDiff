@@ -186,7 +186,10 @@ too very much stop again more fight sorry thanks thanks thx ty mb die dead kill 
 bro man like fr lit god gud great useless trash garbage wtf fk fkn fuck shit sht dog easy diff believe lose win
 won lost game end troll ez gg ggez ggs wp noob player players enemy enemies ally allies never ever
 always again sure ok okay lol lmao omg idk tho though because cause yo hey hello hi bye guys guy ur u r im ill
-should've wont won't isnt isn't doesnt doesn't didnt didn't any some"
+should've wont won't isnt isn't doesnt doesn't didnt didn't any some
+better jungler junglers feeder feeders master silver after over under other another whatever rather faster longer
+tower towers power laner toplaner midlaner botlaner never their clear year water later winner loser killer
+inhibitor nexus player"
             .split_whitespace()
             .collect()
     })
@@ -205,7 +208,7 @@ mucha poco menos mejor peor ganar gana ganen gano ganamos perder perdemos jugar 
 matar mata mato mates muerto muerta llegaba llega llegue llego sabe saben sabes quien quién quiere ayuda torre
 basura malo mala buen bueno buena hablen habla hablo español verdad mente tuya tuyo suyo suya ves veo ver dice
 dije decir sirve sirven pasa paso pasó porque qué cual cuál odio amor poder poderes entenderias entender
-significa toca culpa nuestro nuestra equipo nosotros ustedes ellos ella él dios santo amigo hermano bro men
+significa toca culpa nuestro nuestra equipo nosotros ustedes ellos ella él dios santo amigo hermano men
 cierra hocico boca pelas tranqui tranquilo comentarios toxico tóxico tenganlo tomalo quieras destruida estaba
 después despues antes ahora luego rapido rápido lento compa wey ps osea pa jala jalan maestria maestría sacas
 imbeciles imbéciles bola madre maddre hola holaa buenas buenos saludos putos putas rata ratas ojala ojalá mueras
@@ -336,9 +339,21 @@ pub fn normalise(text: &str) -> String {
     let lol = lol_terms_es();
     token_rx
         .replace_all(&t_multi, |caps: &regex::Captures<'_>| {
-            let w = caps.get(0).unwrap().as_str();
+            let m = caps.get(0).unwrap();
+            let w = m.as_str();
             let lw = w.to_lowercase();
-            if let Some(c) = champs.get(&lw) {
+            // "no lo vi", "ya la vi", "te vi": the verb (I saw), not the champion
+            let saw = lw == "vi"
+                && t_multi[..m.start()]
+                    .split_whitespace()
+                    .last()
+                    .map(|p| {
+                        matches!(p.to_lowercase().as_str(), "lo" | "la" | "los" | "las" | "le" | "les" | "te" | "me" | "no" | "ya" | "yo" | "se" | "nunca" | "si" | "sí" | "ni")
+                    })
+                    .unwrap_or(false);
+            if saw {
+                w.to_string()
+            } else if let Some(c) = champs.get(&lw) {
                 c.clone()
             } else if let Some(s) = slang.get(lw.as_str()) {
                 (*s).to_string()
@@ -744,7 +759,9 @@ pub fn ko_normalise(text: &str) -> (String, String) {
     });
     let ko_rx = KO_RX.get_or_init(|| {
         let alt = alt_pattern(ko_slang_pairs().iter().map(|(k, _)| *k));
-        FancyRegex::new(&format!(r"(?<![가-힣a-zA-Z])({alt})(?![ㄱ-ㅎ])")).unwrap()
+        // everyday words that start with a one-syllable game word: 궁금 is not "ult 금", 용서 not "dragon 서"
+        let words = "궁금|궁전|궁합|궁리|궁궐|용서|용기|용돈|용량|용어|용사|용건|용품|용의|핑계|핑크|딜러|쿨하|쿨해|갓난|                     밴드|템포|텔레|탑재|갱신|갱년|봇물|픽업";
+        FancyRegex::new(&format!(r"(?<![가-힣a-zA-Z])(?!(?:{words}))({alt})(?![ㄱ-ㅎ])")).unwrap()
     });
 
     let words: Vec<&str> = text.split_whitespace().collect();

@@ -181,7 +181,8 @@ pub fn general_map() -> &'static HashMap<String, String> {
             ("free drag", "free dragon"), ("free soul", "free dragon soul"),
         ];
         let mut m: HashMap<String, String> = base.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
-        for (k, v) in champ_short() {
+        // ("mf" and "eve" are everyday words in English chat: "this mf is trolling")
+        for (k, v) in champ_short().into_iter().filter(|(k, _)| !["mf", "eve"].contains(k)) {
             m.insert(k.to_string(), v.to_string());
         }
         m
@@ -641,7 +642,8 @@ pub fn general(text: &str, src: &str) -> String {
     static GEN_RX: OnceLock<FancyRegex> = OnceLock::new();
     let gen_rx = GEN_RX.get_or_init(|| {
         let alt = alt_pattern(general_map().keys().map(|s| s.as_str()));
-        FancyRegex::new(&format!(r"(?i)(?<![A-Za-z0-9])({alt})(?![A-Za-z0-9])")).unwrap()
+        // any letter is a boundary, not just a-z: "g" in "gánale" or "głupi" is not "gg"
+        FancyRegex::new(&format!(r"(?i)(?<![\p{{L}}\p{{N}}])({alt})(?![\p{{L}}\p{{N}}])")).unwrap()
     });
     let gm = general_map();
     let skip_mb = src == "es";

@@ -10,6 +10,8 @@ fn mask() -> usize {
     let n = std::thread::available_parallelism()
         .map(|v| v.get())
         .unwrap_or(4);
+    // the last cores of the first 64 (an affinity mask covers 64 at most)
+    let n = n.min(usize::BITS as usize);
     if n >= 8 {
         ((1usize << N_CPUS) - 1) << (n - N_CPUS)
     } else {

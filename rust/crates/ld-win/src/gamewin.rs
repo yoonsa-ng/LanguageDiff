@@ -31,6 +31,11 @@ pub fn game_open() -> bool {
     find_game_hwnd().is_some()
 }
 
+/// The game is open but minimized (or hidden).
+pub fn game_minimized() -> bool {
+    find_game_hwnd().map(|h| unsafe { IsIconic(h).as_bool() || !IsWindowVisible(h).as_bool() }).unwrap_or(false)
+}
+
 pub fn game_rect(
     mon_left: i32,
     mon_top: i32,

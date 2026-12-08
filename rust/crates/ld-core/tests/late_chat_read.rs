@@ -146,3 +146,30 @@ fn fading_korean_line_does_not_replace_a_line() {
     }
     assert_eq!(shown, vec![good.to_string()]);
 }
+
+#[test]
+fn tft_junk_does_not_replace_but_words_do() {
+    let run = |good: &str, later: &str| -> Vec<String> {
+        let mut t = LineTracker::new(&["player"], || 0.0);
+        t.wall_clock = true;
+        let mut shown = Vec::new();
+        for f in [good, later, later, later] {
+            for l in t.update(&[line(f)]) {
+                shown.push(l.text);
+            }
+        }
+        shown
+    };
+    let good = "20:47 [All] Brugito: i think i still win i guess";
+    for junk in [
+        "20:47 [All] Brugito: i think i still win i guess ———— —— 143",
+        "20:47 [All] Brugito: i think i still win i guess * X ( = ]",
+        "20:47 [All] Brugito: i think i still win i guess 112_ㄱ>ㄱ2ㄱ1",
+        "20:47 [All] Brugito: i think i still win i guess MM ㄱ이ㄴV",
+    ] {
+        assert_eq!(run(good, junk), vec![good.to_string()], "{junk}");
+    }
+    let half = "19:40 [All] Brugito: does anyone know how to make the chat";
+    let whole = "19:40 [All] Brugito: does anyone know how to make the chat smaller";
+    assert_eq!(run(half, whole).last().map(String::as_str), Some(whole));
+}

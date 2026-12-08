@@ -196,6 +196,33 @@ impl LineTracker {
         if new_jamo >= 3 && new_kinds >= 3 && loose(omsg).0 == 0 {
             return false;
         }
+        // TFT shows a message whole, so a longer read only counts when what it adds is words: its fading chat
+        // and busy board add marks, digits and loose letters ("143", "* X ( = ]", "112_ㄱ>ㄱ2ㄱ1", "MM ㄱ이ㄴV")
+        if self.wall_clock {
+            let old_words: HashSet<&str> = omsg.split_whitespace().collect();
+            let (mut letters, mut other) = (0usize, 0usize);
+            for w in nmsg.split_whitespace().filter(|w| !old_words.contains(w)) {
+                for c in w.chars() {
+                    if c.is_alphabetic() && !('\u{3131}'..='\u{318E}').contains(&c) {
+                        letters += 1;
+                    } else {
+                        other += 1;
+                    }
+                }
+            }
+            let long_word = nmsg
+                .split_whitespace()
+                .filter(|w| !old_words.contains(w))
+                .any(|w| w.chars().filter(|c| c.is_alphabetic()).count() >= 3);
+            if !long_word || (letters as f64) < 0.8 * ((letters + other) as f64) {
+                return false;
+            }
+            // the rest of a wrapped line read late ("...make the chat" -> "...make the chat smaller")
+            let (n, o) = (Self::no_ws(nmsg).chars().count(), Self::no_ws(omsg).chars().count());
+            if n >= o + 3 && partial_ratio(omsg, nmsg) >= 90.0 {
+                return true;
+            }
+        }
         // the same Korean message with letters glued to its end ("재미있네요" -> "재미있네요Tuno"): a misread
         // of something next to the line, not more of the message
         // ...and any message with only marks after it ("mumu" -> "mumu -i..--", "ty." -> "ty…'--")

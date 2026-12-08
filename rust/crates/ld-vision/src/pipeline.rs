@@ -162,6 +162,8 @@ fn assemble_chat_lines(
         score: f64,
         y: i32,
         cy: f64,
+        // top of the draft's last row: a row cut by the bottom of the area keeps its top, not its middle
+        last_top: f64,
         right: f64,
     }
     let mut drafts: Vec<Draft> = Vec::new();
@@ -173,9 +175,14 @@ fn assemble_chat_lines(
             || looks_system(&r.text);
         if !new_line {
             if let Some(prev) = drafts.last_mut() {
-                // TFT: a wrapped row sits about one line down; its typing box sits about 1.4 lines down
-                let max_gap = if crate::detect::is_tft() { 1.25 } else { 1.6 };
-                if r.cy - prev.cy < max_gap * region.pitch
+                // TFT: a wrapped row sits about one line down; its typing box sits about 1.4 lines down (measured
+                // top to top, as the typing box may be cut off at the bottom of the area)
+                let near = if crate::detect::is_tft() {
+                    r.y - prev.last_top < 1.25 * region.pitch
+                } else {
+                    r.cy - prev.cy < 1.6 * region.pitch
+                };
+                if near
                     && prev.right >= wrap_w - 4.0 * region.pitch
                     && !(crate::detect::is_tft() && ts_x.is_some_and(|tx| (r.x - tx).abs() > 0.5 * region.pitch))
                     // TFT chat text is always white over a busy board, so the colour test only misleads there
@@ -193,6 +200,7 @@ fn assemble_chat_lines(
                     prev.raw.push(' ');
                     prev.raw.push_str(&r.text);
                     prev.cy = r.cy;
+                    prev.last_top = r.y;
                     prev.right = r.x + r.w;
                     continue;
                 }
@@ -203,6 +211,7 @@ fn assemble_chat_lines(
             score: r.score,
             y: r.y as i32 + y,
             cy: r.cy,
+            last_top: r.y,
             right: r.x + r.w,
         });
     }

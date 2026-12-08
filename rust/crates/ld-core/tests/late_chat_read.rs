@@ -81,3 +81,32 @@ fn a_real_longer_read_still_replaces() {
     }
     assert_eq!(shown.last().map(String::as_str), Some(long));
 }
+
+#[test]
+fn fading_tft_chat_does_not_replace_a_line() {
+    // TFT's chat fading out, read as loose Korean letters (seen in a game, 2026-12-07)
+    let good = "20:06 [All] Brugito: this is confusing";
+    let junk = "20:06 [All] Brugito: this is confusing ㄱㅅㅈㅈ ㄳ ㄱㄱ스 ㅇ ㄱ";
+    let mut t = LineTracker::new(&["player"], || 0.0);
+    let mut shown = Vec::new();
+    for f in [good, junk, junk, junk] {
+        for l in t.update(&[line(f)]) {
+            shown.push(l.text);
+        }
+    }
+    assert_eq!(shown, vec![good.to_string()]);
+}
+
+#[test]
+fn laughing_after_a_line_still_replaces() {
+    let short = "20:06 [All] Brugito: this is confusing";
+    let long = "20:06 [All] Brugito: this is confusing lol ㅋㅋㅋㅋ";
+    let mut t = LineTracker::new(&["player"], || 0.0);
+    let mut shown = Vec::new();
+    for f in [short, long, long] {
+        for l in t.update(&[line(f)]) {
+            shown.push(l.text);
+        }
+    }
+    assert_eq!(shown.last().map(String::as_str), Some(long));
+}

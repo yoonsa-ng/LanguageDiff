@@ -191,7 +191,15 @@ impl LineTracker {
                 let alnum = rest.chars().filter(|c| c.is_alphanumeric()).count();
                 let marks = rest.chars().filter(|c| !c.is_alphanumeric() && !c.is_whitespace()).count();
                 let marks_only = alnum <= 1 || (marks >= 3 && marks > alnum);
-                if glued_latin || marks_only {
+                // ...or loose Korean letters after a message with no Korean ("this is confusing" ->
+                // "this is confusing ㄱㅅㅈㅈ ㄳ ㄱㄱ스": fading TFT chat read as text). "ㅋㅋㅋ" is one letter
+                // repeated, so it is still more of the message.
+                let mut jamo: Vec<char> = rest.chars().filter(|c| ('\u{3131}'..='\u{318E}').contains(c)).collect();
+                let jamo_n = jamo.len();
+                jamo.sort_unstable();
+                jamo.dedup();
+                let loose_jamo = Self::hangul_count(o_trim) == 0 && jamo_n >= 3 && jamo.len() >= 3;
+                if glued_latin || marks_only || loose_jamo {
                     return false;
                 }
             }

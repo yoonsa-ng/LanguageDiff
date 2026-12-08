@@ -313,6 +313,10 @@ fn follow_chat(ov: &Overlay, cfg: &Value, gp: &GamePos) {
         return;
     }
 
+    if let Some((x, y)) = gp.tft_spot {
+        ov.place(ml + x, mt + y, "bottom");
+        return;
+    }
     let side = cfg["overlay"]["auto_side"].as_str().unwrap_or("above");
     if side == "below" {
         let gap_b = (gp.pitch * 4.2).round() as i32;

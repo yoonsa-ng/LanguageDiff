@@ -57,6 +57,15 @@ pub struct GamePos {
     pub top: i32,
     pub rect_top: i32,
     pub pitch: f64,
+    /// TFT: the overlay's bottom-left corner, in the empty space under the trait list (the chat box can be
+    /// anywhere, and the space around it is the game's)
+    pub tft_spot: Option<(i32, i32)>,
+}
+
+/// TFT's free space at the bottom left of the game, under the traits and left of the shop.
+fn tft_spot(g_rect: Option<(i32, i32, i32, i32)>) -> Option<(i32, i32)> {
+    let gr = g_rect.filter(|_| ld_vision::detect::is_tft())?;
+    Some((gr.0 + (gr.2 as f64 * 0.01) as i32, gr.1 + (gr.3 as f64 * 0.97) as i32))
 }
 
 #[derive(Debug, Clone)]
@@ -257,13 +266,18 @@ fn tab_key_down() -> bool {
 }
 
 fn load_saved_region(cfg: &Value, w: usize, h: usize) -> Option<ChatRegion> {
-    let key = format!("{w}x{h}");
+    let key = calibration_key(w, h);
     let entry = cfg["calibration"].get(&key)?;
     serde_json::from_value::<ChatRegion>(entry.clone()).ok()
 }
 
+/// The saved chat place for this screen size; TFT's apart from League's (its chat box can be anywhere).
+fn calibration_key(w: usize, h: usize) -> String {
+    if ld_vision::detect::is_tft() { format!("tft-{w}x{h}") } else { format!("{w}x{h}") }
+}
+
 fn save_region_cfg(cfg: &mut Value, w: usize, h: usize, r: &ChatRegion) {
-    let key = format!("{w}x{h}");
+    let key = calibration_key(w, h);
     if !cfg["calibration"].is_object() {
         cfg["calibration"] = json!({});
     }
@@ -524,6 +538,7 @@ fn run_loop(
                         top: cr.1,
                         rect_top: cr.1,
                         pitch: 14.0,
+                        tft_spot: None,
                     })));
                     emit_status("reading the client's chat");
                     let crop = source.grab(Some((
@@ -616,6 +631,11 @@ fn run_loop(
         }
         if !was_in_game {
             was_in_game = true;
+            let tft = !replay_mode && ld_win::gamewin::is_tft();
+            ld_vision::detect::set_tft(tft);
+            if tft {
+                logger::info("the game is Teamfight Tactics: looking for its chat anywhere on the left side");
+            }
             confirmed = false;
             blind = 0;
             if let Some(saved) = load_saved_region(&cfg, mon_sz.0, mon_sz.1) {
@@ -714,6 +734,7 @@ fn run_loop(
                         rect_top: gt,
                         bottom: gr.1 + (gr.3 as f64 * 0.85) as i32,
                         pitch: 14.0,
+                        tft_spot: tft_spot(g_rect),
                     })));
                 }
                 std::thread::sleep(pace(auto_pace, period, iter_start.elapsed()));
@@ -765,6 +786,7 @@ fn run_loop(
             rect_top: ry_base as i32,
             bottom: reg.bottom,
             pitch: reg.pitch,
+            tft_spot: tft_spot(g_rect),
         })));
         emit_status("watching chat");
 

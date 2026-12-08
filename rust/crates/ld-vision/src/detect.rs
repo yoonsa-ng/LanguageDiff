@@ -8,6 +8,23 @@ use crate::capture::Frame;
 use crate::ocr::{ocr_fragments, Fragment};
 
 pub const SEARCH: (f64, f64, f64, f64) = (0.0, 0.28, 0.42, 0.985);
+
+/// Teamfight Tactics lets the player move the chat box anywhere (top left is common): while it is the game, the
+/// search for the chat covers the whole left side, not just where League keeps it.
+static TFT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn set_tft(on: bool) {
+    TFT.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+pub fn is_tft() -> bool {
+    TFT.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Where the chat search starts, as a share of the game's height.
+fn search_top() -> f64 {
+    if TFT.load(std::sync::atomic::Ordering::Relaxed) { 0.03 } else { SEARCH.1 }
+}
 pub const HELP_TEXT: &str = "type /help for a list of commands";
 pub const PITCH_PER_HEIGHT: f64 = 0.83;
 
@@ -259,7 +276,7 @@ pub fn game_search_box_right(game: (i32, i32, i32, i32)) -> (i32, i32, i32, i32)
 pub fn game_search_box(game: (i32, i32, i32, i32)) -> (i32, i32, i32, i32) {
     let (gx, gy, gw, gh) = game;
     let x0 = gx + (gw as f64 * SEARCH.0) as i32;
-    let y0 = gy + (gh as f64 * SEARCH.1) as i32;
+    let y0 = gy + (gh as f64 * search_top()) as i32;
     let x1 = gx + (gw as f64 * SEARCH.2) as i32;
     let y1 = gy + (gh as f64 * SEARCH.3) as i32;
     (x0, y0, x1 - x0, y1 - y0)
@@ -340,7 +357,7 @@ pub fn detect_chat_side(
     } else {
         let mut b = vec![(
             (w as f64 * SEARCH.0) as usize,
-            (h as f64 * SEARCH.1) as usize,
+            (h as f64 * search_top()) as usize,
             (w as f64 * SEARCH.2) as usize,
             (h as f64 * SEARCH.3) as usize,
         )];

@@ -12,19 +12,59 @@ fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(std::iter::once(0)).collect()
 }
 
-fn find_game_hwnd() -> Option<HWND> {
+/// Teamfight Tactics' own game (TFTClient-Win64-Shipping.exe): an Unreal Engine window titled "TFT".
+pub const TFT_CLASS: &str = "UnrealWindow";
+pub const TFT_TITLE: &str = "TFT";
+
+fn find_window(class: Option<&str>, title: Option<&str>) -> Option<HWND> {
+    let cls = class.map(wide);
+    let ttl = title.map(wide);
     unsafe {
-        let cls = wide(GAME_CLASS);
-        let title = wide(GAME_TITLE);
-        FindWindowW(PCWSTR(cls.as_ptr()), PCWSTR::null())
-            .ok()
-            .filter(|h| !h.is_invalid() && h.0 != std::ptr::null_mut())
-            .or_else(|| {
-                FindWindowW(PCWSTR::null(), PCWSTR(title.as_ptr()))
-                    .ok()
-                    .filter(|h| !h.is_invalid() && h.0 != std::ptr::null_mut())
-            })
+        FindWindowW(
+            cls.as_ref().map(|c| PCWSTR(c.as_ptr())).unwrap_or(PCWSTR::null()),
+            ttl.as_ref().map(|t| PCWSTR(t.as_ptr())).unwrap_or(PCWSTR::null()),
+        )
+        .ok()
+        .filter(|h| !h.is_invalid() && h.0 != std::ptr::null_mut())
     }
+}
+
+/// The TFT window, found by going through the open windows: its title has spaces after "TFT", and FindWindow
+/// does not find it.
+fn find_tft_hwnd() -> Option<HWND> {
+    use windows::Win32::Foundation::{BOOL, LPARAM};
+    use windows::Win32::UI::WindowsAndMessaging::{EnumWindows, GetClassNameW, GetWindowTextW};
+    unsafe extern "system" fn each(h: HWND, found: LPARAM) -> BOOL {
+        let mut cls = [0u16; 64];
+        let n = GetClassNameW(h, &mut cls) as usize;
+        if String::from_utf16_lossy(&cls[..n]) == TFT_CLASS {
+            let mut title = [0u16; 64];
+            let m = GetWindowTextW(h, &mut title) as usize;
+            if String::from_utf16_lossy(&title[..m]).trim() == TFT_TITLE {
+                *(found.0 as *mut isize) = h.0 as isize;
+                return BOOL(0); // found: stop
+            }
+        }
+        BOOL(1)
+    }
+    let mut found: isize = 0;
+    unsafe {
+        let _ = EnumWindows(Some(each), LPARAM(&mut found as *mut isize as isize));
+    }
+    (found != 0).then(|| HWND(found as *mut _))
+}
+
+fn find_game_hwnd() -> Option<HWND> {
+    find_window(Some(GAME_CLASS), None)
+        .or_else(|| find_window(None, Some(GAME_TITLE)))
+        .or_else(find_tft_hwnd)
+}
+
+/// The open game is Teamfight Tactics' own one (not League's).
+pub fn is_tft() -> bool {
+    find_window(Some(GAME_CLASS), None).is_none()
+        && find_window(None, Some(GAME_TITLE)).is_none()
+        && find_tft_hwnd().is_some()
 }
 
 pub fn game_open() -> bool {

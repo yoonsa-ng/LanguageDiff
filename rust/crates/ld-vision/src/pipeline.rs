@@ -173,7 +173,9 @@ fn assemble_chat_lines(
             || looks_system(&r.text);
         if !new_line {
             if let Some(prev) = drafts.last_mut() {
-                if r.cy - prev.cy < 1.6 * region.pitch
+                // TFT: a wrapped row sits about one line down; its typing box sits about 1.4 lines down
+                let max_gap = if crate::detect::is_tft() { 1.25 } else { 1.6 };
+                if r.cy - prev.cy < max_gap * region.pitch
                     && prev.right >= wrap_w - 4.0 * region.pitch
                     && !(crate::detect::is_tft() && ts_x.is_some_and(|tx| (r.x - tx).abs() > 0.5 * region.pitch))
                     // TFT chat text is always white over a busy board, so the colour test only misleads there

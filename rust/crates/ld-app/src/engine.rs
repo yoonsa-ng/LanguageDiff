@@ -19,7 +19,7 @@ use ld_vision::lobby_win::{chat_rect, client_rect, read_lines as read_lobby_line
 use ld_vision::ocr::set_scripts;
 use ld_vision::pipeline::{read_crop, read_crop_rows};
 use ld_vision::scoreboard::{area_rect, read_scoreboard, Scoreboard};
-use ld_win::gamewin::{game_minimized, game_open, game_rect};
+use ld_win::gamewin::{game_foreground, game_minimized, game_open, game_rect};
 use ld_win::overlay::OverlayLine;
 
 const BOTTOM_LINES: usize = 6;
@@ -27,6 +27,9 @@ const BOTTOM_LINES: usize = 6;
 const FULL_EVERY: f64 = 12.0;
 /// After the chat changes, keep reading this long: the newest line is often misread at first.
 const RECHECK_SECS: f64 = 8.0;
+/// TFT: how often to look for its round tracker / shop bar, and how long without them means the game is over
+const TFT_VIEW_EVERY: f64 = 2.0;
+const TFT_GONE_SECS: f64 = 20.0;
 const DETECT_EVERY: f64 = 3.0;
 
 /// Two chat times that differ in exactly one digit ("00:36" / "00:33", "01:58" / "09:58").
@@ -323,6 +326,8 @@ fn run_loop(
     let mut region: Option<ChatRegion> = None;
     let mut prev_mask: Option<(Vec<u8>, usize, usize)> = None;
     let mut was_in_game = false;
+    let mut tft_view_check = f64::NEG_INFINITY;
+    let mut tft_seen: Option<f64> = None;
     // the game's chat, for the AI summary after it
     let mut chat_log: Vec<ld_translate::summary::ChatLine> = Vec::new();
     let mut logged_game_rect: Option<Option<(i32, i32, i32, i32)>> = None;
@@ -441,7 +446,35 @@ fn run_loop(
         let mon_lt = source.left_top();
         let mon_sz = source.size();
 
-        let in_game_live = replay_mode || game_open();
+        let mut in_game_live = replay_mode || game_open();
+        // TFT's window stays open in its lobby: a game shows its round tracker or shop bar. Looked for only while
+        // TFT is in front (another window over it hides them, which must not end the game).
+        if in_game_live && !replay_mode && ld_win::gamewin::is_tft() {
+            let front = game_foreground();
+            if front && now - tft_view_check >= TFT_VIEW_EVERY {
+                tft_view_check = now;
+                if let Some(gr) = game_rect(mon_lt.0, mon_lt.1, Some(mon_sz)) {
+                    let (t, b) = ld_vision::detect::tft_view_strips(gr.2.max(0) as usize, gr.3.max(0) as usize);
+                    let grab = |s: (usize, usize, usize, usize)| {
+                        source.grab(Some((gr.0.max(0) as usize + s.0, gr.1.max(0) as usize + s.1, s.2, s.3)))
+                    };
+                    if ld_vision::detect::tft_in_game_strips(&grab(t), &grab(b)) {
+                        if tft_seen.is_none() || !was_in_game {
+                            logger::info("TFT: a game shows (round tracker or shop bar)");
+                        }
+                        tft_seen = Some(now);
+                    }
+                }
+            }
+            let recent = tft_seen.is_some_and(|t| now - t < TFT_GONE_SECS);
+            if !recent && !(was_in_game && !front) {
+                if was_in_game {
+                    logger::info("TFT: no round tracker or shop bar for a while: back in the lobby");
+                }
+                tft_seen = None;
+                in_game_live = false;
+            }
+        }
         let g_rect = if replay_mode {
             Some((0, 0, mon_sz.0 as i32, mon_sz.1 as i32))
         } else if in_game_live {

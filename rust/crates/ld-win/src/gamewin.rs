@@ -2,7 +2,7 @@ use windows::core::PCWSTR;
 use windows::Win32::Foundation::{HWND, RECT};
 use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_EXTENDED_FRAME_BOUNDS};
 use windows::Win32::UI::WindowsAndMessaging::{
-    FindWindowW, GetWindowRect, IsIconic, IsWindowVisible,
+    FindWindowW, GetForegroundWindow, GetWindowRect, IsIconic, IsWindowVisible,
 };
 
 pub const GAME_CLASS: &str = "RiotWindowClass";
@@ -69,6 +69,11 @@ pub fn is_tft() -> bool {
 
 pub fn game_open() -> bool {
     find_game_hwnd().is_some()
+}
+
+/// The game's window is the one in front (what the screen shows of it is the game, not something over it).
+pub fn game_foreground() -> bool {
+    find_game_hwnd().map(|h| unsafe { GetForegroundWindow() } == h).unwrap_or(false)
 }
 
 /// The game is open but minimized (or hidden).

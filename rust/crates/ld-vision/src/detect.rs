@@ -474,3 +474,56 @@ pub fn region_from_rect(rect: (i32, i32, i32, i32), screen_h: usize) -> ChatRegi
         no_stamps: true,
     }
 }
+
+/// The share (0..1) of `strip`'s span from `from` to `to` (fractions of its width) crossed by its strongest
+/// straight horizontal edge. TFT's shop bar (bottom) and round tracker (top middle) have one; scenery
+/// hardly ever does.
+pub fn straight_edge_score(strip: &Frame, from: f64, to: f64) -> f64 {
+    let (w, h) = (strip.width, strip.height);
+    if w < 50 || h < 4 {
+        return 0.0;
+    }
+    let gray = strip.to_gray();
+    let (x0, x1) = ((w as f64 * from) as usize, (w as f64 * to) as usize);
+    let mut best = 0.0_f64;
+    for y in 0..h - 2 {
+        let (mut up, mut down, mut n) = (0usize, 0usize, 0usize);
+        for x in (x0..x1).step_by(2) {
+            let a = gray[y * w + x] as i32;
+            let b = gray[(y + 2) * w + x] as i32;
+            n += 1;
+            if b - a >= 18 {
+                up += 1;
+            } else if a - b >= 18 {
+                down += 1;
+            }
+        }
+        best = best.max(up.max(down) as f64 / n.max(1) as f64);
+    }
+    best
+}
+
+/// Whether a TFT game (not the lobby) shows in `game` (the game window's picture): its shop bar or its round
+/// tracker.
+pub fn tft_in_game_view(game: &Frame) -> bool {
+    let (w, h) = (game.width, game.height);
+    if w < 200 || h < 200 {
+        return false;
+    }
+    let (t, b) = tft_view_strips(w, h);
+    tft_in_game_strips(&game.crop(t.0, t.1, t.2, t.3), &game.crop(b.0, b.1, b.2, b.3))
+}
+
+/// Where (x, y, w, h, in a `w`x`h` game window) the round tracker's strip (top) and the shop bar's strip
+/// (bottom) are.
+pub fn tft_view_strips(w: usize, h: usize) -> ((usize, usize, usize, usize), (usize, usize, usize, usize)) {
+    let bottom = h * 78 / 100;
+    ((0, 0, w, h * 6 / 100), (0, bottom, w, h - bottom))
+}
+
+/// `tft_in_game_view` from the two strips alone (cheaper to grab than the whole window).
+pub fn tft_in_game_strips(top: &Frame, bottom: &Frame) -> bool {
+    straight_edge_score(bottom, 0.20, 0.78) >= TFT_EDGE_MIN || straight_edge_score(top, 0.40, 0.60) >= TFT_EDGE_MIN
+}
+
+pub const TFT_EDGE_MIN: f64 = 0.92;

@@ -1,6 +1,6 @@
 pub const APP_NAME: &str = "LanguageDiff";
 pub const APP_ID: &str = "LanguageDiff";
-pub const VERSION: &str = "0.4.0.13";
+pub const VERSION: &str = "0.4.0.14";
 pub const SUPPORT: &str = "bugreport@yoonsa.ng";
 pub const REPORT_URL: &str = "https://report.yoonsa.ng/v1/report";
 

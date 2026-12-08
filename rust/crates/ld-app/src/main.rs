@@ -509,6 +509,7 @@ impl AppRuntime {
                 EngineEvent::GameOver => {
                     self.overlay.game_over();
                     self.timer_box.game_over();
+                    self.last_timers.clear();
                     if let Some(min) = self.closed_for_game.take() {
                         self.reopen_minimized = Some(min);
                     }

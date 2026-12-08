@@ -22,6 +22,7 @@ It only reads screen pixels (like OBS): it never touches the game, its memory or
 5. Minimise the app's window and play. Translations appear next to the chat - in the game, and in the
    League client too (champ select, party and post-game lobby chat) while the client is in front.
    After a game, the recap shows words and phrases from its chat to learn.
+   Teamfight Tactics works too (still early): there the translations appear at the bottom left.
 
 Badges next to messages: Shotcall (a call to act), Question, Flame (insults; still translated in full). Tilted: that player keeps getting angrier - don't count on them for risky plays.
 

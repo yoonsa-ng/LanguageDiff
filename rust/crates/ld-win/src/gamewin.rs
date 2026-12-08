@@ -38,7 +38,8 @@ fn find_tft_hwnd() -> Option<HWND> {
     unsafe extern "system" fn each(h: HWND, found: LPARAM) -> BOOL {
         let mut cls = [0u16; 64];
         let n = GetClassNameW(h, &mut cls) as usize;
-        if String::from_utf16_lossy(&cls[..n]) == TFT_CLASS {
+        // a hidden one (left behind, or not shown yet) is not the game
+        if String::from_utf16_lossy(&cls[..n]) == TFT_CLASS && IsWindowVisible(h).as_bool() {
             let mut title = [0u16; 64];
             let m = GetWindowTextW(h, &mut title) as usize;
             if String::from_utf16_lossy(&title[..m]).trim() == TFT_TITLE {

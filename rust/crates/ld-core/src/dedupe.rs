@@ -198,6 +198,7 @@ impl LineTracker {
         }
         // TFT shows a message whole, so a longer read only counts when what it adds is words: its fading chat
         // and busy board add marks, digits and loose letters ("143", "* X ( = ]", "112_ㄱ>ㄱ2ㄱ1", "MM ㄱ이ㄴV")
+        let mut tft_rest = false;
         if self.wall_clock {
             let old_words: HashSet<&str> = omsg.split_whitespace().collect();
             let (mut letters, mut other) = (0usize, 0usize);
@@ -217,11 +218,10 @@ impl LineTracker {
             if !long_word || (letters as f64) < 0.8 * ((letters + other) as f64) {
                 return false;
             }
-            // the rest of a wrapped line read late ("...make the chat" -> "...make the chat smaller")
+            // the rest of a wrapped line read late ("...make the chat" -> "...make the chat smaller"): it may add
+            // less than other longer reads must; the checks below still apply
             let (n, o) = (Self::no_ws(nmsg).chars().count(), Self::no_ws(omsg).chars().count());
-            if n >= o + 3 && partial_ratio(omsg, nmsg) >= 90.0 {
-                return true;
-            }
+            tft_rest = n >= o + 3 && partial_ratio(omsg, nmsg) >= 90.0;
         }
         // the same Korean message with letters glued to its end ("재미있네요" -> "재미있네요Tuno"): a misread
         // of something next to the line, not more of the message
@@ -243,7 +243,7 @@ impl LineTracker {
         }
         let n = n_no_ws.chars().count() as f64;
         let o = Self::no_ws(omsg).chars().count() as f64;
-        if !(n >= 1.3 * o + 2.0 && n <= 2.0 * o + 8.0 && partial_ratio(omsg, nmsg) >= 55.0) {
+        if !tft_rest && !(n >= 1.3 * o + 2.0 && n <= 2.0 * o + 8.0 && partial_ratio(omsg, nmsg) >= 55.0) {
             return false;
         }
         let squash = n_no_ws;

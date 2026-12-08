@@ -42,3 +42,12 @@ fn tft_wrapped_line() {
         println!("{:?} | {}", l.info.cls_str(), l.text);
     }
 }
+
+#[test]
+fn tft_lines_start_a_new_line_without_timestamps() {
+    use ld_vision::detect::starts_chat_line;
+    assert!(starts_chat_line("[All] Brugito: hello"));
+    assert!(starts_chat_line("Faker (Ahri): gg"));
+    assert!(!starts_chat_line("smaller"));
+    assert!(!starts_chat_line("own again and riot is putting me thru this"));
+}

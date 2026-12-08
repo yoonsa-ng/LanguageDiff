@@ -203,7 +203,10 @@ pub fn detect(text: &str) -> (String, bool) {
     let marks = pt_marks();
     // "vc" is "você", but in English "voice chat" ("join vc"): Portuguese only with no English word beside it
     let vc_pt = words.iter().any(|w| matches!(w.to_lowercase().as_str(), "vc" | "vcs"))
-        && !words.iter().any(|w| ENGLISH_NEAR_VC.contains(&w.to_lowercase().as_str()));
+        // (split on spaces, so one-letter "u" counts: the word list holds only words of 2 letters or more)
+        && !text.split_whitespace().any(|w| {
+            ENGLISH_NEAR_VC.contains(&w.trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase().as_str())
+        });
     if vc_pt
         || words.iter().any(|w| marks.contains(w.to_lowercase().as_str()))
         || pt_laugh.is_match(text).unwrap_or(false)

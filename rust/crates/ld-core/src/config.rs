@@ -99,6 +99,14 @@ fn read_json(path: &Path) -> Option<Value> {
 }
 
 pub fn load_from(path: &Path) -> Value {
+    let mut cfg = load_inner(path, true);
+    apply_env_overrides(&mut cfg);
+    cfg
+}
+
+/// The settings on disk (or in the backup), without keys from environment variables. `write` puts a missing
+/// file back from the backup or the defaults; `update_saved` passes false, as it holds the save lock already.
+fn load_inner(path: &Path, write: bool) -> Value {
     let bak = backup_path(path);
     // a save cut short (crash, power loss) leaves no file or an unreadable one: the backup has the settings
     // (keys included) from the save before
@@ -112,7 +120,9 @@ pub fn load_from(path: &Path) -> Value {
             }
             match read_json(&bak) {
                 Some(v) => {
-                    let _ = save_to(&v, path);
+                    if write {
+                        let _ = save_to(&v, path);
+                    }
                     (v, true)
                 }
                 None => (Value::Object(Map::new()), path.exists()),
@@ -128,22 +138,34 @@ pub fn load_from(path: &Path) -> Value {
                 }
             }
         }
-    } else {
+    } else if write {
         let _ = save_to(&cfg, path);
     }
-    apply_env_overrides(&mut cfg);
     cfg
+}
+
+const ENV_KEYS: [(&str, &str); 4] = [
+    ("deepl_api_key", "DEEPL_API_KEY"),
+    ("google_api_key", "GOOGLE_API_KEY"),
+    ("azure_key", "AZURE_TRANSLATOR_KEY"),
+    ("azure_region", "AZURE_TRANSLATOR_REGION"),
+];
+
+/// Keys given by environment variables stay off disk: where `cfg` holds one, what `disk` had is kept instead.
+fn keep_env_keys_off(cfg: &mut Value, disk: &Value) {
+    let Some(tr) = cfg.get_mut("translation").and_then(|v| v.as_object_mut()) else { return };
+    for (field, env_name) in ENV_KEYS {
+        let Ok(env_val) = std::env::var(env_name) else { continue };
+        if tr.get(field).and_then(|v| v.as_str()) == Some(env_val.trim()) {
+            let old = disk["translation"][field].as_str().unwrap_or("").to_string();
+            tr.insert(field.to_string(), Value::String(old));
+        }
+    }
 }
 
 pub fn apply_env_overrides(cfg: &mut Value) {
     if let Some(tr) = cfg.get_mut("translation").and_then(|v| v.as_object_mut()) {
-        let overrides = [
-            ("deepl_api_key", "DEEPL_API_KEY"),
-            ("google_api_key", "GOOGLE_API_KEY"),
-            ("azure_key", "AZURE_TRANSLATOR_KEY"),
-            ("azure_region", "AZURE_TRANSLATOR_REGION"),
-        ];
-        for (field, env_name) in overrides {
+        for (field, env_name) in ENV_KEYS {
             let cur = tr.get(field).and_then(|v| v.as_str()).unwrap_or("");
             let val = std::env::var(env_name).unwrap_or_else(|_| cur.to_string());
             tr.insert(field.to_string(), Value::String(val.trim().to_string()));
@@ -171,8 +193,10 @@ static SAVE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 /// settings window saved.
 pub fn update_saved(path: &Path, change: impl FnOnce(&mut Value)) -> std::io::Result<()> {
     let _g = SAVE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    let mut cfg = load_from(path);
+    let disk = load_inner(path, false);
+    let mut cfg = disk.clone();
     change(&mut cfg);
+    keep_env_keys_off(&mut cfg, &disk);
     write_file(&cfg, path)
 }
 

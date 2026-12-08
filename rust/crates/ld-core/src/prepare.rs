@@ -760,7 +760,7 @@ pub fn ko_normalise(text: &str) -> (String, String) {
     let ko_rx = KO_RX.get_or_init(|| {
         let alt = alt_pattern(ko_slang_pairs().iter().map(|(k, _)| *k));
         // everyday words that start with a one-syllable game word: 궁금 is not "ult 금", 용서 not "dragon 서"
-        let words = "궁금|궁전|궁합|궁리|궁궐|용서|용기|용돈|용량|용어|용사|용건|용품|용의|핑계|핑크|딜러|쿨하|쿨해|갓난|                     밴드|템포|텔레|탑재|갱신|갱년|봇물|픽업";
+        let words = "궁금|궁전|궁합|궁리|궁궐|용서|용기|용돈|용량|용어|용사|용건|용품|용의|핑계|핑크|딜러|쿨하|쿨해|갓난|밴드|템포|텔레|탑재|갱신|갱년|봇물|픽업";
         FancyRegex::new(&format!(r"(?<![가-힣a-zA-Z])(?!(?:{words}))({alt})(?![ㄱ-ㅎ])")).unwrap()
     });
 

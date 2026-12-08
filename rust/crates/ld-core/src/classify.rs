@@ -379,7 +379,12 @@ pub fn canon(text: &str) -> String {
 
     if tag_rx.is_match(&t) {
         t = scope_stray_rx.replace(&t, "$1").into_owned();
-        if !missing_colon_check.is_match(&t) {
+        // TFT's "[All] Name: (test) hi" has its colon already, before the bracket
+        let colon_first = match (t.find(':'), t.find('(')) {
+            (Some(c), Some(b)) => c < b,
+            _ => false,
+        };
+        if !missing_colon_check.is_match(&t) && !colon_first {
             t = missing_colon_fix.replace(&t, "): ").into_owned();
         }
     }
@@ -779,7 +784,7 @@ pub fn classify_with(line: &str, roster: Option<&Roster>, need_ts: bool) -> Line
         Regex::new(r"(has slain|has shut down|killing spree|rampage|unstoppable|dominating|godlike|legendary|first blood|has stolen|Bounty|Bounties|destroyed|captured|crushed|Baron Nashor|Drake|Dragon|Voidgrubs|Rift Herald|Atakhan|Type /help|fist bump|has been slain|executed|\bAce\b|has left|reconnected|disconnected|surrender|Surrender|You must wait|double kill|triple kill|quadra kill|penta kill|Welcome to|minions have spawned|has spawned|is on fire|Your team|The enemy team|Victory|Defeat|has been muted|chat is disabled|/mute|/ignore)").unwrap()
     });
     let player = PLAYER.get_or_init(|| {
-        Regex::new(r"^(?:\[(?P<scope>All|Team|Party)\]\s*)?(?P<name>[^()]{1,24}?) ?\((?P<champ>[^)]*)\): ?(?P<msg>.+)$").unwrap()
+        Regex::new(r"^(?:\[(?P<scope>All|Team|Party)\]\s*)?(?P<name>[^():]{1,24}?) ?\((?P<champ>[^)]*)\): ?(?P<msg>.+)$").unwrap()
     });
     let tag_word = TAG_WORD.get_or_init(|| Regex::new(r"^[\[(|D]?(?:A[lIi1|T]{1,2}|Á[lIi1]{0,2}|T[ea]{1,2}[mrn]{1,2}i?)[\])jl|1]?\s+\S").unwrap());
     let ping_fallback_msg = PING_FALLBACK_MSG.get_or_init(|| Regex::new(r"^[A-Z][\w'.]*(?: [\w'.]+){0,2} used \S").unwrap());

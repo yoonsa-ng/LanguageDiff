@@ -553,7 +553,7 @@ impl Translator {
         // (not pinyin: the offline Chinese models read Chinese characters, not Latin letters)
         let eff_src = src.or(guess).unwrap_or("");
         if allow_offline && !self.same_seen && eff_src != "zh-Latn" && backends.iter().any(|b| b == "argos") {
-            match crate::offline::translate_offline(text, eff_src, to) {
+            match offline_checked(text, eff_src, to) {
                 Ok(Some(out)) => {
                     self.used = Some("argos".to_string());
                     return Some(ChainOutcome::Text(out));
@@ -670,7 +670,7 @@ impl Translator {
                 && !self.same_seen
                 && self.backends.iter().any(|b| b == "argos")
             {
-                match crate::offline::translate_offline(text, "es", &target) {
+                match offline_checked(text, "es", &target) {
                     Ok(Some(off)) => {
                         self.used = Some("argos".to_string());
                         out = Some(ChainOutcome::Text(off));
@@ -718,4 +718,29 @@ impl Translator {
             _ => (text.to_string(), false),
         }
     }
+}
+
+/// The offline models, given the line the way the online services get it (slang spelled out, game names kept)
+/// and kept out of the chat when they give back something broken or the line unchanged.
+fn offline_checked(text: &str, src: &str, to: &str) -> Result<Option<String>, String> {
+    let (prepared, laugh) = prepare(text, src);
+    if prepared.trim().is_empty() {
+        return Ok(None);
+    }
+    let with_laugh = |out: String| {
+        if laugh.is_empty() { out } else { format!("{} {laugh}", out.trim_end()).trim().to_string() }
+    };
+    // Korean, Chinese or Japanese made all English by the lexicon needs no model ("ㅈㄱㅊㅇ" -> "gg")
+    let mut src = src;
+    if matches!(src, "ko" | "zh" | "ja") && !gamelex::has_cjk(&prepared) {
+        if base(to) == "en" {
+            return Ok(Some(with_laugh(prepared.trim().to_string())));
+        }
+        src = "en";
+    }
+    let Some(out) = crate::offline::translate_offline(&prepared, src, to)? else { return Ok(None) };
+    if ld_core::prepare::looks_broken(&prepared, &out) || (same_text(&out, &prepared) && same_text(&prepared, text)) {
+        return Ok(None);
+    }
+    Ok(Some(with_laugh(out)))
 }

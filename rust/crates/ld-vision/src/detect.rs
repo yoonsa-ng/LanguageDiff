@@ -78,7 +78,11 @@ pub struct ChatRegion {
 /// timestamps, and to tell a new line from a wrapped one there.
 pub fn starts_chat_line(text: &str) -> bool {
     static RX: OnceLock<Regex> = OnceLock::new();
-    RX.get_or_init(|| Regex::new(r"^(?:\[[^\]]{1,14}\]\s*)?[^()\[\]]{1,30}?\s?\([^()\d]{2,24}\)").unwrap())
+    // League's "Name (Champion)", or TFT's "[All] Name:" (no champion)
+    RX.get_or_init(|| {
+        Regex::new(r"^(?:(?:\[[^\]]{1,14}\]\s*)?[^()\[\]]{1,30}?\s?\([^()\d]{2,24}\)|\[(?:All|Team|Party)\]\s*[^\[\]():]{2,24}?\s*:)")
+            .unwrap()
+    })
         .is_match(text.trim())
 }
 

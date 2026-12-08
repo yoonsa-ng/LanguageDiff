@@ -451,10 +451,17 @@ fn run_loop(
         // TFT is in front (another window over it hides them, which must not end the game).
         if in_game_live && !replay_mode && ld_win::gamewin::is_tft() {
             let front = game_foreground();
+            if was_in_game && !front {
+                // what is over TFT hides the game: the 20 s start again from when TFT is back in front
+                tft_seen = Some(now);
+            }
             if front && now - tft_view_check >= TFT_VIEW_EVERY {
                 tft_view_check = now;
-                let inside = ld_win::gamewin::game_client_rect(mon_lt.0, mon_lt.1).filter(|r| {
-                    r.0 >= 0 && r.1 >= 0 && (r.0 + r.2) as usize <= mon_sz.0 && (r.1 + r.3) as usize <= mon_sz.1
+                // the part on this monitor (a window can hang over its edge)
+                let inside = ld_win::gamewin::game_client_rect(mon_lt.0, mon_lt.1).and_then(|r| {
+                    let (x0, y0) = (r.0.max(0), r.1.max(0));
+                    let (x1, y1) = ((r.0 + r.2).min(mon_sz.0 as i32), (r.1 + r.3).min(mon_sz.1 as i32));
+                    (x1 - x0 >= 200 && y1 - y0 >= 200).then_some((x0, y0, x1 - x0, y1 - y0))
                 });
                 if let Some(gr) = inside {
                     let (t, b) = ld_vision::detect::tft_view_strips(gr.2.max(0) as usize, gr.3.max(0) as usize);
@@ -490,6 +497,10 @@ fn run_loop(
         if was_in_game && !in_game_live {
             logger::info("Game ended; finalizing recap");
             was_in_game = false;
+            // TFT opened again within 20 s starts in its lobby, and League after it is League
+            tft_seen = None;
+            tracker.wall_clock = false;
+            ld_vision::detect::set_tft(false);
             logged_game_rect = None;
             timers.reset_game_clock();
             clock_for = None;

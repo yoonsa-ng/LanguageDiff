@@ -173,3 +173,18 @@ fn tft_junk_does_not_replace_but_words_do() {
     let whole = "19:40 [All] Brugito: does anyone know how to make the chat smaller";
     assert_eq!(run(half, whole).last().map(String::as_str), Some(whole));
 }
+
+#[test]
+fn tft_glued_letters_do_not_replace_a_korean_line() {
+    let good = "20:36 [All] keCa98: 재미있네요";
+    let junk = "20:36 [All] keCa98: 재미있네요Tuno";
+    let mut t = LineTracker::new(&["player"], || 0.0);
+    t.wall_clock = true;
+    let mut shown = Vec::new();
+    for f in [good, junk, junk, junk] {
+        for l in t.update(&[line(f)]) {
+            shown.push(l.text);
+        }
+    }
+    assert_eq!(shown, vec![good.to_string()]);
+}

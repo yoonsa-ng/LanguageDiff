@@ -93,3 +93,33 @@ fn tft_chat_lines_have_no_champion() {
     assert!(!matches!(classify(&canon("Kestrel: hola"), None), LineInfo::Player { .. }));
     assert!(!matches!(classify(&canon("[All] Kestrel: hola"), None), LineInfo::Player { .. }));
 }
+
+#[test]
+fn tft_line_with_brackets_in_the_message() {
+    use ld_core::classify::classify;
+    for (line, msg) in [
+        ("20:06 [All] Brugito: (test) hi", "(test) hi"),
+        ("20:06 [All] Brugito: (Ahri) is strong", "(Ahri) is strong"),
+        ("20:06 [All] Brugito: lol (jk)", "lol (jk)"),
+    ] {
+        let c = ld_core::classify::canon(line);
+        let info = classify(&c, None);
+        assert_eq!(info.cls_str(), "player", "{line} -> {c}");
+        assert!(c.ends_with(msg), "{line} -> {c}");
+    }
+}
+
+#[test]
+fn league_line_missing_its_colon_is_still_fixed() {
+    let c = ld_core::classify::canon("12:34 [All] Faker (Ahri) gg wp");
+    assert_eq!(ld_core::classify::classify(&c, None).cls_str(), "player", "{c}");
+    assert!(c.contains("(Ahri): gg wp"), "{c}");
+}
+
+#[test]
+fn u_vc_is_english_and_band_is_not_cut() {
+    assert_ne!(ld_core::langdetect::detect("u vc?").0, "pt");
+    assert_eq!(ld_core::langdetect::detect("vc é bom").0, "pt");
+    let (out, _) = ld_core::prepare::ko_normalise("밴드");
+    assert!(!out.contains(' '), "{out}");
+}

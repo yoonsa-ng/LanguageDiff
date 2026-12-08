@@ -46,8 +46,8 @@ chat rows on most reads (the whole box every 12 s), so the game keeps the other 
 | Offline | none: models picked in Settings → Translation | unlimited |
 
 - A backend without a key is skipped. If one leaves a message untranslated (`porque`, `va yone`), the next one
-  is tried. A bad key or used-up quota turns that backend off until restart; a network error or rate limit is
-  retried after 60 s.
+  is tried. A bad key or used-up quota turns that backend off until restart (Google's 403, which it also gives for
+  a short burst over its per-minute limit, only for 5 minutes); a network error or rate limit is retried after 60 s.
 - Keys can also come from the environment: `DEEPL_API_KEY`, `AZURE_TRANSLATOR_KEY`, `AZURE_TRANSLATOR_REGION`,
   `GOOGLE_API_KEY`.
 - Before translating, game slang and shorthand become what they mean: LATAM Spanish slang, Korean (`KO_SLANG`),
@@ -66,9 +66,21 @@ chat rows on most reads (the whole box every 12 s), so the game keeps the other 
   tags): "con la senna" is "with Senna", not "with the Seine".
 - Spanish into a language other than English goes through English (the slang handling is tuned for that).
 - Offline (`rust/crates/ld-translate/src/offline.rs`): an Opus-MT model for the exact pair, else the all-language
-  M2M-100 418M (ONNX, pinned on Hugging Face, checked by SHA-256), which is also the only route for Korean.
-  Output that looks stuck or unchanged is dropped and the original is shown instead.
+  M2M-100 418M (ONNX, pinned on Hugging Face, checked by SHA-256). The models get the line prepared like the
+  online services do (slang spelled out); output that looks stuck or unchanged is dropped and the original is
+  shown instead.
 - Only typed player chat not already in the target language is sent online.
+
+## Teamfight Tactics (early)
+
+- TFT runs in its own Unreal window (class `UnrealWindow`, title "TFT" with spaces after it), found by going
+  through the open windows (`rust/crates/ld-win/src/gamewin.rs`). The same window shows its lobby, so a game is
+  told by its round tracker (top middle) or shop bar (bottom), each a long straight horizontal edge
+  (`detect::tft_in_game_strips`), looked for every 2 s while TFT is in front; 20 s without both ends the game.
+- Chat lines are `[All] Name: message` (no champion), stamped with the time of day (`LineTracker::wall_clock`).
+  The chat box can be moved, so it is looked for on the whole left side; a wrapped row is joined when it starts
+  where the timestamps start and sits about one line down (the typing box sits further). The overlay goes at the
+  bottom left, under the trait list.
 
 ## Tone badges, tilt radar, phrase recap
 

@@ -110,3 +110,39 @@ fn laughing_after_a_line_still_replaces() {
     }
     assert_eq!(shown.last().map(String::as_str), Some(long));
 }
+
+#[test]
+fn tft_time_of_day_stamps_are_not_dropped() {
+    // TFT stamps lines with the time of day: a line from minute 20:32 read 90 s after 20:31 is new, not old
+    use std::sync::{Arc, Mutex};
+    let now = Arc::new(Mutex::new(0.0_f64));
+    let n2 = now.clone();
+    let mut t = LineTracker::new(&["player"], move || *n2.lock().unwrap());
+    t.wall_clock = true;
+    let a = "20:31 [All] Brugito: testing testing";
+    let b = "20:32 [All] Brugito: hablas espanol?";
+    let c = "20:37 [All] Brugito: what is the point";
+    let mut shown = Vec::new();
+    for (at, frame) in [(0.0, vec![a]), (2.0, vec![a]), (92.0, vec![a, b]), (94.0, vec![a, b]), (400.0, vec![a, b, c])] {
+        *now.lock().unwrap() = at;
+        let ls: Vec<TrackedLine> = frame.iter().map(|f| line(f)).collect();
+        for l in t.update(&ls) {
+            shown.push(l.text);
+        }
+    }
+    assert_eq!(shown, vec![a.to_string(), b.to_string(), c.to_string()]);
+}
+
+#[test]
+fn fading_korean_line_does_not_replace_a_line() {
+    let good = "20:21 [All] Brugito: 뭔 사람이 없노";
+    let junk = "20:21 [All] Brugico: 뭔사람이 없ㄴ ㄴㄱ ㄱㅈ ㄱ";
+    let mut t = LineTracker::new(&["player"], || 0.0);
+    let mut shown = Vec::new();
+    for f in [good, junk, junk, junk] {
+        for l in t.update(&[line(f)]) {
+            shown.push(l.text);
+        }
+    }
+    assert_eq!(shown, vec![good.to_string()]);
+}

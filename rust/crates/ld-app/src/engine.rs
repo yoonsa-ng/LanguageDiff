@@ -633,6 +633,7 @@ fn run_loop(
             was_in_game = true;
             let tft = !replay_mode && ld_win::gamewin::is_tft();
             ld_vision::detect::set_tft(tft);
+            tracker.wall_clock = tft;
             if tft {
                 logger::info("the game is Teamfight Tactics: looking for its chat anywhere on the left side");
             }

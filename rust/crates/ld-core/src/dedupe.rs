@@ -66,6 +66,9 @@ pub struct LineTracker {
     pub fast: HashSet<String>,
     pub follow: usize,
     pub max_fixes: usize,
+    /// TFT stamps chat with the time of day ("20:32" = hours:minutes), not the game time (minutes:seconds):
+    /// its clock moves one step a minute
+    pub wall_clock: bool,
     memory: usize,
     uid: u64,
     next_entry_id: u64,
@@ -93,6 +96,7 @@ impl LineTracker {
             fast: fast_cls.iter().map(|s| s.to_string()).collect(),
             follow: 2,
             max_fixes: 3,
+            wall_clock: false,
             memory: 400,
             uid: 0,
             next_entry_id: 0,
@@ -178,6 +182,20 @@ impl LineTracker {
         if !Self::same_name(new, old) {
             return false;
         }
+        // loose Korean letters the line did not have ("this is confusing" -> "this is confusing ㄱㅅㅈㅈ ㄳ ㄱㄱ스",
+        // "뭔 사람이 없노" -> "뭔사람이 없ㄴ ㄴㄱ ㄱㅈ ㄱ"): fading TFT chat read as text, not more of the message.
+        // "ㅋㅋㅋ" is one letter repeated, so it still counts.
+        let loose = |s: &str| -> (usize, usize) {
+            let mut j: Vec<char> = s.chars().filter(|c| ('\u{3131}'..='\u{318E}').contains(c)).collect();
+            let n = j.len();
+            j.sort_unstable();
+            j.dedup();
+            (n, j.len())
+        };
+        let (new_jamo, new_kinds) = loose(nmsg);
+        if new_jamo >= 3 && new_kinds >= 3 && loose(omsg).0 == 0 {
+            return false;
+        }
         // the same Korean message with letters glued to its end ("재미있네요" -> "재미있네요Tuno"): a misread
         // of something next to the line, not more of the message
         // ...and any message with only marks after it ("mumu" -> "mumu -i..--", "ty." -> "ty…'--")
@@ -191,15 +209,7 @@ impl LineTracker {
                 let alnum = rest.chars().filter(|c| c.is_alphanumeric()).count();
                 let marks = rest.chars().filter(|c| !c.is_alphanumeric() && !c.is_whitespace()).count();
                 let marks_only = alnum <= 1 || (marks >= 3 && marks > alnum);
-                // ...or loose Korean letters after a message with no Korean ("this is confusing" ->
-                // "this is confusing ㄱㅅㅈㅈ ㄳ ㄱㄱ스": fading TFT chat read as text). "ㅋㅋㅋ" is one letter
-                // repeated, so it is still more of the message.
-                let mut jamo: Vec<char> = rest.chars().filter(|c| ('\u{3131}'..='\u{318E}').contains(c)).collect();
-                let jamo_n = jamo.len();
-                jamo.sort_unstable();
-                jamo.dedup();
-                let loose_jamo = Self::hangul_count(o_trim) == 0 && jamo_n >= 3 && jamo.len() >= 3;
-                if glued_latin || marks_only || loose_jamo {
+                if glued_latin || marks_only {
                     return false;
                 }
             }
@@ -289,7 +299,8 @@ impl LineTracker {
     }
 
     pub fn game_now(&self) -> Option<f64> {
-        self.anchor.map(|(g, t0)| g + ((self.clock)() - t0))
+        let rate = if self.wall_clock { 1.0 / 60.0 } else { 1.0 };
+        self.anchor.map(|(g, t0)| g + ((self.clock)() - t0) * rate)
     }
 
     fn find(&self, sec: i32, body: &str, used: Option<&HashSet<u64>>, y: Option<f64>) -> (Option<usize>, f64) {

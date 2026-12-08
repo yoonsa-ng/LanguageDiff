@@ -119,7 +119,7 @@ cargo build --release
   from GitHub over HTTPS, checks its SHA-256, unpacks it into `%LOCALAPPDATA%\LanguageDiff\app` and starts it.
   Rebuild it for each release with `launcher\build_launcher.ps1 -Tag <version> -Zip <the uploaded zip>`; it uses
   the C# compiler that comes with Windows.
-- The version is in `rust/Cargo.toml` and `rust/crates/ld-core/src/version.rs` (and `app/version.py`).
+- The version is in `rust/Cargo.toml` and `rust/crates/ld-core/src/version.rs`.
 
 The log is `%APPDATA%\LanguageDiff\logs\debug.log` (5 MB × 4): OCR lines and their class, what was shown
 (`SHOW`, corrected `FIX`) with the backend used, timers, dropped lines, chat detection, translation errors.
@@ -136,8 +136,9 @@ settings with every key removed to `REPORT_URL` in `rust/crates/ld-core/src/vers
 
 - `cargo test --release` in `rust/` (each crate's `tests/` folder): the chat reader, timers, translation rules
   and game words, overlay pictures.
-- `tools/eval.py`: accuracy on hand-verified chat lines from recorded games (detection, OCR, classes, timers).
-  The recordings are not in the repository (they are full of other players' names and chat).
+- `LD_TS=<test set folder> cargo test --release -p ld-vision --test eval_testset -- --ignored --nocapture`:
+  accuracy of both chat readers on hand-verified chat lines from recorded games. The test set is not in the
+  repository (it is full of other players' names and chat).
 
 ## README pictures
 

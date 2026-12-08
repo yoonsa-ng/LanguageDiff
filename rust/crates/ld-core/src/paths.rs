@@ -1,13 +1,13 @@
 use std::path::PathBuf;
 
 /// Whether the binary is running from a packaged release layout (`app/data` or `models` beside the exe,
-/// and no `lolchat.py` in the parent repo).
+/// and not the repository itself, which has `rust/Cargo.toml`).
 pub fn is_packaged() -> bool {
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
             // Packaged layout has `app/data/cooldowns.json` and `rust/data/i18n.json` right beside the exe,
-            // and no `lolchat.py` in that folder.
-            if dir.join("app").join("data").join("cooldowns.json").is_file() && !dir.join("lolchat.py").is_file() {
+            // and it is not the repository (no `rust/Cargo.toml` there).
+            if dir.join("app").join("data").join("cooldowns.json").is_file() && !is_repo_root(dir) {
                 return true;
             }
         }
@@ -41,10 +41,15 @@ fn ensure_dir(p: PathBuf) -> PathBuf {
     p
 }
 
+/// The repository's main folder: it holds `rust/Cargo.toml` and `app/data` (a release folder has neither).
+fn is_repo_root(dir: &std::path::Path) -> bool {
+    dir.join("rust").join("Cargo.toml").is_file() && dir.join("app").join("data").is_dir()
+}
+
 pub fn dev_repo_root() -> Option<PathBuf> {
     if let Ok(mut cur) = std::env::current_dir() {
         for _ in 0..6 {
-            if cur.join("lolchat.py").is_file() {
+            if is_repo_root(&cur) {
                 return Some(cur);
             }
             if !cur.pop() {
@@ -55,7 +60,7 @@ pub fn dev_repo_root() -> Option<PathBuf> {
     #[cfg(any(debug_assertions, test))]
     {
         let manifest_root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join("..").join("..");
-        if manifest_root.join("lolchat.py").is_file() {
+        if is_repo_root(&manifest_root) {
             return manifest_root.canonicalize().ok().or(Some(manifest_root));
         }
     }

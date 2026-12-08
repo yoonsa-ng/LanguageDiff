@@ -1,5 +1,7 @@
 # LanguageDiff Rust Port Plan (`rust/`)
 
+> The port is done: the Python app (`app/*.py`, `lolchat.py`) was removed after 0.5.0 and is in the git history.
+
 This document plans the full port of **LanguageDiff** (reference: Python v0.1.4 in `app/` and `lolchat.py`) to a standalone Rust Cargo workspace under `rust/`. The Python codebase, release scripts, and `app/data/` assets remain untouched.
 
 ---

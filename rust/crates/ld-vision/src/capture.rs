@@ -390,6 +390,76 @@ pub fn list_monitors() -> Vec<MonitorRect> {
     list
 }
 
+/// What one of the app's own windows last drew: which pixels it paints (alpha above 0), row by row.
+struct OwnPaint {
+    hwnd: isize,
+    width: usize,
+    height: usize,
+    painted: Vec<bool>,
+}
+
+fn own_paints() -> &'static Mutex<Vec<OwnPaint>> {
+    static PAINTS: std::sync::OnceLock<Mutex<Vec<OwnPaint>>> = std::sync::OnceLock::new();
+    PAINTS.get_or_init(Default::default)
+}
+
+/// The overlay tells the screen reader what it just drew (its alpha, `width` x `height`), so a screen grab can
+/// leave it out: with "hide from screen capture" off, the app would otherwise read its own translations as chat
+/// (2026-12-18: "chat moved" onto the overlay for two minutes).
+pub fn note_own_paint(hwnd: isize, width: usize, height: usize, alpha: impl Iterator<Item = u8>) {
+    let painted: Vec<bool> = alpha.map(|a| a > 0).collect();
+    if painted.len() != width * height {
+        return;
+    }
+    let mut all = own_paints().lock().unwrap();
+    all.retain(|p| p.hwnd != hwnd);
+    all.push(OwnPaint { hwnd, width, height, painted });
+}
+
+/// Black out, in `frame` (grabbed with its top left at screen `fx`, `fy`), the pixels a window at screen `wx`, `wy`
+/// paints. Only what it draws: chat seen through its clear parts stays readable.
+pub fn blank_painted(frame: &mut Frame, fx: i32, fy: i32, wx: i32, wy: i32, width: usize, height: usize, painted: &[bool]) {
+    let x0 = wx.max(fx);
+    let y0 = wy.max(fy);
+    let x1 = (wx + width as i32).min(fx + frame.width as i32);
+    let y1 = (wy + height as i32).min(fy + frame.height as i32);
+    for y in y0..y1 {
+        for x in x0..x1 {
+            if painted[(y - wy) as usize * width + (x - wx) as usize] {
+                let i = ((y - fy) as usize * frame.width + (x - fx) as usize) * 3;
+                frame.bgr[i..i + 3].fill(0);
+            }
+        }
+    }
+}
+
+/// Leave the app's own windows out of a screen grab, where Windows does not already (hidden from capture).
+fn blank_own_windows(frame: &mut Frame, fx: i32, fy: i32) {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{GetWindowDisplayAffinity, GetWindowRect, IsWindowVisible};
+    let all = own_paints().lock().unwrap();
+    for p in all.iter() {
+        let hwnd = HWND(p.hwnd as *mut _);
+        unsafe {
+            if !IsWindowVisible(hwnd).as_bool() {
+                continue;
+            }
+            let mut aff = 0u32;
+            if GetWindowDisplayAffinity(hwnd, &mut aff).is_ok() && aff != 0 {
+                continue;
+            }
+            let mut r = RECT::default();
+            if GetWindowRect(hwnd, &mut r).is_err()
+                || (r.right - r.left) as usize != p.width
+                || (r.bottom - r.top) as usize != p.height
+            {
+                continue;
+            }
+            blank_painted(frame, fx, fy, r.left, r.top, p.width, p.height, &p.painted);
+        }
+    }
+}
+
 pub trait FrameSource: Send + Sync {
     fn size(&self) -> (usize, usize);
     fn left_top(&self) -> (i32, i32) {
@@ -488,11 +558,13 @@ impl FrameSource for ScreenSource {
                 bgr[i * 3 + 1] = bgra[i * 4 + 1];
                 bgr[i * 3 + 2] = bgra[i * 4 + 2];
             }
-            Frame {
+            let mut frame = Frame {
                 width: w,
                 height: h,
                 bgr,
-            }
+            };
+            blank_own_windows(&mut frame, self.left + x as i32, self.top + y as i32);
+            frame
         }
     }
 }

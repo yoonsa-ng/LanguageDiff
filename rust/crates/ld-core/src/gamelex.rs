@@ -710,7 +710,8 @@ pub fn whole_in(text: &str, target: &str) -> Option<&'static str> {
 pub fn post_fix(text: &str, target: &str) -> String {
     match to_key(target).as_str() {
         // "free drag?" came back as 무료 드래곤 (free of charge): a player says 공짜
-        "ko" => text.replace("무료", "공짜"),
+        // "report" came back as 신고: a player says 리폿
+        "ko" => text.replace("무료", "공짜").replace("신고", "리폿"),
         _ => text.to_string(),
     }
 }
@@ -801,6 +802,8 @@ fn jargon(key: &str) -> &'static [(&'static str, &'static str, bool)] {
         "ko" => &[
             ("carry", "캐리", false), ("carrying", "캐리", false), ("carried", "캐리", false), ("carries", "캐리", false),
             ("feed", "피딩", false), ("feeding", "피딩", false),
+            // "report jg" came back as 신고: players say 리폿
+            ("report", "리폿", false), ("reports", "리폿", false), ("reported", "리폿", false), ("reporting", "리폿", false),
             ("conqueror", "정복자", true), ("feeder", "피더", true), ("gank", "갱", true), ("ganks", "갱", true),
             ("ganked", "갱 당함", false), ("ganking", "갱", true), ("support", "서폿", true), ("jungler", "정글러", true),
         ],

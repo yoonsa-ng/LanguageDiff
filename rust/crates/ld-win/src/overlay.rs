@@ -1273,6 +1273,8 @@ fn upload_layered(hwnd: HWND, pixmap: &Pixmap) {
                 d[2] = s[0];
                 d[3] = s[3];
             }
+            // the screen reader leaves out what the app draws itself
+            ld_vision::capture::note_own_paint(hwnd.0 as isize, w as usize, h as usize, src.chunks_exact(4).map(|s| s[3]));
             let size = SIZE { cx: w, cy: h };
             let pt_src = POINT { x: 0, y: 0 };
             let blend = BLENDFUNCTION {

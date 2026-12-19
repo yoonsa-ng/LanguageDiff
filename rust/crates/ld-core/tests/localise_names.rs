@@ -32,6 +32,8 @@ fn champions_and_game_words_from_a_na_game() {
     use ld_core::gamelex::names_in;
     assert_eq!(names_in("this varus", "ko"), "this 바루스");
     assert_eq!(names_in("daddy will carry", "ko"), "daddy will 캐리");
+    assert_eq!(names_in("report jungle", "ko"), "리폿 jungle");
+    assert_eq!(ld_core::gamelex::post_fix("정글 신고해", "ko"), "정글 리폿해");
     assert_eq!(names_in("why did you feed him", "ko"), "why did you 피딩 him");
     assert_eq!(names_in("Conqueror Darius is good", "ko"), "정복자 다리우스 is good");
     // names that are also English words count as names too: nobody capitalises in chat

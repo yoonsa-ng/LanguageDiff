@@ -1,6 +1,7 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 use image::{GrayImage, Luma};
 use imageproc::region_labelling::{connected_components, Connectivity};
@@ -87,16 +88,20 @@ pub struct RecModel {
     /// took Korean from 89.8% to 95.6% of lines exactly right and Chinese from 76.5% to 79.6%. The Latin
     /// reader lost 2 of 173 lines with it, so it has none.
     pad_right: usize,
+    used: Instant,
 }
 
+/// The text finder (loaded when first needed: most reads do without) and the Latin reader.
 pub struct OcrEngine {
-    det: Session,
+    det: Option<Session>,
+    det_used: Instant,
     rec: RecModel,
+    threads: usize,
 }
 
 static EXTRA_SCRIPTS: OnceLock<Mutex<Vec<String>>> = OnceLock::new();
-static OCR_CACHE: OnceLock<Mutex<HashMap<usize, &'static Mutex<OcrEngine>>>> = OnceLock::new();
-static REC_CACHE: OnceLock<Mutex<HashMap<(String, usize), &'static Mutex<RecModel>>>> = OnceLock::new();
+static OCR_CACHE: OnceLock<Mutex<HashMap<usize, Arc<Mutex<OcrEngine>>>>> = OnceLock::new();
+static REC_CACHE: OnceLock<Mutex<HashMap<(String, usize), Arc<Mutex<RecModel>>>>> = OnceLock::new();
 
 fn scripts_lock() -> &'static Mutex<Vec<String>> {
     EXTRA_SCRIPTS.get_or_init(|| Mutex::new(Vec::new()))
@@ -182,26 +187,42 @@ fn load_rec_model(model_name: &str, threads: usize) -> Result<RecModel, String> 
         chars
     };
     let pad_right = if model_name.starts_with("latin") { 0 } else { 16 };
-    Ok(RecModel { session, chars, pad_right })
+    Ok(RecModel { session, chars, pad_right, used: Instant::now() })
 }
 
-pub fn get_ocr(threads: Option<usize>) -> Result<&'static Mutex<OcrEngine>, String> {
+pub fn get_ocr(threads: Option<usize>) -> Result<Arc<Mutex<OcrEngine>>, String> {
     let cpus = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4);
     let t = threads.unwrap_or_else(|| (cpus / 2).max(2));
     let cache = OCR_CACHE.get_or_init(|| Mutex::new(HashMap::new()));
     let mut g = cache.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some(&eng) = g.get(&t) {
-        return Ok(eng);
+    if let Some(eng) = g.get(&t) {
+        return Ok(eng.clone());
     }
-    let dir = models_dir().ok_or("RapidOCR PP-OCRv5 models directory not found")?;
-    let det = build_session(&dir.join("ch_PP-OCRv5_det_mobile.onnx"), t)?;
     let rec = load_rec_model("latin_PP-OCRv5_rec_mobile.onnx", t)?;
-    let leaked: &'static Mutex<OcrEngine> = Box::leak(Box::new(Mutex::new(OcrEngine { det, rec })));
-    g.insert(t, leaked);
-    Ok(leaked)
+    let eng = Arc::new(Mutex::new(OcrEngine { det: None, det_used: Instant::now(), rec, threads: t }));
+    g.insert(t, eng.clone());
+    Ok(eng)
 }
 
-pub fn get_rec(script: &str, threads: Option<usize>) -> Result<&'static Mutex<RecModel>, String> {
+/// Frees the models not used for this long (they load again, in a fraction of a second, when they are needed):
+/// the text finder after `finder`, the readers after `readers`.
+pub fn unload_unused(finder: Duration, readers: Duration) {
+    if let Some(cache) = OCR_CACHE.get() {
+        cache.lock().unwrap_or_else(|e| e.into_inner()).retain(|_, eng| {
+            // in use right now: keep
+            let Ok(mut e) = eng.try_lock() else { return true };
+            if e.det_used.elapsed() >= finder {
+                e.det = None;
+            }
+            e.det.is_some() || e.rec.used.elapsed() < readers
+        });
+    }
+    if let Some(cache) = REC_CACHE.get() {
+        cache.lock().unwrap_or_else(|e| e.into_inner()).retain(|_, rec| rec.try_lock().map_or(true, |r| r.used.elapsed() < readers));
+    }
+}
+
+pub fn get_rec(script: &str, threads: Option<usize>) -> Result<Arc<Mutex<RecModel>>, String> {
     let t = threads.unwrap_or(2);
     let model_name = match script {
         "korean" => "korean_PP-OCRv5_rec_mobile.onnx",
@@ -212,13 +233,12 @@ pub fn get_rec(script: &str, threads: Option<usize>) -> Result<&'static Mutex<Re
     let cache = REC_CACHE.get_or_init(|| Mutex::new(HashMap::new()));
     let mut g = cache.lock().unwrap_or_else(|e| e.into_inner());
     let key = (script.to_string(), t);
-    if let Some(&m) = g.get(&key) {
-        return Ok(m);
+    if let Some(m) = g.get(&key) {
+        return Ok(m.clone());
     }
-    let rec = load_rec_model(model_name, t)?;
-    let leaked: &'static Mutex<RecModel> = Box::leak(Box::new(Mutex::new(rec)));
-    g.insert(key, leaked);
-    Ok(leaked)
+    let rec = Arc::new(Mutex::new(load_rec_model(model_name, t)?));
+    g.insert(key, rec.clone());
+    Ok(rec)
 }
 
 impl OcrEngine {
@@ -254,10 +274,15 @@ impl OcrEngine {
         }
         let input = Array4::from_shape_vec((1, 3, rh, rw), data).map_err(|e| format!("det input shape: {e}"))?;
 
-        let input_name = self.det.inputs()[0].name().to_string();
+        if self.det.is_none() {
+            let dir = models_dir().ok_or("RapidOCR PP-OCRv5 models directory not found")?;
+            self.det = Some(build_session(&dir.join("ch_PP-OCRv5_det_mobile.onnx"), self.threads)?);
+        }
+        self.det_used = Instant::now();
+        let det = self.det.as_mut().ok_or("no text finder")?;
+        let input_name = det.inputs()[0].name().to_string();
         let tensor_ref = TensorRef::from_array_view(input.view()).map_err(|e| format!("det input: {e}"))?;
-        let outputs = self
-            .det
+        let outputs = det
             .run(ort::inputs![input_name.as_str() => tensor_ref])
             .map_err(|e| format!("det run: {e}"))?;
         let pred = outputs[0]
@@ -362,11 +387,16 @@ impl OcrEngine {
 
 impl RecModel {
     pub fn recognize(&mut self, crops: &[Frame]) -> Result<Vec<(String, f64)>, String> {
+        self.recognize_min(crops, 320)
+    }
+
+    /// `recognize`, with pictures at least `min_w` wide (at height 48).
+    fn recognize_min(&mut self, crops: &[Frame], min_w: usize) -> Result<Vec<(String, f64)>, String> {
         if crops.is_empty() {
             return Ok(Vec::new());
         }
+        self.used = Instant::now();
         let img_h = 48usize;
-        let base_wh = 320.0_f64 / 48.0;
         let mut results = vec![(String::new(), 0.0_f64); crops.len()];
 
         // Sort indices by wh_ratio for batched padding efficiency
@@ -381,7 +411,7 @@ impl RecModel {
         for chunk in indices.chunks(batch_size) {
             // each line at height 48 plus its padding; the batch is as wide as its widest line (at least 320)
             let line_w = |c: &Frame| ((img_h as f64 * c.width.max(1) as f64 / c.height.max(1) as f64).ceil() as usize).max(1);
-            let mut img_w = (img_h as f64 * base_wh) as usize;
+            let mut img_w = min_w;
             for &idx in chunk {
                 img_w = img_w.max(line_w(&crops[idx]) + self.pad_right);
             }
@@ -589,7 +619,12 @@ fn second_read(
         let h = b.h().max(1.0);
         (no_ws_len(&txts[i]) as f64) < 0.45 * w / (0.6 * h)
     };
-    let flagged: HashSet<usize> = (0..txts.len()).filter(|&i| short(i)).collect();
+    // "[] Name ():" - the Latin reader leaves out what it cannot read, and is sure of the rest
+    let holes = |t: &str| {
+        let t: String = t.chars().filter(|c| !c.is_whitespace()).collect();
+        t.contains("()") || t.contains("[]")
+    };
+    let flagged: HashSet<usize> = (0..txts.len()).filter(|&i| short(i) || holes(&txts[i])).collect();
     let todo: Vec<usize> = (0..scores.len())
         .filter(|i| scores[*i] < SECOND_READ_BELOW || flagged.contains(i))
         .collect();
@@ -613,7 +648,8 @@ fn second_read(
                 continue;
             }
             let longer = (no_ws_len(&t) as f64) > 1.5 * (no_ws_len(&txts[i]) as f64);
-            if sc > scores[i] + 0.03 || (flagged.contains(&i) && longer && sc > 0.6) {
+            let filled = holes(&txts[i]) && !holes(&t) && no_ws_len(&t) > no_ws_len(&txts[i]);
+            if sc > scores[i] + 0.03 || (flagged.contains(&i) && (longer || filled) && sc > 0.6) {
                 txts[i] = t;
                 scores[i] = sc;
             }
@@ -636,6 +672,7 @@ fn wrapped_rows(
     scores: &[f64],
     name_rows: &[StripRow],
     pitch: Option<f64>,
+    known_from: usize,
 ) -> Vec<StripRow> {
     let ts_rx = ts_start_rx();
     let nl_rx = non_latin_rx();
@@ -661,7 +698,7 @@ fn wrapped_rows(
         .map(|s| s.1)
         .collect();
 
-    let mut taken: HashSet<usize> = HashSet::new();
+    let mut taken: HashSet<usize> = (known_from..txts.len()).collect();
     for r in name_rows {
         if let Some(ni) = r.name_idx {
             taken.insert(ni);
@@ -729,6 +766,8 @@ fn strip_read(
     scripts: &[String],
     threads: Option<usize>,
     pitch: Option<f64>,
+    // the texts from here on were read before: they place the others, and are not read again
+    known_from: usize,
 ) -> (Vec<DetBox>, Vec<String>, Vec<f64>) {
     static END_CHECK: OnceLock<Regex> = OnceLock::new();
     static WORD_CHAR: OnceLock<Regex> = OnceLock::new();
@@ -740,7 +779,7 @@ fn strip_read(
     let ne_rx = name_end_rx();
 
     let mut rows: Vec<StripRow> = Vec::new();
-    for (i, t_raw) in txts.iter().enumerate() {
+    for (i, t_raw) in txts.iter().enumerate().take(known_from) {
         let t = t_raw.trim_end();
         let ends: Vec<_> = ne_rx.find_iter(t).collect();
         let Some(&last_end) = ends.last() else { continue };
@@ -803,7 +842,7 @@ fn strip_read(
             });
         }
     }
-    let extra_rows = wrapped_rows(&boxes, &txts, &scores, &rows, pitch);
+    let extra_rows = wrapped_rows(&boxes, &txts, &scores, &rows, pitch, known_from);
     rows.extend(extra_rows);
     if rows.is_empty() {
         return (boxes, txts, scores);
@@ -1000,15 +1039,7 @@ pub fn row_boxes(img: &Frame, pitch: f64) -> Vec<DetBox> {
     if w < 8 || h < 8 || pitch < 4.0 {
         return Vec::new();
     }
-    // ink: a sharp brightness step to the next pixel (letter edges are sharp; most game backgrounds are not)
-    let gray: Vec<i16> = img.bgr.chunks_exact(3).map(|p| ((p[0] as i16) + 2 * (p[1] as i16) + (p[2] as i16)) / 4).collect();
-    let mut ink = vec![false; w * h];
-    for y in 0..h {
-        let row = &gray[y * w..(y + 1) * w];
-        for x in 0..w - 1 {
-            ink[y * w + x] = (row[x + 1] - row[x]).abs() > 24;
-        }
-    }
+    let ink = edge_ink(img, 0, h);
     let row_ink: Vec<f64> = (0..h).map(|y| ink[y * w..(y + 1) * w].iter().filter(|&&b| b).count() as f64).collect();
     // the grid offset whose line centres hold the most ink
     let steps = (pitch.round() as usize).max(1);
@@ -1020,11 +1051,6 @@ pub fn row_boxes(img: &Frame, pitch: f64) -> Vec<DetBox> {
             c += pitch;
         }
         v
-    };
-    let band = |c: f64| -> (usize, usize) {
-        let y0 = (c - 0.56 * pitch).max(0.0) as usize;
-        let y1 = ((c + 0.56 * pitch).ceil() as usize).min(h);
-        (y0, y1)
     };
     let mut best = (0.0, f64::MIN);
     for i in 0..steps {
@@ -1040,42 +1066,84 @@ pub fn row_boxes(img: &Frame, pitch: f64) -> Vec<DetBox> {
             best = (phase, core);
         }
     }
+    centres(best.0).into_iter().flat_map(|c| band_boxes(&ink, w, h, 0, pitch, c)).collect()
+}
+
+/// The runs of text in the rows around `centres` (in this image's pixels), where lines are known to be.
+pub fn boxes_at(img: &Frame, pitch: f64, centres: &[f64]) -> Vec<DetBox> {
+    let (w, h) = (img.width, img.height);
+    if w < 8 || h < 8 || pitch < 4.0 {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    for &c in centres {
+        let (y0, y1) = ((c - 0.6 * pitch).max(0.0) as usize, ((c + 0.6 * pitch).ceil() as usize + 1).min(h));
+        if y0 < y1 {
+            out.extend(band_boxes(&edge_ink(img, y0, y1), w, h, y0, pitch, c));
+        }
+    }
+    out
+}
+
+/// Ink, for the rows `y0..y1`: a sharp brightness step to the next pixel (letter edges are sharp; most game
+/// backgrounds are not).
+fn edge_ink(img: &Frame, y0: usize, y1: usize) -> Vec<bool> {
+    let w = img.width;
+    let mut ink = vec![false; w * (y1 - y0)];
+    let mut gray = vec![0i16; w];
+    for (y, out) in (y0..y1).zip(ink.chunks_exact_mut(w)) {
+        for (g, p) in gray.iter_mut().zip(img.bgr[y * w * 3..(y + 1) * w * 3].chunks_exact(3)) {
+            *g = ((p[0] as i16) + 2 * (p[1] as i16) + (p[2] as i16)) / 4;
+        }
+        for x in 0..w - 1 {
+            out[x] = (gray[x + 1] - gray[x]).abs() > 24;
+        }
+    }
+    ink
+}
+
+/// The runs of text in the row around `c`; `ink` starts at the image's row `top`.
+fn band_boxes(ink: &[bool], w: usize, h: usize, top: usize, pitch: f64, c: f64) -> Vec<DetBox> {
     let mut boxes = Vec::new();
     let min_ink = (0.12 * pitch).max(2.0) as usize;
-    for c in centres(best.0) {
-        let (y0, y1) = band(c);
-        if y1 <= y0 + 2 {
+    let y0 = (c - 0.56 * pitch).max(0.0) as usize;
+    let y1 = ((c + 0.56 * pitch).ceil() as usize).min(h);
+    if y1 <= y0 + 2 {
+        return boxes;
+    }
+    // columns with ink in this row; runs split where the gap is wider than ~1.6 line heights
+    let mut col = vec![0usize; w];
+    for y in y0..y1 {
+        for (n, &b) in col.iter_mut().zip(&ink[(y - top) * w..(y - top + 1) * w]) {
+            *n += b as usize;
+        }
+    }
+    let gap_max = (3.0 * pitch) as usize;
+    let mut x = 0;
+    while x < w {
+        if col[x] == 0 {
+            x += 1;
             continue;
         }
-        // columns with ink in this row; runs split where the gap is wider than ~1.6 line heights
-        let col: Vec<usize> = (0..w).map(|x| (y0..y1).filter(|&y| ink[y * w + x]).count()).collect();
-        let gap_max = (3.0 * pitch) as usize;
-        let mut x = 0;
-        while x < w {
-            if col[x] == 0 {
-                x += 1;
-                continue;
+        let start = x;
+        let mut last = x;
+        let mut total = 0;
+        while x < w && x - last <= gap_max {
+            if col[x] > 0 {
+                last = x;
+                total += col[x];
             }
-            let start = x;
-            let mut last = x;
-            let mut total = 0;
-            while x < w && x - last <= gap_max {
-                if col[x] > 0 {
-                    last = x;
-                    total += col[x];
-                }
-                x += 1;
-            }
-            let run_w = last + 1 - start;
-            if run_w as f64 >= 0.5 * pitch && total >= min_ink * 3 {
-                let pad = 0.2 * pitch;
-                boxes.push(DetBox {
-                    x0: (start as f64 - pad).max(0.0),
-                    y0: y0 as f64,
-                    x1: ((last + 1) as f64 + pad).min(w as f64),
-                    y1: y1 as f64,
-                });
-            }
+            x += 1;
+        }
+        let run_w = last + 1 - start;
+        if run_w as f64 >= 0.5 * pitch && total >= min_ink * 3 {
+            let pad = 0.2 * pitch;
+            boxes.push(DetBox {
+                x0: (start as f64 - pad).max(0.0),
+                y0: y0 as f64,
+                x1: ((last + 1) as f64 + pad).min(w as f64),
+                y1: y1 as f64,
+            });
         }
     }
     boxes
@@ -1083,7 +1151,30 @@ pub fn row_boxes(img: &Frame, pitch: f64) -> Vec<DetBox> {
 
 /// Like `ocr_fragments`, but finds the text with `row_boxes` (no text-finder model: about half the work).
 pub fn ocr_fragments_rows(img: &Frame, scale: f64, threads: Option<usize>, pitch: f64) -> Result<Vec<Fragment>, String> {
-    fragments_from(img, scale, threads, Some(pitch), Some(row_boxes(img, pitch * scale)), None)
+    fragments_from(img, scale, threads, Some(pitch), Some(row_boxes(img, pitch * scale)), None, &[])
+}
+
+/// Reads only `boxes` (in `img`'s pixels); `known` is what was read before on the other rows, and comes back with
+/// the new text.
+pub fn ocr_fragments_known(
+    img: &Frame,
+    scale: f64,
+    threads: Option<usize>,
+    pitch: f64,
+    boxes: Vec<DetBox>,
+    known: &[Fragment],
+) -> Result<Vec<Fragment>, String> {
+    if boxes.is_empty() {
+        return Ok(known.to_vec());
+    }
+    fragments_from(img, scale, threads, Some(pitch), Some(boxes), None, known)
+}
+
+/// Reads small crops with the Latin reader alone, each no wider than it needs (a quick look for a timestamp).
+pub fn read_small(crops: &[Frame], threads: Option<usize>) -> Result<Vec<(String, f64)>, String> {
+    let eng = get_ocr(threads)?;
+    let mut g = eng.lock().unwrap_or_else(|e| e.into_inner());
+    g.rec.recognize_min(crops, 48)
 }
 
 pub fn ocr_fragments(
@@ -1093,7 +1184,7 @@ pub fn ocr_fragments(
     det_min: Option<usize>,
     pitch: Option<f64>,
 ) -> Result<Vec<Fragment>, String> {
-    fragments_from(img, scale, threads, pitch, None, det_min)
+    fragments_from(img, scale, threads, pitch, None, det_min, &[])
 }
 
 fn fragments_from(
@@ -1103,6 +1194,7 @@ fn fragments_from(
     pitch: Option<f64>,
     given_boxes: Option<Vec<DetBox>>,
     det_min: Option<usize>,
+    known: &[Fragment],
 ) -> Result<Vec<Fragment>, String> {
     let eng_mtx = get_ocr(threads)?;
     let scripts = current_scripts();
@@ -1141,10 +1233,16 @@ fn fragments_from(
     };
 
     if boxes.is_empty() {
-        return Ok(Vec::new());
+        return Ok(known.to_vec());
     }
     if !scripts.is_empty() {
         second_read(img, &boxes, &mut txts, &mut scores, &scripts, threads);
+        let known_from = txts.len();
+        for f in known {
+            boxes.push(DetBox { x0: f.x * scale, y0: f.y * scale, x1: (f.x + f.w) * scale, y1: (f.y + f.h) * scale });
+            txts.push(f.text.clone());
+            scores.push(f.score);
+        }
         let (nb, nt, ns) = strip_read(
             img,
             boxes,
@@ -1153,6 +1251,7 @@ fn fragments_from(
             &scripts,
             threads,
             pitch.map(|p| p * scale),
+            known_from,
         );
         boxes = nb;
         txts = nt;
@@ -1172,6 +1271,9 @@ fn fragments_from(
             text: t,
             score: s,
         });
+    }
+    if scripts.is_empty() {
+        frags.extend(known.iter().cloned());
     }
     Ok(frags)
 }

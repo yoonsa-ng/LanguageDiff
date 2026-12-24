@@ -17,6 +17,7 @@ using System.IO.Compression;
 using System.Linq;
 using System.Net;
 using System.Security.Cryptography;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
@@ -67,6 +68,9 @@ static class Launcher
             want = latest;
         if (want.Installed)
             return Start(want, pass);
+        // the app is open (in the tray, say): it says so itself; the update waits for the next start
+        if (have != null && AppRunning())
+            return Start(have, pass);
 
         Application.EnableVisualStyles();
         var form = new Fetch(want, have != null);
@@ -79,6 +83,16 @@ static class Launcher
         if (have != null)    // the update did not work: the version already here still does
             return Start(have, pass);
         return 1;
+    }
+
+    // the app holds this name while it runs (check_single_instance in ld-app)
+    static bool AppRunning()
+    {
+        Mutex m;
+        if (!Mutex.TryOpenExisting("Local\\lolchat-overlay", out m))
+            return false;
+        m.Dispose();
+        return true;
     }
 
     static int Start(Target t, string args)
@@ -185,9 +199,25 @@ static class Launcher
         {
             if (!string.Equals(Path.GetFileName(d), keep, StringComparison.OrdinalIgnoreCase))
             {
-                try { Directory.Delete(d, true); } catch { }    // still running, or in use: next time
+                // a copy still running keeps all its files: deleting the folder would leave it only its locked ones
+                if (InUse(Path.Combine(d, "LanguageDiff", "LanguageDiff.exe")))
+                    continue;
+                try { Directory.Delete(d, true); } catch { }    // in use: next time
             }
         }
+    }
+
+    // a running program's file cannot be opened for writing
+    static bool InUse(string exe)
+    {
+        if (!File.Exists(exe))
+            return false;
+        try
+        {
+            using (File.Open(exe, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
+            return false;
+        }
+        catch { return true; }
     }
 
     class Fetch : Form

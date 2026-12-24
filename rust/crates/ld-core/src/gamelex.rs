@@ -693,11 +693,18 @@ pub fn whole_in(text: &str, target: &str) -> Option<&'static str> {
                 (Regex::new(r"(?i)^(?:let'?s\s+)?go\s+(?:baron|nash|nashor)[\s!.]*$").unwrap(), "바론 가자"),
                 (Regex::new(r"(?i)^(?:let'?s\s+)?go\s+(?:herald|harold)[\s!.]*$").unwrap(), "전령 가자"),
                 (Regex::new(r"(?i)^top\s+(?:diff|gap)[\s!.]*$").unwrap(), "탑 차이"),
-                (Regex::new(r"(?i)^(?:jg|jgl|jungle|jungler)\s+(?:diff|gap)[\s!.]*$").unwrap(), "정글 차이"),
+                (Regex::new(r"(?i)^(?:jg|jgl|jng|jungle|jungler|jngler)\s+(?:diff|gap)[\s!.]*$").unwrap(), "정글 차이"),
                 (Regex::new(r"(?i)^mid\s+(?:diff|gap)[\s!.]*$").unwrap(), "미드 차이"),
                 (Regex::new(r"(?i)^(?:adc|bot|ad)\s+(?:diff|gap)[\s!.]*$").unwrap(), "원딜 차이"),
                 (Regex::new(r"(?i)^(?:sup|supp|support)\s+(?:diff|gap)[\s!.]*$").unwrap(), "서폿 차이"),
                 (Regex::new(r"(?i)^(?:ez+|izi|easy|ez game|so ez)[\s!.]*$").unwrap(), "쉽네"),
+                (Regex::new(r"(?i)^(?:so\s+)?tilted[\s!.]*$").unwrap(), "멘탈 나갔네"),
+                (Regex::new(r"(?i)^(?:(?:we\s+)?need\s+(?:more\s+)?vision|vision\s+needed|vision)(?:\s+(?:pls|please))?[\s!.]*$").unwrap(), "시야 필요"),
+                (Regex::new(r"(?i)^(?:omg\s+)?holy+[\s!.]*$").unwrap(), "헐"),
+                (Regex::new(r"(?i)^(?:true|tru|tr[eu]+)[\s!.]*$").unwrap(), "ㅇㅈ"),
+                (Regex::new(r"(?i)^stop(?:\s+it)?[\s!.]*$").unwrap(), "그만해"),
+                (Regex::new(r"(?i)^care(?:ful)?[\s!.]*$").unwrap(), "조심해"),
+                (Regex::new(r"(?i)^kek+w?[\s!.]*$").unwrap(), "ㅋㅋ"),
             ]
         }),
         _ => return None,
@@ -706,12 +713,36 @@ pub fn whole_in(text: &str, target: &str) -> Option<&'static str> {
     table.iter().find(|(rx, _)| rx.is_match(t)).map(|(_, said)| *said)
 }
 
-/// Words a translator gets wrong for League chat in the target language, swapped in its answer.
-pub fn post_fix(text: &str, target: &str) -> String {
+/// English gaming words with an everyday meaning that a translator takes, in plain English it gets right.
+/// ("u got fed on ahri" came back as 굶주렸어, starved)
+pub fn plain_en(text: &str, target: &str) -> String {
+    if to_key(target) != "ko" {
+        return text.to_string();
+    }
+    static FED: OnceLock<Regex> = OnceLock::new();
+    static TILTED: OnceLock<Regex> = OnceLock::new();
+    let fed = FED.get_or_init(|| Regex::new(r"(?i)\b(got|gets?|getting|is|are|was|were|so|too|super|very)\s+fed\b").unwrap());
+    let tilted = TILTED.get_or_init(|| Regex::new(r"(?i)\btilted\b").unwrap());
+    let s = fed.replace_all(text, "$1 strong");
+    tilted.replace_all(&s, "frustrated").into_owned()
+}
+
+/// Words a translator gets wrong for League chat in the target language, swapped in its answer to `src`.
+pub fn post_fix(text: &str, src: &str, target: &str) -> String {
     match to_key(target).as_str() {
         // "free drag?" came back as 무료 드래곤 (free of charge): a player says 공짜
-        // "report" came back as 신고: a player says 리폿
-        "ko" => text.replace("무료", "공짜").replace("신고", "리폿"),
+        // "report" came back as 신고: a player says 리폿. Only for a line about reporting: 신고 is also "wearing" (신발을 신고)
+        "ko" => {
+            static FREE: OnceLock<FancyRegex> = OnceLock::new();
+            static REPORT: OnceLock<Regex> = OnceLock::new();
+            static SAID: OnceLock<FancyRegex> = OnceLock::new();
+            // 무료하다 is "to be bored"
+            let free = FREE.get_or_init(|| FancyRegex::new(r"무료(?![하한함해했])").unwrap());
+            let report = REPORT.get_or_init(|| Regex::new(r"(?i)report|репорт|denunc|举报|舉報|通報").unwrap());
+            let said = SAID.get_or_init(|| FancyRegex::new(r"신고(?! 있)|보고서|보고(?=하|해|할|했|합|$|[.!])").unwrap());
+            let s = free.replace_all(text, "공짜").into_owned();
+            if report.is_match(src) { said.replace_all(&s, "리폿").into_owned() } else { s }
+        }
         _ => text.to_string(),
     }
 }
@@ -802,8 +833,10 @@ fn jargon(key: &str) -> &'static [(&'static str, &'static str, bool)] {
         "ko" => &[
             ("carry", "캐리", false), ("carrying", "캐리", false), ("carried", "캐리", false), ("carries", "캐리", false),
             ("feed", "피딩", false), ("feeding", "피딩", false),
-            // "report jg" came back as 신고: players say 리폿
-            ("report", "리폿", false), ("reports", "리폿", false), ("reported", "리폿", false), ("reporting", "리폿", false),
+            // seen in games (2026-12-18): "jng" as 징, "3 drakes" as three male ducks. Not "drag"
+            // ("let me drag this out") or "vision" ("no vision in river" lost its verb): those only as whole lines
+            ("jg", "정글", true), ("jgl", "정글", true), ("jng", "정글", true), ("jungle", "정글", true),
+            ("drake", "용", true), ("drakes", "용", true), ("adc", "원딜", true),
             ("conqueror", "정복자", true), ("feeder", "피더", true), ("gank", "갱", true), ("ganks", "갱", true),
             ("ganked", "갱 당함", false), ("ganking", "갱", true), ("support", "서폿", true), ("jungler", "정글러", true),
         ],
@@ -906,18 +939,36 @@ pub fn protect(text: &str, target: &str) -> Option<String> {
     Some(out)
 }
 
+/// The form of a Korean particle that goes after `word`: 이/은/을 after a final consonant, else 가/는/를.
+fn particle_for(word: &str, p: &str) -> &'static str {
+    let closed = word.chars().last().is_some_and(|c| ('가'..='힣').contains(&c) && (c as u32 - 0xAC00) % 28 != 0);
+    match (p, closed) {
+        ("은" | "는", true) => "은",
+        ("은" | "는", false) => "는",
+        ("이" | "가", true) => "이",
+        ("이" | "가", false) => "가",
+        (_, true) => "을",
+        (_, false) => "를",
+    }
+}
+
 /// A translator's HTML answer to `protect`ed text, back to plain text: names stay as they were marked (`localise`
 /// puts in the target language's names), game words kept in English get the target language's word.
 pub fn unprotect(html: &str, target: &str) -> String {
     static KEPT: OnceLock<Regex> = OnceLock::new();
     static TAG: OnceLock<Regex> = OnceLock::new();
-    let kept = KEPT.get_or_init(|| Regex::new(r"<span[^>]*>([^<]*)</span>").unwrap());
+    let kept = KEPT.get_or_init(|| Regex::new(r"<span[^>]*>([^<]*)</span>(?:( ?)(은|는|이|가|을|를)(\s|$|[.,!?]))?").unwrap());
     let tag = TAG.get_or_init(|| Regex::new(r"</?span[^>]*>").unwrap());
     let swapped = match names_table(target) {
         Some(t) if !t.after.is_empty() => kept
             .replace_all(html, |c: &regex::Captures| {
                 let w = &c[1];
-                t.after.get(&w.to_lowercase()).cloned().unwrap_or_else(|| w.to_string())
+                let Some(said) = t.after.get(&w.to_lowercase()) else { return c[0].to_string() };
+                // the particle fits the English word the translator saw ("jg 가"): the Korean one's, joined (정글이)
+                match c.get(3) {
+                    Some(p) => format!("{said}{}{}", particle_for(said, p.as_str()), &c[4]),
+                    None => said.clone(),
+                }
             })
             .into_owned(),
         _ => html.to_string(),

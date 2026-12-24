@@ -72,6 +72,9 @@ pub struct ChatRegion {
     /// the chat has no timestamps (the player turned them off): it was found by its "Name (Champion)" lines
     #[serde(default)]
     pub no_stamps: bool,
+    /// marked by the player: the app does not replace it with a place it finds itself
+    #[serde(default)]
+    pub manual: bool,
 }
 
 /// A row that starts like a chat line: "[All] ..." or "Name (Champion) ...". Used to find chat without
@@ -261,6 +264,139 @@ fn timestamps(
     ts
 }
 
+/// Whether chat with timestamps could be in `area`: rows of letters below each other that start with a time. About
+/// a hundredth of the work of the real search, so the search only has to run when this says yes. `pitches`: the row
+/// heights to try.
+pub fn maybe_chat(area: &Frame, pitches: &[f64], threads: Option<usize>) -> bool {
+    let (w, h) = (area.width, area.height);
+    if w < 60 || h < 40 {
+        return false;
+    }
+    let v: Vec<u8> = area.bgr.chunks_exact(3).map(|p| p[0].max(p[1]).max(p[2])).collect();
+    let mut sums: Vec<(usize, Vec<u32>)> = Vec::new();
+    let mut asked: Vec<(f64, f64)> = Vec::new();
+    for &p in pitches {
+        let reach = ((p / 9.0).round() as usize).max(1);
+        if !sums.iter().any(|s| s.0 == reach) {
+            sums.push((reach, letter_sums(&v, w, h, reach)));
+        }
+        let sum = &sums.iter().find(|s| s.0 == reach).unwrap().1;
+        // letter pixels in a box (what is outside the area counts as empty)
+        let count = |x0: f64, y0: f64, x1: f64, y1: f64| -> f64 {
+            let cx = |x: f64| x.round().clamp(0.0, w as f64) as usize;
+            let cy = |y: f64| y.round().clamp(0.0, h as f64) as usize;
+            let (x0, x1, y0, y1) = (cx(x0), cx(x1), cy(y0), cy(y1));
+            let at = |x: usize, y: usize| sum[y * (w + 1) + x] as i64;
+            (at(x1, y1) - at(x0, y1) - at(x1, y0) + at(x0, y0)) as f64
+        };
+        let (dx, dy) = ((p / 6.0).max(1.0), (p / 8.0).max(1.0));
+        // (rows, x, their middles)
+        let mut columns: Vec<(usize, f64, Vec<f64>)> = Vec::new();
+        let mut x = 0.0;
+        while x + 3.0 * p < w as f64 {
+            // rows with letters where a time would be, more after it, nothing left of it, and a gap above and below
+            let mut rows: Vec<(f64, f64)> = Vec::new();
+            let mut c = 0.5 * p;
+            while c < h as f64 {
+                let n = count(x, c - 0.42 * p, x + 2.4 * p, c + 0.42 * p);
+                if n >= 1.2 * p
+                    && count(x - 0.9 * p, c - 0.42 * p, x - 0.15 * p, c + 0.42 * p) <= 0.12 * n
+                    && count(x, c - 0.58 * p, x + 2.4 * p, c - 0.45 * p) <= 0.12 * n
+                    && count(x + 2.6 * p, c - 0.42 * p, x + 7.0 * p, c + 0.42 * p) >= 1.5 * p
+                {
+                    match rows.last_mut() {
+                        Some(r) if c - r.0 < 0.6 * p => {
+                            if n > r.1 {
+                                *r = (c, n);
+                            }
+                        }
+                        _ => rows.push((c, n)),
+                    }
+                }
+                c += dy;
+            }
+            // those in step with each other (a message can take up to 4 rows)
+            let mut chain: Vec<f64> = Vec::new();
+            let mut best: Vec<f64> = Vec::new();
+            for &(c, _) in &rows {
+                let k = chain.last().map_or(1.0, |l| (c - l) / p);
+                if !((k - k.round()).abs() < 0.3 && (1.0..=4.0).contains(&k.round())) {
+                    chain.clear();
+                }
+                chain.push(c);
+                if chain.len() > best.len() {
+                    best = chain.clone();
+                }
+            }
+            if best.len() >= 3 {
+                columns.push((best.len(), x, best));
+            }
+            x += dx;
+        }
+        columns.sort_by(|a, b| b.0.cmp(&a.0));
+        let mut tried: Vec<f64> = Vec::new();
+        for (_, x, rows) in columns {
+            if tried.len() >= 4 {
+                break;
+            }
+            if tried.iter().any(|t| (t - x).abs() < 0.6 * p) {
+                continue;
+            }
+            tried.push(x);
+            let scale = crate::ocr::chat_scale(p);
+            let mut spots: Vec<f64> = rows
+                .iter()
+                .rev() // the lowest ones are the newest
+                .filter(|c| !asked.iter().any(|a| (a.0 - x).abs() < 0.6 * p && (a.1 - **c).abs() < 0.4 * p))
+                .copied()
+                .collect();
+            // three at first, and three more when one of those is a time
+            let mut stamps = 0;
+            for _ in 0..2 {
+                let some: Vec<f64> = spots.drain(..spots.len().min(3)).collect();
+                if some.is_empty() {
+                    break;
+                }
+                let crops: Vec<Frame> = some
+                    .iter()
+                    .map(|c| {
+                        let (x0, y0) = ((x - 0.4 * p).max(0.0) as usize, (c - 0.56 * p).max(0.0) as usize);
+                        crate::ocr::preprocess(&area.crop(x0, y0, (4.6 * p) as usize, (1.12 * p).round() as usize), scale, "raw")
+                    })
+                    .collect();
+                asked.extend(some.iter().map(|&c| (x, c)));
+                let Ok(texts) = crate::ocr::read_small(&crops, threads) else { return true };
+                stamps += texts.iter().filter(|(t, _)| crate::reader::maybe_stamp(t)).count();
+                if stamps == 0 {
+                    break;
+                }
+            }
+            if stamps >= 3 {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+/// For every point, how many letter pixels are left of and above it: bright ones with something dark beside them.
+fn letter_sums(v: &[u8], w: usize, h: usize, reach: usize) -> Vec<u32> {
+    let mut sum = vec![0u32; (w + 1) * (h + 1)];
+    for y in 0..h {
+        let row = &v[y * w..(y + 1) * w];
+        let (above, below) = sum.split_at_mut((y + 1) * (w + 1));
+        let above = &above[y * (w + 1)..];
+        let mut n = 0u32;
+        for x in 0..w {
+            if row[x] >= 150 && row[x.saturating_sub(reach)..(x + reach + 1).min(w)].iter().any(|&d| d < 100) {
+                n += 1;
+            }
+            below[x + 1] = above[x + 1] + n;
+        }
+    }
+    sum
+}
+
 pub fn pitch_range(screen_h: usize) -> (f64, f64) {
     // players can make chat a lot bigger than the default (about 16 px apart at 1080p)
     (7.0, 2.2 * 11.5 * screen_h as f64 / 1080.0)
@@ -318,6 +454,7 @@ fn from_help(
         width: width_cap as i32,
         guessed: true,
         no_stamps: false,
+        manual: false,
     })
 }
 
@@ -451,6 +588,7 @@ pub fn detect_chat_side(
             width,
             guessed: false,
             no_stamps,
+            manual: false,
         });
     }
 
@@ -476,6 +614,7 @@ pub fn region_from_rect(rect: (i32, i32, i32, i32), screen_h: usize) -> ChatRegi
         guessed: false,
         // marked by hand: the player says this is chat, so lines are read with or without timestamps
         no_stamps: true,
+        manual: true,
     }
 }
 

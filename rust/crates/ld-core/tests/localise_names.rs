@@ -32,8 +32,12 @@ fn champions_and_game_words_from_a_na_game() {
     use ld_core::gamelex::names_in;
     assert_eq!(names_in("this varus", "ko"), "this 바루스");
     assert_eq!(names_in("daddy will carry", "ko"), "daddy will 캐리");
-    assert_eq!(names_in("report jungle", "ko"), "리폿 jungle");
-    assert_eq!(ld_core::gamelex::post_fix("정글 신고해", "ko"), "정글 리폿해");
+    assert_eq!(names_in("report jungle", "ko"), "report 정글");
+    assert_eq!(ld_core::gamelex::post_fix("정글 신고해", "report jg", "ko"), "정글 리폿해");
+    // 신고 is also "wearing", and 무료하다 "to be bored"
+    assert_eq!(ld_core::gamelex::post_fix("나는 이미 신발을 신고 있어", "i already have boots on", "ko"), "나는 이미 신발을 신고 있어");
+    assert_eq!(ld_core::gamelex::post_fix("신발을 신고 있는데 왜 리폿해", "why report me im wearing boots", "ko"), "신발을 신고 있는데 왜 리폿해");
+    assert_eq!(ld_core::gamelex::post_fix("너무 무료해", "so bored", "ko"), "너무 무료해");
     assert_eq!(names_in("why did you feed him", "ko"), "why did you 피딩 him");
     assert_eq!(names_in("Conqueror Darius is good", "ko"), "정복자 다리우스 is good");
     // names that are also English words count as names too: nobody capitalises in chat
@@ -46,7 +50,7 @@ fn champions_and_game_words_from_a_na_game() {
 fn names_are_marked_for_the_translator() {
     use ld_core::gamelex::{localise, protect, unprotect};
     let k = "<span translate=\"no\" class=\"notranslate\">";
-    assert_eq!(protect("their adc has no flash", "ko").unwrap(), format!("their adc has no {k}Flash</span>"));
+    assert_eq!(protect("their adc has no flash", "ko").unwrap(), format!("their {k}adc</span> has no {k}Flash</span>"));
     assert_eq!(protect("daddy will carry", "ko").unwrap(), format!("daddy will {k}캐리</span>"));
     assert_eq!(protect("a < b & no varus", "ko").unwrap(), format!("a &lt; b &amp; no {k}Varus</span>"));
     assert_eq!(protect("hello there", "ko"), None);
@@ -64,6 +68,9 @@ fn nouns_stay_english_for_the_translator_and_are_swapped_after() {
     assert_eq!(protect("worried about that gank", "ko").unwrap(), format!("worried about that {k}gank</span>"));
     assert_eq!(unprotect(&format!("저요? 전 그 {k}gank</span> 때문에 걱정했어요."), "ko"), "저요? 전 그 갱 때문에 걱정했어요.");
     assert_eq!(unprotect(&format!("{k}support</span> 차이"), "ko"), "서폿 차이");
-    assert_eq!(post_fix("무료 드래곤?", "ko"), "공짜 드래곤?");
-    assert_eq!(post_fix("무료 드래곤?", "es"), "무료 드래곤?");
+    assert_eq!(unprotect(&format!("{k}jg</span> 가 받았어요"), "ko"), "정글이 받았어요");
+    assert_eq!(unprotect(&format!("{k}jungler</span>을 봐"), "ko"), "정글러를 봐");
+    assert_eq!(protect("let me drag this out", "ko"), None);
+    assert_eq!(post_fix("무료 드래곤?", "free drag?", "ko"), "공짜 드래곤?");
+    assert_eq!(post_fix("무료 드래곤?", "free drag?", "es"), "무료 드래곤?");
 }

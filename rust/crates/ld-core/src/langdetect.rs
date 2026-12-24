@@ -13,10 +13,21 @@ pub const LATIN_LANGS: &[&str] = &[
 struct LangIdModel {
     nb_classes: Vec<String>,
     nb_pc: Vec<f32>,
-    nb_ptc: Vec<f32>, // row-major: feat * n_classes + cls
-    tk_nextmove: Vec<u32>,
-    tk_row: Vec<u32>,
-    tk_output: Vec<i32>,
+    /// the file, mapped: only the parts a line needs are loaded, and Windows can drop them again (45 MB in all)
+    file: memmap2::Mmap,
+    /// where each table starts in it (little-endian numbers, 4 bytes each)
+    nb_ptc: usize, // f32, row-major: feat * n_classes + cls
+    tk_nextmove: usize, // u32
+    tk_row: usize,      // u32
+    tk_output: usize,   // i32
+}
+
+impl LangIdModel {
+    #[inline]
+    fn word(&self, table: usize, i: usize) -> [u8; 4] {
+        let at = table + i * 4;
+        self.file[at..at + 4].try_into().unwrap()
+    }
 }
 
 static MODEL: OnceLock<LangIdModel> = OnceLock::new();
@@ -24,7 +35,10 @@ static MODEL: OnceLock<LangIdModel> = OnceLock::new();
 fn model() -> &'static LangIdModel {
     MODEL.get_or_init(|| {
         let path = crate::rust_data_dir().join("langid_latin.bin");
-        let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("failed to read {}: {e}", path.display()));
+        // SAFETY: the app holds its own files open against changes while it runs
+        let bytes = std::fs::File::open(&path)
+            .and_then(|f| unsafe { memmap2::Mmap::map(&f) })
+            .unwrap_or_else(|e| panic!("failed to read {}: {e}", path.display()));
         assert!(bytes.len() >= 28 && &bytes[..8] == b"LDLI0001", "invalid langid_latin.bin header");
         let mut off = 8;
         let read_u32 = |off: &mut usize| -> u32 {
@@ -47,45 +61,20 @@ fn model() -> &'static LangIdModel {
             nb_classes.push(s);
         }
 
-        let read_f32_vec = |off: &mut usize, count: usize| -> Vec<f32> {
-            let mut out = Vec::with_capacity(count);
-            for _ in 0..count {
-                out.push(f32::from_le_bytes(bytes[*off..*off + 4].try_into().unwrap()));
-                *off += 4;
-            }
-            out
+        let mut table = |count: usize| {
+            let at = off;
+            off += count * 4;
+            at
         };
-        let read_u32_vec = |off: &mut usize, count: usize| -> Vec<u32> {
-            let mut out = Vec::with_capacity(count);
-            for _ in 0..count {
-                out.push(u32::from_le_bytes(bytes[*off..*off + 4].try_into().unwrap()));
-                *off += 4;
-            }
-            out
-        };
-        let read_i32_vec = |off: &mut usize, count: usize| -> Vec<i32> {
-            let mut out = Vec::with_capacity(count);
-            for _ in 0..count {
-                out.push(i32::from_le_bytes(bytes[*off..*off + 4].try_into().unwrap()));
-                *off += 4;
-            }
-            out
-        };
+        let pc = table(n_classes);
+        let nb_ptc = table(n_features * n_classes);
+        let tk_nextmove = table(n_nextmove);
+        let tk_row = table(n_row);
+        let tk_output = table(n_output);
+        assert!(bytes.len() >= off, "langid_latin.bin is cut short");
+        let nb_pc = bytes[pc..nb_ptc].chunks_exact(4).map(|b| f32::from_le_bytes(b.try_into().unwrap())).collect();
 
-        let nb_pc = read_f32_vec(&mut off, n_classes);
-        let nb_ptc = read_f32_vec(&mut off, n_features * n_classes);
-        let tk_nextmove = read_u32_vec(&mut off, n_nextmove);
-        let tk_row = read_u32_vec(&mut off, n_row);
-        let tk_output = read_i32_vec(&mut off, n_output);
-
-        LangIdModel {
-            nb_classes,
-            nb_pc,
-            nb_ptc,
-            tk_nextmove,
-            tk_row,
-            tk_output,
-        }
+        LangIdModel { nb_classes, nb_pc, nb_ptc, tk_nextmove, tk_row, tk_output, file: bytes }
     })
 }
 
@@ -103,9 +92,9 @@ fn langid_classify(text: &str) -> (&'static str, f64) {
     let mut state: usize = 0;
     let mut counts: HashMap<usize, u32> = HashMap::new();
     for &b in bytes {
-        let row_off = (m.tk_row[state] as usize) << 8;
-        state = m.tk_nextmove[row_off + (b as usize)] as usize;
-        let f = m.tk_output[state];
+        let row_off = (u32::from_le_bytes(m.word(m.tk_row, state)) as usize) << 8;
+        state = u32::from_le_bytes(m.word(m.tk_nextmove, row_off + (b as usize))) as usize;
+        let f = i32::from_le_bytes(m.word(m.tk_output, state));
         if f >= 0 {
             *counts.entry(f as usize).or_insert(0) += 1;
         }
@@ -118,9 +107,8 @@ fn langid_classify(text: &str) -> (&'static str, f64) {
         let mut s = m.nb_pc.clone();
         for (feat, cnt) in counts {
             let w = (cnt as f32).ln_1p();
-            let row = &m.nb_ptc[feat * n_cls..(feat + 1) * n_cls];
-            for (c, &ptc) in row.iter().enumerate() {
-                s[c] += w * ptc;
+            for (c, sum) in s.iter_mut().enumerate() {
+                *sum += w * f32::from_le_bytes(m.word(m.nb_ptc, feat * n_cls + c));
             }
         }
         s

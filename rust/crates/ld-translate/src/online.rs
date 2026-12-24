@@ -693,6 +693,7 @@ impl Translator {
                 let letters: Vec<char> = text.chars().filter(|c| c.is_alphabetic()).collect();
                 let shouted = letters.len() >= 4 && letters.iter().all(|c| !c.is_lowercase());
                 let text_in = if shouted { text.to_lowercase() } else { text.to_string() };
+                let text_in = gamelex::plain_en(&text_in, &target);
                 self.chain(&text_in, if sure { Some(lang.as_str()) } else { None }, &target, Some(lang.as_str()), true)
             }
         } else {
@@ -708,7 +709,7 @@ impl Translator {
         match outcome {
             Some(ChainOutcome::Text(s)) => {
                 // game names in the target language's own words, not the English ones
-                let s = gamelex::post_fix(&gamelex::localise(&s, &target), &target);
+                let s = gamelex::post_fix(&gamelex::localise(&s, &target), text, &target);
                 if self.cache.len() >= 5000 {
                     self.cache.clear(); // a long session: start the cache again rather than grow
                 }

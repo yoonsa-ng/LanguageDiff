@@ -12,6 +12,7 @@ ort = ["dep:ort"]
 chrono.workspace = true
 dirs.workspace = true
 fancy-regex.workspace = true
+memmap2 = "0.9"
 ort = { version = "2.0.0-rc.10", default-features = false, features = ["load-dynamic", "ndarray"], optional = true }
 rapidfuzz.workspace = true
 regex.workspace = true

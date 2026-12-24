@@ -136,6 +136,17 @@ pub struct TimerView {
     pub up_at: Option<f64>,
 }
 
+/// What a list of timers looks like on the screen: the same key, the same picture. (With a game time to show, the
+/// text never changes until the timer is done; a countdown changes every second.)
+pub fn shown_key(list: &[TimerView]) -> String {
+    list.iter()
+        .map(|tv| {
+            let when = tv.up_at.map(|u| u as i64).unwrap_or(-(tv.rem as i64) - 1);
+            format!("{}:{}:{}:{};", tv.champ, tv.label, when, tv.state)
+        })
+        .collect()
+}
+
 pub struct Timers {
     pub spells: Option<HashSet<String>>,
     pub overrides: HashMap<String, f64>,
@@ -181,6 +192,17 @@ impl Timers {
             finished: HashMap::new(),
             game_offset: None,
         }
+    }
+
+    /// Takes over the timers running in `old` (the settings changed mid-game), except spells no longer timed.
+    pub fn carry_over(&mut self, old: Timers) {
+        let spells = self.spells.clone();
+        let timed = |k: &(String, String)| spells.as_ref().is_none_or(|s| s.contains(&k.1));
+        self.active = old.active.into_iter().filter(|(k, _)| timed(k)).collect();
+        self.finished = old.finished.into_iter().filter(|(k, _)| timed(k)).collect();
+        self.rank = old.rank;
+        self.next_seq = old.next_seq;
+        self.game_offset = old.game_offset;
     }
 
     pub fn start(

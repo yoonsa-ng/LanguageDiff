@@ -115,6 +115,7 @@ impl Hotkeys {
                     if msg.message == WM_HOTKEY {
                         if let Some(name) = ids.get(&(msg.wParam.0 as i32)) {
                             let _ = tx.send(name.clone());
+                            ld_core::wake::wake();
                         }
                     }
                 }

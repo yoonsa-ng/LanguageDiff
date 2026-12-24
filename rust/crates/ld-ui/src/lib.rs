@@ -1,13 +1,16 @@
 pub mod azure_regions;
 pub mod fonts;
 pub mod key_guide;
+pub mod raster;
 pub mod recap;
 pub mod report;
 pub mod settings;
+pub mod window;
 pub mod winpos;
 
 pub use fonts::{install_fonts, load_app_icon_rgba};
 pub use settings::{SettingsApp, SettingsTab, UiAction};
+pub use window::UiWindow;
 
 pub fn open_url(url: &str) {
     #[cfg(target_os = "windows")]

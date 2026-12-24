@@ -1,14 +1,33 @@
-use eframe::egui::{self, ColorImage, FontData, FontDefinitions, FontFamily, TextureHandle, TextureOptions};
-use std::path::Path;
+use egui::{self, ColorImage, FontData, FontDefinitions, FontFamily, TextureHandle, TextureOptions};
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+
+/// A font file mapped into memory: only the parts that are used are loaded, and Windows can drop them again.
+/// (Read into memory instead, each is held twice: 40 MB and more for the Chinese and Korean ones.)
+fn font_file(path: &Path) -> Option<FontData> {
+    static MAPPED: Mutex<Vec<(PathBuf, &'static [u8])>> = Mutex::new(Vec::new());
+    let mut known = MAPPED.lock().unwrap_or_else(|e| e.into_inner());
+    let bytes = match known.iter().find(|(p, _)| p == path) {
+        Some((_, b)) => *b,
+        None => {
+            // SAFETY: the app's own fonts are held open against changes while it runs, and Windows keeps its own
+            let map = unsafe { memmap2::Mmap::map(&std::fs::File::open(path).ok()?).ok()? };
+            let b: &'static [u8] = Box::leak(Box::new(map));
+            known.push((path.to_path_buf(), b));
+            b
+        }
+    };
+    Some(FontData::from_static(bytes))
+}
 
 pub fn install_fonts(ctx: &egui::Context) {
     let mut defs = FontDefinitions::default();
     let mut added: Vec<String> = Vec::new();
 
     let pretendard = ld_core::app_data_dir().join("fonts").join("Pretendard-Regular.otf");
-    if let Ok(bytes) = std::fs::read(&pretendard) {
+    if let Some(font) = font_file(&pretendard) {
         let name = "pretendard".to_string();
-        defs.font_data.insert(name.clone(), FontData::from_owned(bytes));
+        defs.font_data.insert(name.clone(), font);
         added.push(name);
     }
 
@@ -30,8 +49,8 @@ pub fn install_fonts(ctx: &egui::Context) {
             continue;
         }
         let p = win_fonts.join(file);
-        if let Ok(bytes) = std::fs::read(&p) {
-            defs.font_data.insert(id.to_string(), FontData::from_owned(bytes));
+        if let Some(font) = font_file(&p) {
+            defs.font_data.insert(id.to_string(), font);
             added.push(id.to_string());
         }
     }

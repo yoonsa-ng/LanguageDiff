@@ -1,4 +1,3 @@
-use eframe::egui;
 use serde_json::{json, Map, Value};
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -6,7 +5,7 @@ use std::sync::{mpsc, Arc};
 use std::time::Instant;
 
 use crate::azure_regions::{display_label, normalize_region, REGIONS};
-use crate::fonts::{install_fonts, load_app_icon_rgba};
+use crate::fonts::load_app_icon_rgba;
 use crate::key_guide::KeyGuideState;
 use crate::recap::{recap_lang_label, recap_lang_options, RecapState};
 use crate::report::ReportState;
@@ -125,8 +124,6 @@ pub struct SettingsApp {
 
     // Callbacks / host channel
     action_tx: mpsc::Sender<UiAction>,
-    on_tick: Option<Box<dyn FnMut(&egui::Context, &mut SettingsApp)>>,
-    fonts_installed: bool,
 }
 
 impl SettingsApp {
@@ -135,7 +132,6 @@ impl SettingsApp {
         book: Arc<PhraseBook>,
         info_text: String,
         action_tx: mpsc::Sender<UiAction>,
-        on_tick: Option<Box<dyn FnMut(&egui::Context, &mut SettingsApp)>>,
     ) -> Self {
         let (test_tx, test_rx) = mpsc::channel();
         let (offline_tx, offline_rx) = mpsc::channel();
@@ -202,8 +198,6 @@ impl SettingsApp {
             monitors,
             known_cache,
             action_tx,
-            on_tick,
-            fonts_installed: false,
         };
         me.demo_from_env();
         me
@@ -231,6 +225,12 @@ impl SettingsApp {
             let last = self.book.last();
             self.recap.show_recap(last);
         }
+    }
+
+    /// Asks the app for something.
+    fn tell(&self, a: UiAction) {
+        let _ = self.action_tx.send(a);
+        ld_core::wake::wake();
     }
 
     pub fn is_dirty(&self) -> bool {
@@ -308,7 +308,7 @@ impl SettingsApp {
         let _ = ld_core::config::save_from_window(&self.cfg);
         self.saved_cfg = self.cfg.clone();
         self.saved_flash_until = Some(Instant::now() + std::time::Duration::from_secs(2));
-        let _ = self.action_tx.send(UiAction::Saved(self.cfg.clone()));
+        self.tell(UiAction::Saved(self.cfg.clone()));
         true
     }
 
@@ -395,6 +395,7 @@ impl SettingsApp {
                     ok: msg.0,
                     message: if msg.0 { format!("{} ({ms} ms)", msg.1) } else { msg.1 },
                 });
+                ld_core::wake::wake();
             });
         } else if svc == "azure" {
             let key = cfg["translation"]["azure_key"].as_str().unwrap_or("").trim().to_string();
@@ -439,6 +440,7 @@ impl SettingsApp {
                 let ok = ok && !out.is_empty();
                 let message = if ok { format!("{message} ({ms} ms)") } else { message };
                 let _ = tx.send(KeyTestResult { service: "azure".to_string(), ok, message });
+                ld_core::wake::wake();
             });
         } else if let Some(slot) = ai_slot_index(&svc) {
             let ai = ld_translate::ai::AiSettings::from_config_slot(&cfg["translation"], &svc);
@@ -480,6 +482,7 @@ impl SettingsApp {
                     t("× no answer")
                 };
                 let _ = tx.send(KeyTestResult { service: svc, ok: ok && !out.is_empty(), message });
+                ld_core::wake::wake();
             });
         } else if svc == "google" {
             let key = cfg["translation"]["google_api_key"].as_str().unwrap_or("").trim().to_string();
@@ -519,6 +522,7 @@ impl SettingsApp {
                 let ok = ok && !out.is_empty();
                 let message = if ok { format!("{message} ({ms} ms)") } else { message };
                 let _ = tx.send(KeyTestResult { service: "google".to_string(), ok, message });
+                ld_core::wake::wake();
             });
         }
     }
@@ -690,6 +694,7 @@ impl SettingsApp {
                         ok: false,
                         message: t("Cancel"),
                     });
+                    ld_core::wake::wake();
                     return;
                 }
                 let display_name = if pid == offline::M2M {
@@ -717,6 +722,7 @@ impl SettingsApp {
                             total,
                             label: lbl_p.clone(),
                         });
+                        ld_core::wake::wake();
                     },
                     &cancel,
                 );
@@ -730,6 +736,7 @@ impl SettingsApp {
                         ok: false,
                         message: msg,
                     });
+                    ld_core::wake::wake();
                     return;
                 }
             }
@@ -737,6 +744,7 @@ impl SettingsApp {
                 ok: true,
                 message: String::new(),
             });
+            ld_core::wake::wake();
         });
     }
 
@@ -1611,13 +1619,13 @@ impl SettingsApp {
                 t("Move the overlay…")
             };
             if ui.button(mv_lbl).clicked() {
-                let _ = self.action_tx.send(UiAction::ToggleMoveMode);
+                self.tell(UiAction::ToggleMoveMode);
             }
             if ui.button(t("Mark the chat box by hand…")).clicked() {
-                let _ = self.action_tx.send(UiAction::MarkChat);
+                self.tell(UiAction::MarkChat);
             }
             if ui.button(t("Find the chat box again")).clicked() {
-                let _ = self.action_tx.send(UiAction::Recalibrate);
+                self.tell(UiAction::Recalibrate);
             }
         });
     }
@@ -1955,7 +1963,7 @@ impl SettingsApp {
         bool_checkbox(ui, &mut self.cfg["translation"]["phrase_recap"], t("After each game, show the words and phrases to learn from its chat"));
         self.draw_summary_option(ui);
         if ui.button(t("Last game's phrases")).clicked() {
-            let _ = self.action_tx.send(UiAction::OpenRecap);
+            self.tell(UiAction::OpenRecap);
         }
 
         ui.add_space(10.0);
@@ -2018,23 +2026,14 @@ impl SettingsApp {
     }
 }
 
-impl eframe::App for SettingsApp {
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        if !self.fonts_installed {
-            install_fonts(ctx);
-            self.fonts_installed = true;
-        }
+impl SettingsApp {
+    /// Lays the window out. Only called when something happened, so what changes by itself later asks for the next
+    /// call (`request_repaint_after`), and news from other threads wakes the app.
+    pub fn frame(&mut self, ctx: &egui::Context) {
         self.autosave(ctx);
-
-        if let Some(mut tick) = self.on_tick.take() {
-            tick(ctx, self);
-            self.on_tick = Some(tick);
-        }
-
         crate::winpos::track("settings", ctx);
         self.drain_key_tests();
         self.drain_offline();
-        ctx.request_repaint_after(std::time::Duration::from_millis(200));
 
         // Handle close confirmation if dirty
         if ctx.input(|i| i.viewport().close_requested()) && !self.allow_close_now {
@@ -2042,7 +2041,7 @@ impl eframe::App for SettingsApp {
                 ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
                 self.confirm_quit = true;
             } else {
-                let _ = self.action_tx.send(UiAction::Quit);
+                self.tell(UiAction::Quit);
             }
         }
 
@@ -2091,13 +2090,13 @@ impl eframe::App for SettingsApp {
                         if ui.button(t("Save")).clicked() && self.save_config() {
                             self.confirm_quit = false;
                             self.allow_close_now = true;
-                            let _ = self.action_tx.send(UiAction::Quit);
+                            self.tell(UiAction::Quit);
                             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                         }
                         if ui.button(t("Quit")).clicked() {
                             self.confirm_quit = false;
                             self.allow_close_now = true;
-                            let _ = self.action_tx.send(UiAction::Quit);
+                            self.tell(UiAction::Quit);
                             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                         }
                         if ui.button(t("Cancel")).clicked() {
@@ -2124,7 +2123,9 @@ impl eframe::App for SettingsApp {
                 ui.label(egui::RichText::new(t_fmt("Status: {s}", &[("s", &self.status_text)])).small().weak());
 
                 if let Some(until) = self.saved_flash_until {
-                    if Instant::now() < until {
+                    let now = Instant::now();
+                    if now < until {
+                        ctx.request_repaint_after(until - now);
                         ui.colored_label(egui::Color32::from_rgb(80, 200, 120), t("Saved ✔"));
                     } else {
                         self.saved_flash_until = None;
@@ -2137,7 +2138,7 @@ impl eframe::App for SettingsApp {
                             self.confirm_quit = true;
                         } else {
                             self.allow_close_now = true;
-                            let _ = self.action_tx.send(UiAction::Quit);
+                            self.tell(UiAction::Quit);
                             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                         }
                     }

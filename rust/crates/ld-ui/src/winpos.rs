@@ -1,6 +1,5 @@
 //! Remembers where the user left the app's windows (settings, recap), in windows.json next to the config, so
 //! they open there again, also after an update (the user folder is kept). Not a setting: just the last place.
-use eframe::egui;
 use ld_core::paths::home_dir;
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -58,10 +57,12 @@ pub fn get(name: &str) -> Option<egui::Pos2> {
     on_screen(x, y, ppp).then(|| egui::pos2(x, y))
 }
 
-/// Call every frame from inside the window's viewport: notes where it is and saves it once it stops moving.
+/// Call every frame from inside the window's viewport: notes where it is and saves it once it stops moving (it asks
+/// for one more frame to see that).
 pub fn track(name: &str, ctx: &egui::Context) {
     let Some(rect) = ctx.input(|i| i.viewport().outer_rect) else { return };
     let now = (rect.min.x.round(), rect.min.y.round(), ctx.pixels_per_point());
+    const STILL: Duration = Duration::from_millis(600);
     let write = with_state(|s| {
         if s.saved.get(name) == Some(&now) {
             s.moving.remove(name);
@@ -69,7 +70,7 @@ pub fn track(name: &str, ctx: &egui::Context) {
         }
         match s.moving.get(name) {
             Some((p, since)) if *p == now => {
-                if since.elapsed() >= Duration::from_millis(600) {
+                if since.elapsed() >= STILL {
                     s.saved.insert(name.to_string(), now);
                     s.moving.remove(name);
                     return true;
@@ -79,6 +80,7 @@ pub fn track(name: &str, ctx: &egui::Context) {
                 s.moving.insert(name.to_string(), (now, Instant::now()));
             }
         }
+        ctx.request_repaint_after(STILL + Duration::from_millis(20));
         false
     });
     if write {

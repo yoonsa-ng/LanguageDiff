@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use crate::gamelex;
 use crate::langdetect::base;
@@ -138,22 +138,37 @@ pub struct NoteEntry {
 #[derive(Clone)]
 pub struct CompiledNote {
     pub entry: NoteEntry,
-    pub rx: FancyRegex,
+    find: Finder,
 }
 
-pub fn load_notes() -> HashMap<String, Vec<CompiledNote>> {
+/// How a note's words are found in a line.
+#[derive(Clone)]
+enum Finder {
+    /// just these letters (Korean and Chinese words, which have no upper case)
+    Plain(String),
+    Rx(Box<FancyRegex>),
+}
+
+impl CompiledNote {
+    /// Where the first one is (from byte, to byte).
+    pub fn find_in(&self, text: &str) -> Option<(usize, usize)> {
+        match &self.find {
+            Finder::Plain(w) => text.find(w.as_str()).map(|i| (i, i + w.len())),
+            Finder::Rx(rx) => rx.find(text).ok().flatten().map(|m| (m.start(), m.end())),
+        }
+    }
+}
+
+/// The notes of one language ("ko"), made ready when its first line comes: all of them together took 16 MB.
+pub fn load_notes(only: &str) -> Vec<CompiledNote> {
     let p = crate::app_data_dir().join("phrase_notes.json");
     let raw = std::fs::read_to_string(&p).expect("read phrase_notes.json");
     let v: Value = serde_json::from_str(&raw).expect("parse phrase_notes.json");
-    let mut out: HashMap<String, Vec<CompiledNote>> = HashMap::new();
+    let mut noted: Vec<CompiledNote> = Vec::new();
 
-    if let Some(obj) = v.as_object() {
-        for (lang, val) in obj {
-            if lang.starts_with('_') {
-                continue;
-            }
-            let Some(arr) = val.as_array() else { continue };
-            let mut rows = Vec::new();
+    if !only.starts_with('_') {
+        let lang = only;
+        if let Some(arr) = v[only].as_array() {
             for item in arr {
                 let term = item["term"].as_str().unwrap_or("").to_string();
                 let pat_raw = item
@@ -161,7 +176,7 @@ pub fn load_notes() -> HashMap<String, Vec<CompiledNote>> {
                     .and_then(|m| m.as_str())
                     .map(|s| s.to_string())
                     .unwrap_or_else(|| regex::escape(&term));
-                let pat = if matches!(lang.as_str(), "ko" | "zh" | "ja") {
+                let pat = if matches!(lang, "ko" | "zh" | "ja") {
                     format!("(?i){pat_raw}")
                 } else {
                     format!(r"(?i)(?<![\w'])(?:{pat_raw})(?![\w'])")
@@ -176,9 +191,8 @@ pub fn load_notes() -> HashMap<String, Vec<CompiledNote>> {
                     auto: false,
                 };
                 let rx = FancyRegex::new(&pat).unwrap_or_else(|e| panic!("bad note regex {pat}: {e}"));
-                rows.push(CompiledNote { entry, rx });
+                noted.push(CompiledNote { entry, find: Finder::Rx(Box::new(rx)) });
             }
-            out.insert(lang.clone(), rows);
         }
     }
 
@@ -194,26 +208,17 @@ pub fn load_notes() -> HashMap<String, Vec<CompiledNote>> {
         ("zh", nick_zh, "nickname"),
     ];
 
+    let by_hand = noted.len();
     for (lang, mut table, kind) in sources {
-        let noted = out.entry(lang.to_string()).or_default();
-        let known_rxs: Vec<FancyRegex> = noted
-            .iter()
-            .filter(|n| !n.entry.auto)
-            .map(|n| n.rx.clone())
-            .collect();
+        if lang != only {
+            continue;
+        }
         table.sort_by(|a, b| b.0.chars().count().cmp(&a.0.chars().count()));
         for (term, meaning) in table {
             if term.chars().count() < 2 {
                 continue;
             }
-            let full_hit = known_rxs.iter().any(|rx| {
-                rx.find(term)
-                    .ok()
-                    .flatten()
-                    .map(|m| m.start() == 0 && m.end() == term.len())
-                    .unwrap_or(false)
-            });
-            if full_hit {
+            if noted[..by_hand].iter().any(|n| n.find_in(term) == Some((0, term.len()))) {
                 continue;
             }
             let entry = NoteEntry {
@@ -229,11 +234,16 @@ pub fn load_notes() -> HashMap<String, Vec<CompiledNote>> {
                 kind: kind.to_string(),
                 auto: true,
             };
-            let rx = FancyRegex::new(&format!("(?i){}", regex::escape(term))).unwrap();
-            noted.push(CompiledNote { entry, rx });
+            let no_case = term.chars().all(|c| c.to_lowercase().eq([c]) && c.to_uppercase().eq([c]));
+            let find = if no_case {
+                Finder::Plain(term.to_string())
+            } else {
+                Finder::Rx(Box::new(FancyRegex::new(&format!("(?i){}", regex::escape(term))).unwrap()))
+            };
+            noted.push(CompiledNote { entry, find });
         }
     }
-    out
+    noted
 }
 
 /// A word looked up on its own can come back with another language's meaning ("dame" read as French: "ladies",
@@ -365,7 +375,8 @@ struct PhraseBookInner {
 }
 
 pub struct PhraseBook {
-    notes: HashMap<String, Vec<CompiledNote>>,
+    /// language -> its notes, once a line in it came
+    notes: Mutex<HashMap<String, Arc<Vec<CompiledNote>>>>,
     inner: Mutex<PhraseBookInner>,
 }
 
@@ -376,7 +387,7 @@ impl PhraseBook {
             .and_then(|s| serde_json::from_str(&s).ok())
             .unwrap_or_default();
         Self {
-            notes: load_notes(),
+            notes: Mutex::default(),
             inner: Mutex::new(PhraseBookInner {
                 path,
                 book,
@@ -407,25 +418,24 @@ impl PhraseBook {
             return;
         }
         let mut spans: Vec<(usize, usize)> = Vec::new();
-        if let Some(notes) = self.notes.get(&lang) {
-            for cn in notes {
-                if let Ok(Some(m)) = cn.rx.find(original) {
-                    if cn.entry.auto && spans.iter().any(|&(a, b)| a < m.end() && m.start() < b) {
-                        continue;
-                    }
-                    spans.push((m.start(), m.end()));
-                    let key = format!("{lang}:{}", cn.entry.term);
-                    Self::count_item(
-                        &mut inner,
-                        key,
-                        &lang,
-                        &cn.entry.term,
-                        original,
-                        shown,
-                        translated,
-                        Some(cn.entry.clone()),
-                    );
+        let notes = self.notes.lock().unwrap().entry(lang.clone()).or_insert_with(|| Arc::new(load_notes(&lang))).clone();
+        for cn in notes.iter() {
+            if let Some((from, to)) = cn.find_in(original) {
+                if cn.entry.auto && spans.iter().any(|&(a, b)| a < to && from < b) {
+                    continue;
                 }
+                spans.push((from, to));
+                let key = format!("{lang}:{}", cn.entry.term);
+                Self::count_item(
+                    &mut inner,
+                    key,
+                    &lang,
+                    &cn.entry.term,
+                    original,
+                    shown,
+                    translated,
+                    Some(cn.entry.clone()),
+                );
             }
         }
         if matches!(lang.as_str(), "zh" | "ja") {
@@ -500,6 +510,8 @@ impl PhraseBook {
     {
         let (game, order, mut book, path) = {
             let mut inner = self.inner.lock().unwrap();
+            // the game is over: the notes get ready again with the next one's lines
+            self.notes.lock().unwrap().clear();
             let game = std::mem::take(&mut inner.game);
             let order = std::mem::take(&mut inner.game_order);
             if game.is_empty() {

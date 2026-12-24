@@ -1,4 +1,4 @@
-use eframe::egui::{self, TextureHandle};
+use egui::{self, TextureHandle};
 use std::collections::HashMap;
 
 use crate::azure_regions::{display_label, normalize_region, REGIONS};

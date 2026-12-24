@@ -6,12 +6,9 @@ mod logger;
 
 use cosmic_text::{Attrs, Buffer, Family, Metrics, Shaping, SwashCache, Weight};
 use crossbeam_channel::{unbounded, Receiver, Sender};
-use eframe::egui;
 use serde_json::{json, Value};
-use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::rc::Rc;
 use std::sync::{mpsc, Arc};
 use std::time::{Duration, Instant};
 use tiny_skia::{Color, Pixmap, Rect, Transform};
@@ -19,18 +16,21 @@ use windows::core::PCWSTR;
 use windows::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS, FILETIME, HWND};
 use windows::Win32::System::Threading::{CreateMutexW, GetCurrentProcess, GetProcessTimes};
 use windows::Win32::UI::WindowsAndMessaging::{
-    DispatchMessageW, GetMessageW, KillTimer, MessageBoxW, SetTimer,
-    TranslateMessage, MB_ICONINFORMATION, MB_OK, MSG, WM_TIMER,
+    MessageBoxW, MB_ICONINFORMATION, MB_OK,
 };
+use winit::application::ApplicationHandler;
+use winit::event::WindowEvent;
+use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
+use winit::window::WindowId;
 
-use engine::{EngineCommand, EngineEvent, EngineHandle, GamePos};
+use engine::{EngineCommand, EngineEvent, EngineHandle, EventTx, GamePos};
 use ld_core::bugreport::system_info;
 use ld_core::config::load;
 use ld_core::i18n::{set_language, t};
 use ld_core::paths::phrasebook_path;
 use ld_core::phrases::PhraseBook;
 use ld_core::version::{APP_NAME, VERSION};
-use ld_ui::{load_app_icon_rgba, SettingsApp, UiAction};
+use ld_ui::{install_fonts, load_app_icon_rgba, SettingsApp, UiAction, UiWindow};
 use ld_vision::capture::{list_monitors, Frame, FrameSource, ScreenSource, VideoSource};
 use ld_vision::detect::{detect_chat, region_from_rect};
 use ld_vision::ocr::get_ocr;
@@ -264,6 +264,30 @@ fn check_single_instance() -> bool {
     }
 }
 
+/// Keeps the app's own files open while it runs, so nothing can delete them under it (launchers up to 0.5.1
+/// delete the older version's folder after an update, even while that version runs).
+fn hold_app_files() -> Vec<std::fs::File> {
+    use std::os::windows::fs::OpenOptionsExt;
+    const FILE_SHARE_READ: u32 = 1;
+    let mut held = Vec::new();
+    if !ld_core::paths::is_packaged() {
+        return held;
+    }
+    let mut dirs: Vec<_> = std::env::current_exe().ok().and_then(|e| e.parent().map(|p| p.to_path_buf())).into_iter().collect();
+    while let Some(d) = dirs.pop() {
+        for e in std::fs::read_dir(&d).into_iter().flatten().flatten() {
+            match e.file_type() {
+                Ok(t) if t.is_dir() => dirs.push(e.path()),
+                Ok(t) if t.is_file() && held.len() < 2000 => {
+                    held.extend(std::fs::OpenOptions::new().read(true).share_mode(FILE_SHARE_READ).open(e.path()));
+                }
+                _ => {}
+            }
+        }
+    }
+    held
+}
+
 fn extract_hotkeys(cfg: &Value) -> HashMap<String, String> {
     let mut out = HashMap::new();
     if let Some(obj) = cfg["hotkeys"].as_object() {
@@ -361,7 +385,7 @@ struct AppRuntime {
     engine_rx: Receiver<EngineEvent>,
     engine_handle: EngineHandle,
     /// for starting the engine again after a crash
-    engine_tx: Sender<EngineEvent>,
+    engine_tx: EventTx,
     engine_restarts: u32,
     replay: bool,
     ui_action_rx: mpsc::Receiver<UiAction>,
@@ -414,6 +438,9 @@ impl FrameSource for SharedSource {
     }
     fn video_time(&self) -> Option<f64> {
         self.0.video_time()
+    }
+    fn refresh(&self) -> bool {
+        self.0.refresh()
     }
 }
 
@@ -543,9 +570,7 @@ impl AppRuntime {
         if let Some(ts) = latest_timers {
             self.last_timers = ts;
         }
-        let latest_timers = self.last_timers.clone();
-        self.timer_box.refresh(latest_timers.clone());
-        self.overlay.refresh(latest_timers);
+        self.show_overlays();
         if let Some(name) = self.pending_overlay_pic.take() {
             let _ = self.overlay.save_snapshot(&chat_pics::overlay_path(&name));
         }
@@ -569,6 +594,7 @@ impl AppRuntime {
             match ua {
                 UiAction::Saved(new_cfg) => {
                     self.apply_new_config(new_cfg);
+                    self.show_overlays();
                 }
                 UiAction::ToggleMoveMode => actions.push(TrayAction::Move),
                 UiAction::Recalibrate => actions.push(TrayAction::Redetect),
@@ -578,6 +604,7 @@ impl AppRuntime {
             }
         }
 
+        let acted = !actions.is_empty();
         for act in actions {
             match act {
                 TrayAction::Settings => {
@@ -640,6 +667,10 @@ impl AppRuntime {
             }
         }
 
+        if acted {
+            self.show_overlays();
+        }
+
         if let Some(app) = settings {
             if let Some(r) = self.pending_recap.take() {
                 app.open_recap(Some(r));
@@ -674,6 +705,17 @@ impl AppRuntime {
                 self.should_quit = true;
             }
         }
+    }
+
+    fn show_overlays(&self) {
+        self.timer_box.refresh(self.last_timers.clone());
+        self.overlay.refresh(self.last_timers.clone());
+    }
+
+    /// When `drain` has something to do even if nothing happens: an old line goes, or it is time to quit.
+    fn next_look(&self) -> Option<Instant> {
+        let quit = self.quit_after.map(|s| self.started_at + Duration::from_secs_f64(s.max(0.0)));
+        self.overlay.next_line_end().into_iter().chain(quit).min()
     }
 
     fn apply_new_config(&mut self, new_cfg: Value) {
@@ -752,6 +794,7 @@ fn main() {
         return;
     }
 
+    let _held = hold_app_files();
     let cfg = load();
     set_language(cfg["app"]["ui_language"].as_str().unwrap_or("auto"));
     logger::init(
@@ -809,6 +852,7 @@ fn main() {
         move |x, y| {
             let _ = ld_core::config::update(|c| set_dragged(c, x, y));
             let _ = drag_tx.send((x, y));
+            ld_core::wake::wake();
         },
     )
     .expect("create overlay");
@@ -841,6 +885,7 @@ fn main() {
 
     let book = Arc::new(PhraseBook::open(phrasebook_path()));
     let (engine_tx, engine_rx) = unbounded();
+    let engine_tx = EventTx(engine_tx);
     let engine_handle = EngineHandle::spawn(
         cfg.clone(),
         Box::new(SharedSource(src.clone())),
@@ -850,7 +895,7 @@ fn main() {
     );
 
     let (ui_action_tx, ui_action_rx) = mpsc::channel();
-    let runtime = Rc::new(RefCell::new(AppRuntime {
+    let mut runtime = AppRuntime {
         cfg: cfg.clone(),
         source: src,
         overlay,
@@ -889,18 +934,44 @@ fn main() {
         pending_recap: None,
         last_summary: None,
         pending_summary: false,
-    }));
+    };
 
-    if args.replay.is_some() {
-        run_headless_loop(&runtime);
-    } else {
-      // The settings window closes while a game is on, so its graphics memory is free for the game: the
-      // windowless loop keeps the overlay, tray and hotkeys going, and the window comes back after the game.
-      let mut start_minimized = false;
-      loop {
-        let stop_bg = Arc::new(std::sync::atomic::AtomicBool::new(false));
-        let stop_bg_c = stop_bg.clone();
+    match EventLoop::<()>::with_user_event().build() {
+        Ok(event_loop) => {
+            // everything with news for the app wakes this loop; between two events it sleeps
+            let proxy = std::sync::Mutex::new(event_loop.create_proxy());
+            ld_core::wake::set_waker(move || {
+                let _ = proxy.lock().unwrap_or_else(|e| e.into_inner()).send_event(());
+            });
+            let mut app = App { rt: runtime, ui: None, info_text, ui_action_tx, started: false };
+            if let Err(e) = event_loop.run_app(&mut app) {
+                logger::error(&format!("the main loop stopped: {e}"));
+            }
+            runtime = app.rt;
+        }
+        Err(e) => logger::error(&format!("no main loop: {e}")),
+    }
 
+    runtime.finish_before_quit();
+    runtime.engine_handle.stop();
+    runtime.hotkeys.take();
+    logger::info("Exited cleanly");
+}
+
+/// The app's main loop: the overlay, tray and hotkeys, and the settings window while it is open.
+///
+/// The settings window closes while a game is on, so its memory is free for the game; the rest goes on without it,
+/// and it comes back after the game.
+struct App {
+    rt: AppRuntime,
+    ui: Option<(UiWindow, SettingsApp)>,
+    info_text: String,
+    ui_action_tx: mpsc::Sender<UiAction>,
+    started: bool,
+}
+
+impl App {
+    fn open_window(&mut self, el: &ActiveEventLoop, minimized: bool) {
         let mut viewport = egui::ViewportBuilder::default()
             .with_title(t("LanguageDiff — Settings"))
             .with_inner_size([740.0, 660.0])
@@ -911,135 +982,107 @@ fn main() {
         if let Some(icon) = load_app_icon_rgba() {
             viewport = viewport.with_icon(Arc::new(icon));
         }
-
-        let native_opts = eframe::NativeOptions {
-            viewport,
-            ..Default::default()
+        let win = match UiWindow::new(el, viewport) {
+            Ok(w) => w,
+            Err(e) => {
+                logger::error(&format!("settings window: {e}"));
+                return;
+            }
         };
-
-        let rt_ui = runtime.clone();
-        let cfg = runtime.borrow().cfg.clone();
-        let (book, info_text, ui_action_tx) = (book.clone(), info_text.clone(), ui_action_tx.clone());
-        let mut first_frame = true;
-        let mut closing_for_game = false;
-        let _ = eframe::run_native(
-            "LanguageDiff",
-            native_opts,
-            Box::new(move |cc| {
-                let wake_ctx = cc.egui_ctx.clone();
-                std::thread::Builder::new()
-                    .name("lolchat-wake".to_string())
-                    .spawn(move || {
-                        while !stop_bg_c.load(std::sync::atomic::Ordering::Relaxed) {
-                            std::thread::sleep(Duration::from_millis(160));
-                            wake_ctx.request_repaint();
-                        }
-                    })
-                    .ok();
-
-                let tick = Box::new(move |ctx: &egui::Context, app: &mut SettingsApp| {
-                    if let Ok(mut rt) = rt_ui.try_borrow_mut() {
-                        if closing_for_game {
-                            // frames still run until the window is gone: keep the "closed for the game" mark,
-                            // or the loop below takes the close for the player's and quits the app
-                            rt.drain(Some(app), Some(ctx));
-                            return;
-                        }
-                        if std::mem::take(&mut first_frame) && start_minimized {
-                            ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
-                        }
-                        rt.ui_open = true;
-                        rt.ui_minimized = ctx.input(|i| i.viewport().minimized.unwrap_or(false));
-                        // open: nothing to bring back after the game (also when opened from the tray mid-game)
-                        rt.closed_for_game = None;
-                        rt.reopen_minimized = None;
-                        let t0 = std::time::Instant::now();
-                        rt.drain(Some(app), Some(ctx));
-                        let ms = t0.elapsed().as_millis();
-                        if ms >= 1000 {
-                            logger::warn(&format!("slow update: {ms} ms"));
-                        }
-                        if rt.should_quit {
-                            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-                        } else if std::mem::take(&mut rt.close_ui) && app.close_for_game() {
-                            rt.closed_for_game = Some(rt.ui_minimized);
-                            closing_for_game = true;
-                            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-                        }
-                    }
-                });
-                Ok(Box::new(SettingsApp::new(
-                    cfg,
-                    book,
-                    info_text,
-                    ui_action_tx,
-                    Some(tick),
-                )))
-            }),
-        );
-        stop_bg.store(true, std::sync::atomic::Ordering::Relaxed);
-        runtime.borrow_mut().ui_open = false;
-        if runtime.borrow().should_quit || runtime.borrow().closed_for_game.is_none() {
-            break; // closed by the player: quit, as before
+        install_fonts(&win.ctx);
+        if minimized {
+            win.ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
         }
-        logger::info("Settings window closed for the game");
-        run_headless_until(&runtime, |rt| rt.should_quit || rt.wants_window());
-        let mut rt = runtime.borrow_mut();
-        if rt.should_quit {
-            break;
-        }
-        let asked = rt.pending_show_settings || rt.pending_open_recap || rt.pending_open_report;
-        start_minimized = !asked && rt.reopen_minimized.unwrap_or(false);
-        logger::info("Settings window back");
-        rt.reopen_minimized = None;
-      }
+        let mut app = SettingsApp::new(self.rt.cfg.clone(), self.rt.book.clone(), self.info_text.clone(), self.ui_action_tx.clone());
+        app.status_text = t(&self.rt.status_key);
+        app.move_mode_active = self.rt.move_mode;
+        self.ui = Some((win, app));
+        // open: nothing to bring back after the game (also when opened from the tray mid-game)
+        self.rt.closed_for_game = None;
+        self.rt.reopen_minimized = None;
+        self.look(el);
     }
 
-    {
-        let mut rt = runtime.borrow_mut();
-        rt.finish_before_quit();
-        rt.engine_handle.stop();
-        rt.hotkeys.take();
-    }
-    logger::info("Exited cleanly");
-}
-
-fn run_headless_loop(runtime: &Rc<RefCell<AppRuntime>>) {
-    run_headless_until(runtime, |rt| rt.should_quit);
-}
-
-/// Feeds the overlay, tray and hotkeys without the settings window, until `done` says to stop.
-fn run_headless_until(runtime: &Rc<RefCell<AppRuntime>>, done: impl Fn(&AppRuntime) -> bool) {
-    unsafe {
-        let hwnd = runtime.borrow().overlay.hwnd();
-        let timer_id = SetTimer(hwnd, 1, 120, None);
-        let mut msg = MSG::default();
-        loop {
-            match GetMessageW(&mut msg, HWND::default(), 0, 0).0 {
-                -1 => break,
-                // a quit message left by the settings window's loop when it closed: not ours, keep going
-                0 => continue,
-                _ => {}
+    /// Does what waits to be done: the engine's news, tray and hotkeys, lines whose time is up.
+    fn look(&mut self, el: &ActiveEventLoop) {
+        ld_core::wake::looking();
+        let t0 = Instant::now();
+        self.rt.ui_open = self.ui.is_some();
+        match &mut self.ui {
+            Some((win, app)) => {
+                self.rt.ui_minimized = win.minimized();
+                self.rt.drain(Some(app), Some(&win.ctx));
+                win.refresh();
             }
-            let mut stop = false;
-            if msg.message == WM_TIMER {
-                let mut rt = runtime.borrow_mut();
-                let t0 = std::time::Instant::now();
-                rt.drain(None, None);
-                let ms = t0.elapsed().as_millis();
-                if ms >= 1000 {
-                    logger::warn(&format!("slow update without the window: {ms} ms"));
+            None => self.rt.drain(None, None),
+        }
+        let ms = t0.elapsed().as_millis();
+        if ms >= 1000 {
+            logger::warn(&format!("slow update: {ms} ms"));
+        }
+        if self.rt.should_quit {
+            match &self.ui {
+                // changes that could not be saved by themselves: the window asks what to do with them
+                Some((win, app)) if app.is_dirty() && !win.closed => {
+                    win.ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                 }
-                stop = done(&rt);
+                _ => el.exit(),
             }
-            let _ = TranslateMessage(&msg);
-            DispatchMessageW(&msg);
-            if stop {
-                break;
+        } else if self.ui.is_some() {
+            if std::mem::take(&mut self.rt.close_ui) && self.ui.as_mut().is_some_and(|(_, app)| app.close_for_game()) {
+                self.ui = None;
+                self.rt.ui_open = false;
+                self.rt.closed_for_game = Some(self.rt.ui_minimized);
+                logger::info("Settings window closed for the game");
             }
+        } else if self.started && !self.rt.replay && self.rt.wants_window() {
+            let asked = self.rt.pending_show_settings || self.rt.pending_open_recap || self.rt.pending_open_report;
+            let minimized = !asked && self.rt.reopen_minimized.unwrap_or(false);
+            logger::info("Settings window back");
+            self.open_window(el, minimized);
         }
-        if timer_id != 0 {
-            let _ = KillTimer(hwnd, timer_id);
+    }
+}
+
+impl ApplicationHandler for App {
+    fn resumed(&mut self, el: &ActiveEventLoop) {
+        if std::mem::replace(&mut self.started, true) {
+            return;
         }
+        if self.rt.replay {
+            self.look(el);
+        } else {
+            self.open_window(el, false);
+        }
+    }
+
+    fn user_event(&mut self, el: &ActiveEventLoop, _: ()) {
+        self.look(el);
+    }
+
+    fn window_event(&mut self, _: &ActiveEventLoop, id: WindowId, ev: WindowEvent) {
+        if let Some((win, _)) = &mut self.ui {
+            win.event(id, &ev);
+        }
+    }
+
+    fn about_to_wait(&mut self, el: &ActiveEventLoop) {
+        if self.rt.next_look().is_some_and(|t| t <= Instant::now()) {
+            self.look(el);
+        }
+        let mut next = self.rt.next_look();
+        if let Some((win, app)) = &mut self.ui {
+            if win.due().is_some_and(|t| t <= Instant::now()) {
+                win.frame(el, |ctx| app.frame(ctx));
+                if win.closed {
+                    self.rt.should_quit = true; // closed by the player
+                    el.exit();
+                } else if win.kept_open {
+                    self.rt.should_quit = false; // it asks about unsaved changes first
+                }
+            }
+            next = next.into_iter().chain(win.due()).min();
+        }
+        el.set_control_flow(next.map_or(ControlFlow::Wait, ControlFlow::WaitUntil));
     }
 }

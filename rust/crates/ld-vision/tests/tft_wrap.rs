@@ -29,6 +29,7 @@ fn tft_wrapped_line() {
                 width: frame.width as i32 - (v[0] * k) as i32,
                 guessed: false,
                 no_stamps: false,
+                manual: false,
             }
         }
         Err(_) => detect_chat(&frame, None, Some(2), None, None, false).expect("no chat found"),

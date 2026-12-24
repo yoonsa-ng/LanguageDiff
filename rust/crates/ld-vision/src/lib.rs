@@ -5,3 +5,4 @@ pub mod lobby_win;
 pub mod ocr;
 pub mod pipeline;
 pub mod scoreboard;
+pub mod reader;

@@ -128,7 +128,7 @@ pub fn looks_system(text: &str) -> bool {
         .is_match(text)
 }
 
-fn assemble_chat_lines(
+pub(crate) fn assemble_chat_lines(
     rows: Vec<AssembledRow>,
     crop: &Frame,
     region: &ChatRegion,

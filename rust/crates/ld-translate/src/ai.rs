@@ -11,7 +11,7 @@ pub const VENDORS: &[(&str, &str, &str, &str, &[&str])] = &[
         "Anthropic (Claude)",
         "https://api.anthropic.com/v1/messages",
         "claude-opus-5-5",
-        &["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"],
+        &["claude-opus-5-6", "claude-sonnet-5-6", "claude-haiku-5-5", "claude-opus-5-5", "claude-sonnet-5-5"],
     ),
     ("openai", "OpenAI", "https://api.openai.com/v1/chat/completions", "gpt-5-mini", &["gpt-5-mini", "gpt-5"]),
     (
@@ -203,7 +203,7 @@ pub fn chat_request(ai: &AiSettings, system: &str, user: &str, max_tokens: u32) 
             "output_config": {"effort": "low"},
         });
         // a declined line is re-run on another model inside the same call (where the model supports it)
-        if ["claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5"].iter().any(|m| model.starts_with(m)) {
+        if ["claude-opus-5-6", "claude-opus-5-5", "claude-sonnet-5-6", "claude-sonnet-5-5", "claude-fable-5"].iter().any(|m| model.starts_with(m)) {
             headers.push(("anthropic-beta".to_string(), "server-side-fallback-2026-07-01".to_string()));
             body["fallbacks"] = json!("default");
         }

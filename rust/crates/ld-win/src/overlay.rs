@@ -467,10 +467,8 @@ impl Overlay {
 
         let mut sig = format!("{}|{}|", g.move_mode, g.status);
         let timers_here = g.timer_box || !g.box_on;
-        for tv in g.timers.iter().filter(|_| timers_here) {
-            // with a game time to show, the text never changes until the timer is done: no redraw every second
-            let when = tv.up_at.map(|u| u as i64).unwrap_or(-(tv.rem as i64) - 1);
-            sig.push_str(&format!("{}:{}:{}:{};", tv.champ, tv.label, when, tv.state));
+        if timers_here {
+            sig.push_str(&ld_core::timers::shown_key(&g.timers));
         }
         sig.push('|');
         for l in &g.lines {
@@ -481,6 +479,16 @@ impl Overlay {
         }
         g.last_sig = sig;
         render_and_upload(&mut g);
+    }
+
+    /// When the oldest line's time is up (`refresh` takes it away then).
+    pub fn next_line_end(&self) -> Option<Instant> {
+        let g = self.inner.lock().unwrap();
+        if g.line_seconds <= 0.0 {
+            return None;
+        }
+        let first = g.lines.iter().filter(|l| l.scope.as_deref() != Some("Lobby")).map(|l| l.t_arrived).reduce(f64::min)?;
+        Some(g.t0 + std::time::Duration::from_secs_f64((first + g.line_seconds).max(0.0)))
     }
 
     pub fn save_snapshot(&self, path: &Path) -> Result<(), String> {

@@ -74,6 +74,7 @@ impl Tray {
             let id = ev.id.0.clone();
             if let Some(act) = map_c.lock().unwrap().get(&id).cloned() {
                 let _ = tx_m.send(act);
+                ld_core::wake::wake();
             }
         }));
 
@@ -83,6 +84,7 @@ impl Tray {
             | TrayIconEvent::DoubleClick { button: tray_icon::MouseButton::Left, .. } = ev
             {
                 let _ = tx_t.send(TrayAction::Settings);
+                ld_core::wake::wake();
             }
         }));
 

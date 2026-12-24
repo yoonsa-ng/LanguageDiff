@@ -17,6 +17,7 @@ pub mod timers;
 pub mod tone;
 pub mod usage;
 pub mod version;
+pub mod wake;
 
 use rapidfuzz::fuzz;
 use std::path::PathBuf;

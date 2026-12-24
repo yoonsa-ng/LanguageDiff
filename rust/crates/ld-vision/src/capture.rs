@@ -123,6 +123,11 @@ impl Frame {
     }
 
     pub fn resize_bicubic(&self, new_w: usize, new_h: usize) -> Self {
+        self.resize_bicubic_rows(new_w, new_h, |_| true)
+    }
+
+    /// `resize_bicubic` with only the rows `wanted` says worked out; the others stay black.
+    pub fn resize_bicubic_rows(&self, new_w: usize, new_h: usize, wanted: impl Fn(usize) -> bool) -> Self {
         if self.is_empty() || new_w == 0 || new_h == 0 {
             return Self::zeros(new_w, new_h);
         }
@@ -156,7 +161,7 @@ impl Frame {
             })
             .collect();
 
-        for dy in 0..new_h {
+        for dy in (0..new_h).filter(|&dy| wanted(dy)) {
             let fy = (dy as f32 + 0.5) * sy - 0.5;
             let iy = fy.floor() as isize;
             let wy = [
@@ -343,7 +348,7 @@ pub fn dilate_u8_rect(src: &[u8], w: usize, h: usize, kw: usize, kh: usize) -> V
     out
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MonitorRect {
     pub left: i32,
     pub top: i32,
@@ -472,40 +477,54 @@ pub trait FrameSource: Send + Sync {
     fn video_time(&self) -> Option<f64> {
         None
     }
+    /// Looks at the screen's size and place again; true when they changed (a new resolution, a moved screen).
+    fn refresh(&self) -> bool {
+        false
+    }
 }
 
 pub struct ScreenSource {
     pub monitor_index: usize,
-    pub left: i32,
-    pub top: i32,
-    pub size: (usize, usize),
+    rect: Mutex<MonitorRect>,
+}
+
+fn monitor_rect(monitor: usize) -> MonitorRect {
+    let mons = list_monitors();
+    mons[monitor.saturating_sub(1).min(mons.len().saturating_sub(1))]
 }
 
 impl ScreenSource {
     pub fn new(monitor: usize) -> Self {
-        let mons = list_monitors();
-        let idx = monitor.saturating_sub(1).min(mons.len().saturating_sub(1));
-        let m = mons[idx];
-        Self {
-            monitor_index: monitor,
-            left: m.left,
-            top: m.top,
-            size: (m.width, m.height),
-        }
+        Self { monitor_index: monitor, rect: Mutex::new(monitor_rect(monitor)) }
+    }
+
+    fn rect(&self) -> MonitorRect {
+        *self.rect.lock().unwrap_or_else(|e| e.into_inner())
     }
 }
 
 impl FrameSource for ScreenSource {
     fn size(&self) -> (usize, usize) {
-        self.size
+        let m = self.rect();
+        (m.width, m.height)
     }
 
     fn left_top(&self) -> (i32, i32) {
-        (self.left, self.top)
+        let m = self.rect();
+        (m.left, m.top)
+    }
+
+    fn refresh(&self) -> bool {
+        let now = monitor_rect(self.monitor_index);
+        let mut g = self.rect.lock().unwrap_or_else(|e| e.into_inner());
+        let changed = *g != now;
+        *g = now;
+        changed
     }
 
     fn grab(&self, rect: Option<(usize, usize, usize, usize)>) -> Frame {
-        let (x, y, w, h) = rect.unwrap_or((0, 0, self.size.0, self.size.1));
+        let m = self.rect();
+        let (x, y, w, h) = rect.unwrap_or((0, 0, m.width, m.height));
         if w == 0 || h == 0 {
             return Frame::zeros(0, 0);
         }
@@ -521,8 +540,8 @@ impl FrameSource for ScreenSource {
                 w as i32,
                 h as i32,
                 hdc_screen,
-                self.left + x as i32,
-                self.top + y as i32,
+                m.left + x as i32,
+                m.top + y as i32,
                 SRCCOPY,
             );
             let mut bi = BITMAPINFO {
@@ -563,7 +582,7 @@ impl FrameSource for ScreenSource {
                 height: h,
                 bgr,
             };
-            blank_own_windows(&mut frame, self.left + x as i32, self.top + y as i32);
+            blank_own_windows(&mut frame, m.left + x as i32, m.top + y as i32);
             frame
         }
     }

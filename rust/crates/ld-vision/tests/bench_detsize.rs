@@ -30,6 +30,7 @@ fn sweep_detector_size() {
         width: r["width"].as_f64().unwrap() as i32,
         guessed: false,
         no_stamps: false,
+        manual: false,
     };
     let rect: Vec<i32> = meta["rect"].as_array().unwrap().iter().map(|v| v.as_i64().unwrap() as i32).collect();
     let base_scale = meta["scale"].as_f64().unwrap();

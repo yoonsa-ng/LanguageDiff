@@ -1,4 +1,3 @@
-use eframe::egui;
 use serde_json::Value;
 use std::sync::mpsc;
 
@@ -188,6 +187,7 @@ impl ReportState {
                             std::thread::spawn(move || {
                                 let res = send_report(&cfg_c, &msg, &contact, inc, &info, None);
                                 let _ = tx.send(res);
+                                ld_core::wake::wake();
                             });
                         }
                     }

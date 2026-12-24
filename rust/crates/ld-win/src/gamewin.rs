@@ -13,8 +13,7 @@ fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(std::iter::once(0)).collect()
 }
 
-/// Teamfight Tactics' own game (TFTClient-Win64-Shipping.exe): an Unreal Engine window titled "TFT".
-pub const TFT_CLASS: &str = "UnrealWindow";
+/// Teamfight Tactics' own game (TFTClient-Win64-Shipping.exe): an Unreal Engine window (`find_tft_hwnd`) titled "TFT".
 pub const TFT_TITLE: &str = "TFT";
 
 fn find_window(class: Option<&str>, title: Option<&str>) -> Option<HWND> {
@@ -30,30 +29,26 @@ fn find_window(class: Option<&str>, title: Option<&str>) -> Option<HWND> {
     }
 }
 
-/// The TFT window, found by going through the open windows: its title has spaces after "TFT", and FindWindow
-/// does not find it.
+/// The TFT window, found by going through the windows of its class: its title has spaces after "TFT", and
+/// FindWindow does not find it by that. (Going through all open windows costs 100 times more.)
 fn find_tft_hwnd() -> Option<HWND> {
-    use windows::Win32::Foundation::{BOOL, LPARAM};
-    use windows::Win32::UI::WindowsAndMessaging::{EnumWindows, GetClassNameW, GetWindowTextW};
-    unsafe extern "system" fn each(h: HWND, found: LPARAM) -> BOOL {
-        let mut cls = [0u16; 64];
-        let n = GetClassNameW(h, &mut cls) as usize;
+    use windows::core::w;
+    use windows::Win32::UI::WindowsAndMessaging::{FindWindowExW, GetWindowTextW};
+    let mut last = HWND::default();
+    // (a window that closes in between ends the search: the next look finds it)
+    for _ in 0..64 {
+        let h = unsafe { FindWindowExW(HWND::default(), last, w!("UnrealWindow"), None) }.ok().filter(|h| !h.is_invalid())?;
         // a hidden one (left behind, or not shown yet) is not the game
-        if String::from_utf16_lossy(&cls[..n]) == TFT_CLASS && IsWindowVisible(h).as_bool() {
+        if unsafe { IsWindowVisible(h) }.as_bool() {
             let mut title = [0u16; 64];
-            let m = GetWindowTextW(h, &mut title) as usize;
+            let m = unsafe { GetWindowTextW(h, &mut title) } as usize;
             if String::from_utf16_lossy(&title[..m]).trim() == TFT_TITLE {
-                *(found.0 as *mut isize) = h.0 as isize;
-                return BOOL(0); // found: stop
+                return Some(h);
             }
         }
-        BOOL(1)
+        last = h;
     }
-    let mut found: isize = 0;
-    unsafe {
-        let _ = EnumWindows(Some(each), LPARAM(&mut found as *mut isize as isize));
-    }
-    (found != 0).then(|| HWND(found as *mut _))
+    None
 }
 
 fn find_game_hwnd() -> Option<HWND> {

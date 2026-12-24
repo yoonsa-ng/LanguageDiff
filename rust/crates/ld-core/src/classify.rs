@@ -475,7 +475,7 @@ fn ping_body_rx() -> &'static Regex {
     static RX: OnceLock<Regex> = OnceLock::new();
     RX.get_or_init(|| {
         Regex::new(
-            r"(\bAl[il1]ve$)|([Ss]pawning\b)|([Rr]es?p\w{2,5}ing\b)|(\(in \d+s?\)?$)|(True Damage)|(\b\d+s - \d+)|(^Wait\W*[Ff]or\b)|(^[QWER] ?- )|(Can purchase)|(^(Mana|Health|Energy) \d+ ?%)|(^Ping is \d+ ?ms)|(\d+ charges?$)|(Not learned yet)|(Not enough (Mana|Energy))|(^NO [QWER]$)|( - Ready$)|(^Ready$)|(^signals )|(^Smite - )|( - \d+s\b)|(^Level \d+)|(^\d+ ?[Gg]old)|(Quest Complete)|(^(?:[A-Z][\w']+ ){1,3}[-–]? ?Ready$)",
+            r"(\bAl[il1]ve$)|([Ss]pawning\b)|([Rr]es?p\w{2,5}ing\b)|(\(in \d+s?\)?$)|(True Damage)|(\b\d+s - \d+)|(^Wait\W*[Ff]or\b)|(^[QWER] ?- )|(^[QWER] ?[-–] ?\d+ ?s)|(Can purchase)|( - Can$)|(\bNeed \d+ ?gold)|(^(Mana|Health|Energy) [\d|IlO]+ ?%)|(^Ping is \d+ ?ms)|(\d+ charges?$)|(Not learned yet)|(Not enough (Mana|Energy))|(^NO [QWER]$)|( - Ready$)|(^Ready$)|(^signals )|(^Smite - )|( - \d+s\b)|(^Level \d+)|(^\d+ ?[Gg]old)|(Quest Complete)|(^(?:[A-Z][\w']+ ){1,3}[-–]? ?Ready$)",
         )
         .unwrap()
     })
@@ -836,6 +836,26 @@ pub fn classify_with(line: &str, roster: Option<&Roster>, need_ts: bool) -> Line
         let scope_opt = caps.name("scope").map(|m| m.as_str().to_string());
         if scope_opt.is_none() && is_status_ping(&msg) {
             return LineInfo::Ping;
+        }
+        // a ping whose sender was read as junk, in front of the champion ("구ㄱ (Kai'Sa): Milio used Exhaustㅠ"):
+        // read again as the ping it is. Never with a readable chat tag: that is what a player typed.
+        if scope_opt.is_none() {
+            static JUNK_SENDER_RX: OnceLock<Regex> = OnceLock::new();
+            let junk_sender_rx = JUNK_SENDER_RX
+                .get_or_init(|| Regex::new(r"^[^\s(]{0,4}\s?\((?P<champ>[^()]{2,20})\)\s?:?\s*(?P<rest>\S.*)$").unwrap());
+            if let Some(j) = junk_sender_rx.captures(&msg) {
+                if let (Some(champ), sc) = match_champ(&j["champ"], roster) {
+                    if sc >= 80.0 {
+                        // single Korean letters at the end of an English ping are misread specks
+                        let rest = j["rest"].trim_end_matches(|c: char| ('ㄱ'..='ㅣ').contains(&c) || c == ' ');
+                        let again = format!("{} x ({champ}) {rest}", ts.as_deref().unwrap_or(""));
+                        let got = classify_with(again.trim(), roster, need_ts);
+                        if matches!(got, LineInfo::PingSpell { .. }) || is_status_ping(rest) {
+                            return if matches!(got, LineInfo::PingSpell { .. }) { got } else { LineInfo::Ping };
+                        }
+                    }
+                }
+            }
         }
         if scope_opt.is_none() && system.is_match(&msg) && msg.split_whitespace().count() <= 6 {
             return LineInfo::System;

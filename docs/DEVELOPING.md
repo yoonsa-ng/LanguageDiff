@@ -128,6 +128,11 @@ A hotkey another program already uses is logged as a warning there.
 App texts: `rust/data/i18n.json` (Korean, Spanish, Portuguese, Japanese, Chinese; English is the key). Every
 text the app shows goes through `t()` or `t_fmt()` in `rust/crates/ld-core/src/i18n.rs`.
 
+The key guides' pictures are in `app/data/guide/<language>/<service>_<step>.png`: the real pages in each of the app's
+languages, with red frames drawn on the page before the picture is taken. The buttons named in the guide's text are the
+ones in the pictures. To see every guide in every language without opening the app:
+`cargo run --release -p ld-ui --example guide -- <folder>`.
+
 Report a problem sends the description, Windows/screen info and, if the user agrees, the newest log and the
 settings with every key removed to `REPORT_URL` in `rust/crates/ld-core/src/version.rs`: a Cloudflare Worker in `report_relay/`
 (setup in `report_relay/README.md`).

@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use crate::azure_regions::{display_label, normalize_region, REGIONS};
 use crate::fonts::load_png_texture;
 use crate::open_url;
-use ld_core::i18n::{t, t_fmt};
+use ld_core::i18n::{current, t, t_fmt};
 
 pub struct KeyGuideState {
     pub open: bool,
@@ -61,12 +61,15 @@ impl KeyGuideState {
                         ui.add_space(3.0);
                         ui.label(body);
 
-                        let tex_key = format!("{}_{}", self.service, step_num);
+                        // the same page in the window's language; in English where that picture is missing
+                        let lang = current();
+                        let tex_key = format!("{lang}/{}_{step_num}", self.service);
                         if !self.textures.contains_key(&tex_key) {
-                            let path = ld_core::app_data_dir()
-                                .join("guide")
-                                .join(format!("{tex_key}.png"));
-                            let tex = load_png_texture(ctx, &format!("guide_{tex_key}"), &path);
+                            let dir = ld_core::app_data_dir().join("guide");
+                            let tex = [lang.as_str(), "en"].iter().find_map(|l| {
+                                let path = dir.join(l).join(format!("{}_{step_num}.png", self.service));
+                                load_png_texture(ctx, &format!("guide_{tex_key}"), &path)
+                            });
                             self.textures.insert(tex_key.clone(), tex);
                         }
                         if let Some(Some(tex)) = self.textures.get(&tex_key) {
@@ -80,7 +83,7 @@ impl KeyGuideState {
                         if let Some(u) = url {
                             ui.add_space(4.0);
                             if ui.button(t("Open this page")).clicked() {
-                                open_url(u);
+                                open_url(&u);
                             }
                         }
                     });
@@ -176,23 +179,50 @@ pub fn guide_name(service: &str) -> String {
     }
 }
 
-fn guide_steps(service: &str) -> Vec<(String, String, Option<&'static str>)> {
+/// How each site names the window's language in its addresses, so that a button opens the page its picture shows.
+fn site_language(site: &str) -> &'static str {
+    match (site, current().as_str()) {
+        ("azure", "ko") => "ko-kr",
+        ("azure", "es") => "es-es",
+        ("azure", "pt") => "pt-br",
+        ("azure", "ja") => "ja-jp",
+        ("azure", "zh") => "zh-cn",
+        ("azure", _) => "en-us",
+        // the Azure portal wants the text's language and the numbers' and dates' one
+        ("portal", "ko") => "ko.ko-kr",
+        ("portal", "es") => "es.es-es",
+        ("portal", "pt") => "pt-br.pt-br",
+        ("portal", "ja") => "ja.ja-jp",
+        ("portal", "zh") => "zh-hans.zh-cn",
+        ("portal", _) => "en.en-us",
+        ("google", "zh") => "zh-CN",
+        (_, "ko") => "ko",
+        (_, "es") => "es",
+        (_, "pt") => "pt-BR",
+        (_, "ja") => "ja",
+        (_, "zh") => "zh",
+        _ => "en",
+    }
+}
+
+fn guide_steps(service: &str) -> Vec<(String, String, Option<String>)> {
+    let site = site_language(service);
     if is_ai(service) {
         vec![
             (
                 t("See which AI services are free right now"),
                 t("Free plans come and go. This list is kept up to date by its makers and shows each service's free limits. Pick one that allows at least about 500 requests a day: an evening of games can use a few hundred. Two easy ones are Google Gemini (step 2) and Groq (step 3). Some free plans use what you send to improve their models: read the plan's terms."),
-                Some("https://github.com/mnfst/awesome-free-llm-apis"),
+                Some("https://github.com/mnfst/awesome-free-llm-apis".to_string()),
             ),
             (
                 t("Google Gemini: make a free key"),
                 t("Sign in with a Google account, press \"Create API key\" and copy it. Below, choose Google Gemini as the company. Leave the model empty in the settings: the app uses a fast model that is in the free plan."),
-                Some("https://aistudio.google.com/apikey"),
+                Some("https://aistudio.google.com/apikey".to_string()),
             ),
             (
                 t("Or Groq: make a free key"),
                 t("Sign up (a Google or GitHub account works), open \"API Keys\", press \"Create API Key\" and copy it. Below, choose Groq as the company. Leave the model empty in the settings: the app uses one in the free plan (1,000 requests a day)."),
-                Some("https://console.groq.com/keys"),
+                Some("https://console.groq.com/keys".to_string()),
             ),
         ]
     } else if service == "azure" {
@@ -200,12 +230,15 @@ fn guide_steps(service: &str) -> Vec<(String, String, Option<&'static str>)> {
             (
                 t("Make a free Microsoft Azure account"),
                 t("Press \"Try Azure for free\" (or \"Pay as you go\") and sign in with a Microsoft account, or make one. Microsoft may ask for a phone number and a card to check you are a real person. The Translator's Free F0 plan you pick in the next step costs nothing on either: when its 2,000,000 characters a month are used up, it stops until the next month. Already have an Azure account? Skip this step."),
-                Some("https://azure.microsoft.com/free"),
+                Some(format!("https://azure.microsoft.com/{site}/free")),
             ),
             (
                 t("Create a Translator"),
                 t("The button opens the list of Translators: press \"+ Create\" to open the form. Fill it in:\n• Subscription: the one you have.\n• Resource group: \"Create new\", any name (for example languagediff).\n• Region: the one closest to you (for example East US).\n• Name: any name nobody has used yet (for example languagediff-yourname).\n• Pricing tier: Free F0.\nThen press \"Review + create\", and \"Create\"."),
-                Some("https://portal.azure.com/#view/Microsoft_Azure_ProjectOxford/CognitiveServicesHub/~/TextTranslation"),
+                Some(format!(
+                    "https://portal.azure.com/?l={}#view/Microsoft_Azure_ProjectOxford/CognitiveServicesHub/~/TextTranslation",
+                    site_language("portal")
+                )),
             ),
             (
                 t("Copy the key and the region"),
@@ -218,17 +251,17 @@ fn guide_steps(service: &str) -> Vec<(String, String, Option<&'static str>)> {
             (
                 t("Create a Google Cloud project"),
                 t("Sign in with a Google account, enter any project name (for example languagediff), and press \"Create\". If prompted, link a billing account. Google Cloud gives 500,000 free characters every month; usage above 500,000/month is billed ($20 per million characters), so consider setting a quota cap or budget alert."),
-                Some("https://console.cloud.google.com/projectcreate"),
+                Some(format!("https://console.cloud.google.com/projectcreate?hl={site}")),
             ),
             (
                 t("Enable the Cloud Translation API"),
                 t("Make sure your project is selected at the top, then press \"Enable\" on the Cloud Translation API page."),
-                Some("https://console.cloud.google.com/apis/library/translate.googleapis.com"),
+                Some(format!("https://console.cloud.google.com/apis/library/translate.googleapis.com?hl={site}")),
             ),
             (
                 t("Create and copy an API key"),
                 t("Press \"+ Create Credentials\" at the top and choose \"API key\". Copy the key (starts with AIza). Recommended: click the key and restrict it to \"Cloud Translation API\" only."),
-                Some("https://console.cloud.google.com/apis/credentials"),
+                Some(format!("https://console.cloud.google.com/apis/credentials?hl={site}")),
             ),
         ]
     } else {
@@ -236,13 +269,35 @@ fn guide_steps(service: &str) -> Vec<(String, String, Option<&'static str>)> {
             (
                 t("Sign up for DeepL's free Developer plan"),
                 t("On the API plans, the free one is \"Developer\": press \"Sign up for free\" and make an account. It gives a one-time 1,000,000 characters; it is not a paid plan."),
-                Some("https://www.deepl.com/en/pro#developer"),
+                Some(format!("https://www.deepl.com/{site}/pro#developer")),
             ),
             (
                 t("Copy the key"),
                 t("In your DeepL account, open the \"API Keys\" tab and copy the key. Free keys end in :fx."),
-                Some("https://www.deepl.com/your-account/keys"),
+                Some(format!("https://www.deepl.com/{site}/your-account/keys")),
             ),
         ]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use ld_core::i18n::UI_LANGUAGES;
+
+    /// A picture that is missing shows in English instead, so nobody would notice.
+    #[test]
+    fn every_language_has_its_own_pictures() {
+        let dir = ld_core::app_data_dir().join("guide");
+        for name in ["azure_1", "azure_2", "deepl_1", "google_1", "google_2", "google_3"] {
+            let mut seen: Vec<(&str, Vec<u8>)> = Vec::new();
+            for &(lang, _) in UI_LANGUAGES {
+                let path = dir.join(lang).join(format!("{name}.png"));
+                let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+                if let Some((other, _)) = seen.iter().find(|(_, b)| *b == bytes) {
+                    panic!("{name}: {lang} has the picture of {other}");
+                }
+                seen.push((lang, bytes));
+            }
+        }
     }
 }
